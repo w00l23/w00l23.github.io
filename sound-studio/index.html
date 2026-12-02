@@ -19,6 +19,11 @@
   #vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
     background:radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,0.55) 100%);}
   #pop[hidden],#vignette[hidden]{display:none;}
+  /* Bee Vision: the picture again in a bee's colours, laid over the scene (under Pop's bloom and the veil). */
+  #bee{pointer-events:none;opacity:0;transition:opacity 0.5s ease;}
+  #bee.on{opacity:1;}
+  #bee[hidden]{display:none;}
+  @media (prefers-reduced-motion: reduce){ #bee{transition:none;} }
   /* LIGHT: a black veil over the picture, under the words and the panel. */
   #dim{position:fixed;inset:0;z-index:1;pointer-events:none;background:#000;opacity:0;}
   #brightRow{margin-top:6px;}
@@ -156,6 +161,29 @@
     animation:recpulse 1.6s ease-in-out infinite;}
   #recBtn.rolling:hover,#recFullBtn.rolling:hover{background:rgba(var(--room),0.38);}
   @keyframes recpulse{0%,100%{opacity:1;}50%{opacity:0.72;}}
+  /* The second row: keep / save the last 30 seconds, and the clean-video switch. */
+  .rec2{flex:1;min-width:0;padding:7px 2px;border:1px solid var(--line);border-radius:10px;background:var(--fill);color:#fff;
+    font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background 0.15s ease, border-color 0.15s ease;}
+  .rec2:hover{background:var(--fill-2);}
+  .rec2:active{transform:translateY(1px);}
+  .rec2.on{background:var(--on);border-color:var(--on-line);}
+  /* --- Trim, then save: a finished take, before it becomes a file --- */
+  #trimSheet{position:fixed;inset:0;z-index:42;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.5);}
+  #trimSheet[hidden]{display:none;}
+  #trimSheet .ts-card{width:min(620px,100%);box-sizing:border-box;padding:14px 16px;}
+  #tmVideo{display:block;width:100%;max-height:52vh;border-radius:9px;background:#000;object-fit:contain;}
+  .tm-bar{position:relative;height:34px;margin-top:10px;}
+  .tm-bar::before{content:'';position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:var(--fill-2);}
+  #tmFill{position:absolute;top:15px;height:4px;border-radius:2px;background:var(--on-line);}
+  /* Two sliders on one bar: only their handles take the pointer. */
+  .tm-bar input[type=range]{position:absolute;left:0;top:0;width:100%;height:34px;margin:0;padding:0;background:none;pointer-events:none;
+    -webkit-appearance:none;appearance:none;}
+  .tm-bar input[type=range]::-webkit-slider-runnable-track{height:34px;background:none;border:none;}
+  .tm-bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:16px;height:28px;margin-top:3px;
+    border:none;border-radius:6px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,0.6);cursor:ew-resize;}
+  .tm-bar input[type=range]::-moz-range-track{height:34px;background:none;border:none;}
+  .tm-bar input[type=range]::-moz-range-thumb{pointer-events:auto;width:16px;height:28px;border:none;border-radius:6px;background:#fff;cursor:ew-resize;}
+  .ts-btn.tm-main{background:var(--on);border-color:var(--on-line);}
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.55);
     margin-right:8px;vertical-align:middle;}
   .dot.live{background:var(--live);animation:pulse 1s infinite;}
@@ -514,7 +542,9 @@
     .q-forget{opacity:1;min-width:40px;min-height:40px;font-size:16px;}
     #queueList{max-height:170px;}
     #playBtn{min-height:46px;}
-    #recBtn,#recFullBtn{min-height:42px;}
+    #recBtn,#recFullBtn,.rec2{min-height:42px;}
+    .tm-bar input[type=range]{height:34px;}
+    .tm-bar input[type=range]::-webkit-slider-thumb{width:26px;}
     input[type=range],.tr-row input[type=range]{height:32px;}
     /* pause and restart in the corner: a full finger each */
     #scoreHud .ctl button{width:44px;height:44px;font-size:16px;}
@@ -655,12 +685,18 @@
       <button id="recLenBtn" class="skip-btn" title="how long a clip is: 15, 20 or 30 seconds" aria-label="clip length">20s</button>
       <button id="recFullBtn" disabled title="start the song over and record all of it"><span id="recFullLabel">◉ Full song</span></button>
     </div>
-    <div id="buildStamp" data-built="2026-11-26T03:07:53Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div class="rec-row" id="recRow2">
+      <button id="replayBtn" class="rec2" aria-pressed="false" title="keep the last 30 seconds as you go; press again (or X) to save them after the moment has happened"><span id="replayLabel">⟲ Keep last 30s</span></button>
+      <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
+      <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
+    </div>
+    <div id="buildStamp" data-built="2026-12-01T22:01:38Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>🐝 Bee Vision (in Picture) shows any room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. With Reduce Motion they hold still. It is off until you switch it on, and it is remembered.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>bee vision 🐝</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
 <canvas id="c"></canvas>
+<canvas id="bee" hidden aria-hidden="true"></canvas>
 <canvas id="pop" hidden></canvas>
 <div id="vignette" hidden></div>
 <div id="dim"></div>
@@ -668,6 +704,17 @@
 
 <div id="lyrics" aria-hidden="true"></div>
 <div id="bgCredit">Image: NASA/ESA</div>
+<div id="trimSheet" hidden role="dialog" aria-modal="true" aria-label="Trim the video, then save it">
+  <div class="ts-card">
+    <div class="ts-head"><span>✂ Trim, then save</span><button id="tmClose" aria-label="discard the video">×</button></div>
+    <video id="tmVideo" muted playsinline loop></video>
+    <div class="tm-bar"><div id="tmFill"></div>
+      <input type="range" id="tmStart" min="0" max="1000" value="0" aria-label="where the video starts">
+      <input type="range" id="tmEnd" min="0" max="1000" value="1000" aria-label="where the video ends">
+    </div>
+    <div class="ts-row"><span class="ts-note" id="tmNote"></span><button id="tmDrop" class="ts-btn">Discard</button><button id="tmSave" class="ts-btn tm-main">⤓ Save</button></div>
+  </div>
+</div>
 <div id="tapSheet" hidden role="dialog" aria-label="Tap along">
   <div class="ts-card">
     <div class="ts-head"><span>✎ Tap along</span><button id="tsClose" aria-label="close">×</button></div>
@@ -831,6 +878,7 @@ function govStep(now, gapMs){
   gov.checkedAt = now;
   gov.fps = 1000/Math.max(1, gov.ms);
   if(govReadout) govReadout();
+  recKeepUp();   // a take that is slowing the scene gives way first
   if(recScaleNow) return;
   // A Journey dissolve draws two rooms at once: it is meant to be the heaviest
   // moment, and a size step in the middle of it would cut the fade short.
@@ -1452,7 +1500,7 @@ function paintBloom(){
   const pw = Math.max(1, Math.round(viewW/2)), ph = Math.max(1, Math.round(viewH/2));
   if(popCanvas.width !== pw || popCanvas.height !== ph){ popCanvas.width = pw; popCanvas.height = ph; }
   const a = bloomA.getContext('2d'), b = bloomB.getContext('2d');
-  a.globalCompositeOperation = 'copy'; a.drawImage(canvas, 0, 0, w, h);
+  a.globalCompositeOperation = 'copy'; a.drawImage(beeOn ? beeCanvas : canvas, 0, 0, w, h);   // in Bee Vision the glow is the bee's picture's
   a.globalCompositeOperation = 'multiply'; a.drawImage(bloomA, 0, 0); a.drawImage(bloomA, 0, 0); a.drawImage(bloomA, 0, 0);   // v⁴: only real highlights survive, not a bright cloud
   b.globalCompositeOperation = 'copy'; b.drawImage(bloomA, 0, 0, bloomB.width, bloomB.height);
   a.globalCompositeOperation = 'copy'; a.drawImage(bloomB, 0, 0, w, h);                            // down and up again: the blur
@@ -1474,7 +1522,7 @@ function paintBloom(){
   // (Where there is no glow this leaves black, which the layer's 'screen'
   // blend shows as nothing at all.)
   if(POP_TINT > 0){
-    const [r, g, b] = roomGlowRgb();
+    const [r, g, b] = beeOn ? beeRgb(roomGlowRgb()) : roomGlowRgb();
     popCtx.globalCompositeOperation = 'multiply'; popCtx.globalAlpha = POP_TINT;
     popCtx.fillStyle = 'rgb(' + (r|0) + ',' + (g|0) + ',' + (b|0) + ')';
     popCtx.fillRect(0, 0, pw, ph);
@@ -1499,6 +1547,169 @@ function paintPopInto(c, w, h){
   c.restore();
 }
 syncPopUI();
+
+// --- Bee Vision 🐝: the room as a bee would see it, on a switch ------------------
+// A bee's eye has no red. It sees green, blue and ultraviolet, and flowers
+// carry marks only that eye can read: stripes that point to the nectar.
+// With the switch on, a second canvas over the scene shows the same frame
+// again in those colours: red light goes dark, green and blue stay, and blue
+// light gets a share of violet (standing in for the ultraviolet). Then the
+// nectar guides: on the brightest shapes only, soft stripes running toward
+// the middle of the screen, the stripes glowing lilac and the gaps between
+// them a little darker, so they read even on a shape that is already white.
+// The stripes' glow breathes with the middle of the song (the voice band),
+// against its own running average: gently (BEE.PULSE), and never faster
+// than three times a second, because its direction may only turn every
+// BEE.TURN_MS. With Reduce Motion there is no pulse at all: the stripes
+// hold still at their middle strength.
+// Like Pop's bloom this is never written into the scene itself (the scene is
+// never cleared: it would feed back into the trails), so with the switch off
+// nothing is painted, nothing is read, and every room is exactly as it was.
+// A take films the bee's picture while the switch is on.
+const BEE = {
+  RED: 0.05,          // how much of the red light is left (0 = none)
+  VIOLET: 1.5,        // blue light's share given back as violet (1 = about a third of the blue)
+  VIOLET_SCALE: 0.5,  // the violet is worked out at this share of the picture's size (it is a soft colour, not an edge)
+  GUIDE_PX: 720,      // the guides' layer is at most this wide
+  RAYS: 46,           // stripes round the middle
+  GUIDE_GLOW: 0.5,    // the stripes' light
+  GUIDE_DARK: 0.4,    // how far the gaps between them drop
+  GUIDE_RGB: [176, 128, 255],   // lilac: the stripes' colour
+  PULSE: 0.3,         // the breath's depth: the glow moves by this much either side of its middle
+  PULSE_TAU: 0.22,    // seconds: how quickly the glow follows the song
+  TURN_MS: 170,       // the glow may change direction only this often: at most three breaths a second
+  FADE_MS: 500        // the switch's own fade (the CSS transition on #bee)
+};
+let beeOn = loadPrefs().bee === true;   // off unless it was left on
+const bee = { pulse: 0.5, dir: 0, turnAt: 0, avg: 0, at: 0, until: 0, hue: null, rays: null, gaps: null, raysFor: '' };
+const beeCanvas = document.getElementById('bee'), beeCtx = beeCanvas.getContext('2d');
+const beeViolet = document.createElement('canvas'), beeMask = document.createElement('canvas'), beeGlow = document.createElement('canvas');
+const beeBtn = document.createElement('div');
+beeBtn.className = 'shape-btn tech-btn';
+beeBtn.textContent = '🐝 Bee Vision';
+beeBtn.title = "a bee's eye: no red, only green, blue and violet, and glowing stripes on the brightest shapes (shift+B)";
+beeBtn.onclick = ()=> setBee(!beeOn);
+pictureBar.appendChild(beeBtn);
+function setBee(on){
+  beeOn = !!on;
+  savePref('bee', beeOn);
+  syncBeeUI();
+}
+function syncBeeUI(){
+  beeBtn.classList.toggle('active', beeOn);
+  if(beeOn){
+    beeCanvas.hidden = false;
+    paintBee(performance.now());         // a frame before it shows, so it never fades in from nothing
+    void beeCanvas.offsetWidth;          // the fade starts from here
+    beeCanvas.classList.add('on');
+    bee.until = 0;
+  } else if(!beeCanvas.hidden){
+    beeCanvas.classList.remove('on');
+    bee.until = performance.now() + (reduceMotion ? 0 : BEE.FADE_MS);   // painted until the fade is over, then put away
+  }
+}
+// A colour as the bee's picture has it (Pop's glow takes the room's colour through this).
+function beeRgb([r, g, b]){ return [Math.min(255, r*BEE.RED + b*0.367*BEE.VIOLET), g, b]; }
+// The stripes, once per size: white rays on black toward the middle, every
+// other one starting further out (like the veins of a petal), and the same
+// picture turned inside out for the gaps.
+function beeBakeRays(w, h){
+  const key = w + 'x' + h + 'r' + BEE.RAYS;
+  if(bee.raysFor === key) return;
+  bee.raysFor = key;
+  const rays = bee.rays || (bee.rays = document.createElement('canvas')), gaps = bee.gaps || (bee.gaps = document.createElement('canvas'));
+  rays.width = gaps.width = w; rays.height = gaps.height = h;
+  const c = rays.getContext('2d'), R = Math.hypot(w, h)/2, step = Math.PI*2/BEE.RAYS, half = step*0.24;
+  c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+  c.translate(w/2, h/2);
+  c.fillStyle = '#fff';
+  for(let i = 0; i < BEE.RAYS; i++){
+    const a = i*step + step/2, r0 = R*(i % 2 ? 0.16 : 0.05);
+    c.beginPath();
+    c.moveTo(Math.cos(a)*r0, Math.sin(a)*r0);
+    c.lineTo(Math.cos(a - half)*R, Math.sin(a - half)*R);
+    c.lineTo(Math.cos(a + half)*R, Math.sin(a + half)*R);
+    c.closePath(); c.fill();
+  }
+  const g = gaps.getContext('2d');
+  g.drawImage(rays, 0, 0);
+  g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+}
+// The glow's breath: the voice band against its own last few seconds, eased,
+// and held to its direction for BEE.TURN_MS before it may turn.
+function beePulseStep(now, dt){
+  if(reduceMotion){ bee.pulse = 0.5; bee.dir = 0; return; }
+  bee.avg += (smoothVoice - bee.avg)*Math.min(1, dt/4);
+  const want = clamp01(0.5 + (smoothVoice - bee.avg)*4);
+  if(Math.abs(want - bee.pulse) < 0.02) return;
+  const dir = want > bee.pulse ? 1 : -1;
+  if(dir !== bee.dir){
+    if(now - bee.turnAt < BEE.TURN_MS) return;   // too soon to turn: hold
+    bee.dir = dir; bee.turnAt = now;
+  }
+  bee.pulse += (want - bee.pulse)*Math.min(1, dt/BEE.PULSE_TAU);
+}
+// Each frame while the switch is on (and through its fade out): the bee's picture from the frame on screen.
+function paintBee(now){
+  const w = canvas.width, h = canvas.height;
+  if(!w || !h) return;
+  if(!beeOn && now >= bee.until){ beeCanvas.hidden = true; beeCanvas.width = beeCanvas.height = 0; return; }   // the fade is over: put away, memory given back
+  if(beeCanvas.width !== w || beeCanvas.height !== h){ beeCanvas.width = w; beeCanvas.height = h; }
+  const st = beeCanvas.style, cs = canvas.style;    // the layer sits exactly on the scene: its size, the shake, Pop's contrast
+  if(st.width !== cs.width){ st.width = cs.width; st.height = cs.height; }
+  if(st.transform !== cs.transform) st.transform = cs.transform;
+  if(st.filter !== cs.filter) st.filter = cs.filter;
+  const dt = Math.min(0.1, (now - (bee.at || now))/1000);
+  bee.at = now;
+  beePulseStep(now, dt);
+  const c = beeCtx;
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'copy'; c.drawImage(canvas, 0, 0);
+  // The violet: the frame's blue alone, turned to red by the 'hue' blend
+  // (same strength of colour, the blue's own lightness: about 0.37 of it),
+  // added back below. A browser without that blend leaves the violet out.
+  if(bee.hue === null){ c.globalCompositeOperation = 'hue'; bee.hue = c.globalCompositeOperation === 'hue'; }
+  const vw = Math.max(1, Math.round(w*BEE.VIOLET_SCALE)), vh = Math.max(1, Math.round(h*BEE.VIOLET_SCALE));
+  if(bee.hue){
+    if(beeViolet.width !== vw || beeViolet.height !== vh){ beeViolet.width = vw; beeViolet.height = vh; }
+    const v = beeViolet.getContext('2d');
+    v.globalCompositeOperation = 'copy'; v.drawImage(canvas, 0, 0, vw, vh);
+    v.globalCompositeOperation = 'multiply'; v.fillStyle = '#00f'; v.fillRect(0, 0, vw, vh);
+    v.globalCompositeOperation = 'hue'; v.fillStyle = '#f00'; v.fillRect(0, 0, vw, vh);
+  }
+  c.globalCompositeOperation = 'multiply';          // the red goes dark
+  c.fillStyle = 'rgb(' + Math.round(255*BEE.RED) + ',255,255)'; c.fillRect(0, 0, w, h);
+  if(bee.hue){
+    c.globalCompositeOperation = 'lighter';
+    for(let left = BEE.VIOLET; left > 0.001; left -= 1){ c.globalAlpha = Math.min(1, left); c.drawImage(beeViolet, 0, 0, w, h); }
+    c.globalAlpha = 1;
+  }
+  // The nectar guides. The mask is the bee's picture's lightness, cubed and
+  // doubled: only the bright shapes are left. Times the rays it is
+  // the stripes' glow; times the gaps, turned inside out, it is what the
+  // picture between the stripes is multiplied down by.
+  const gw = Math.max(1, Math.min(BEE.GUIDE_PX, Math.round(viewW/2))), gh = Math.max(1, Math.round(gw*h/w));
+  if(beeMask.width !== gw || beeMask.height !== gh){ beeMask.width = beeGlow.width = gw; beeMask.height = beeGlow.height = gh; }
+  beeBakeRays(gw, gh);
+  const m = beeMask.getContext('2d'), g = beeGlow.getContext('2d');
+  m.globalCompositeOperation = 'copy'; m.drawImage(beeCanvas, 0, 0, gw, gh);
+  if(bee.hue){ m.globalCompositeOperation = 'saturation'; m.fillStyle = '#808080'; m.fillRect(0, 0, gw, gh); }   // to grey, by lightness: a wide cloud of deep violet is not a bright shape
+  g.globalCompositeOperation = 'copy'; g.drawImage(beeMask, 0, 0);
+  m.globalCompositeOperation = 'multiply'; m.drawImage(beeMask, 0, 0); m.drawImage(beeGlow, 0, 0);
+  m.globalCompositeOperation = 'lighter'; m.drawImage(beeMask, 0, 0);
+  g.globalCompositeOperation = 'copy'; g.drawImage(beeMask, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.drawImage(bee.rays, 0, 0);
+  g.fillStyle = 'rgb(' + BEE.GUIDE_RGB.join(',') + ')'; g.fillRect(0, 0, gw, gh);
+  m.globalCompositeOperation = 'multiply'; m.drawImage(bee.gaps, 0, 0);
+  m.globalCompositeOperation = 'difference'; m.fillStyle = '#fff'; m.fillRect(0, 0, gw, gh);
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = BEE.GUIDE_DARK;
+  c.drawImage(beeMask, 0, 0, w, h);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, BEE.GUIDE_GLOW*(1 + BEE.PULSE*(bee.pulse - 0.5)*2));
+  c.drawImage(beeGlow, 0, 0, w, h);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+beeBtn.classList.toggle('active', beeOn);
+if(beeOn){ beeCanvas.hidden = false; beeCanvas.classList.add('on'); }   // left on last time: there from the first frame
 
 // --- LIGHT: how bright the picture is ----------------------------------------
 // A black veil over the canvas (never over the words or the panel), the same
@@ -3797,41 +4008,70 @@ function showBpmCounter(now){
   if(miniBpm.textContent !== chip) miniBpm.textContent = chip;   // keep the collapsed chip informative
 }
 
-// ---- Recording a clip --------------------------------------------------
+// ---- Recording a take ---------------------------------------------------
 // Everything this app makes has been strictly of-the-moment: you watch it and
-// it's gone. This grabs a short clip of exactly what's on screen — canvas
-// frames plus the song itself — into a file you can actually send someone.
+// it's gone. This films exactly what's on screen — the picture plus the song
+// itself — into a file you can actually send someone.
+//
+// The take is made here, not by the browser's recorder: each frame of the
+// take's canvas goes to a video encoder, the song's samples to an audio
+// encoder, and the encoded pieces are kept in memory. Because the pieces are
+// ours, three things come for free: the last thirty seconds can be kept
+// rolling and saved after the moment has happened, a take can be trimmed
+// before it's saved without encoding it again, and the file is written as an
+// MP4 wherever the browser can encode one (WebM where it can't). A browser
+// with no encoders at all falls back to its own recorder (startOldRecording).
 //
 // The audio is TAPPED, not re-routed: the analyser keeps its existing
-// connection to the speakers and gains a second one to the recording
-// destination, so nothing about playback changes while it rolls. The tap is
-// disconnected again on stop, so an idle page carries no extra audio graph.
+// connection to the speakers and gains a second one to the take, so nothing
+// about playback changes while it rolls. The tap is taken off again on stop,
+// so an idle page carries no extra audio graph.
 const recBtn = document.getElementById('recBtn');
 const recLabel = document.getElementById('recLabel');
 const recFullBtn = document.getElementById('recFullBtn');
 const recFullLabel = document.getElementById('recFullLabel');
+const replayBtn = document.getElementById('replayBtn');
+const replayLabel = document.getElementById('replayLabel');
+const replayOffBtn = document.getElementById('replayOffBtn');
+const recCleanBtn = document.getElementById('recCleanBtn');
 // A clip is 15, 20 or 30 seconds — the small button beside Clip steps through
 // them, and the choice is remembered.
 const REC_LENGTHS = [15, 20, 30];
 let recSeconds = REC_LENGTHS.indexOf(loadPrefs().clipSeconds) >= 0 ? loadPrefs().clipSeconds : 20;
 const recLenBtn = document.getElementById('recLenBtn');
 const REC_FULL_MAX_S = 15*60;   // a whole song, but not a whole evening: the take is held in memory until it's saved
-// A take is Full HD: this wide, at thirty frames a second. It is a scaled
-// copy of the picture on screen, made only when the video needs a frame — the
-// scene itself draws exactly as it does when nothing is recording. (It used
-// to be 2560 wide, drawn at that size, and copied on every screen frame, 120
-// a second here: pulling all of that back off the graphics card and encoding
-// it stalled the scene, and the stalls were in the video.) Only a Soft
-// picture, which has fewer pixels than the take, is drawn sharper while it
-// rolls.
-const REC_WIDTH = 1920;
-const REC_FRAME_MS = 1000/30;
-function recScale(){ return Math.min(2, Math.max(1, REC_WIDTH/viewW)); }
+// A take is the screen's own pixels, up to 4K, at sixty frames a second: a
+// copy of the picture on screen, made only when the video needs a frame, so
+// the scene itself draws as it does when nothing is recording. (An earlier
+// take was pulled back off the graphics card by the browser's recorder on
+// every screen frame, and the stalls were in the video; the encoder here is
+// handed the frame and never waited for — when it falls behind, a frame of
+// the take is skipped, not a frame of the scene.)
+const REC = {
+  MAX_W: 3840, MAX_PX: 3840*2160,   // the largest take: 4K
+  MIN_W: 1920,                      // a small window still gives Full HD (the scene is drawn up to twice over for it)
+  OLD_W: 1920, OLD_PX: 2600000,     // the WebM take and the browser's own recorder stay near Full HD: no hardware behind them
+  FPS: 60,
+  KEY_S: 0.5,                       // a whole picture this often: where a trim may start
+  REPLAY_S: 30,                     // "the last 30 seconds"
+  BPP: 0.075,                       // bits per pixel per frame: dark, soft, slow gradients are what a starved encoder turns into blocks
+  BITS_MIN: 16000000, BITS_MAX: 50000000,
+  FULL_SHARE: 0.5,                  // a whole song at the clip's rate would be a very large file, so it gets half
+  AUDIO_BITS: 192000,
+  QUEUE: 3,                         // frames waiting in the encoder before the take skips one
+  MAX_BYTES: SMALL_SCREEN ? 350e6 : 1500e6,   // a take ends itself here: it lives in memory until saved
+};
+let recFrameMs = 1000/REC.FPS;      // the take's pace; the watch below may halve it
 const REC_FULL_IDLE = '◉ Full song';
 function recIdle(){ return '◉ Clip ' + recSeconds + 's'; }
 let recorder = null, recChunks = [], recDest = null, recStopTimer = 0, recTicker = 0;
 let recFull = false;            // the take in progress is a whole song, not a clip
+let recStarting = false;
 let currentTrackName = '';
+// Clean video: the room and the game's notes only — no words, no "Now
+// playing" card, no picture credit. The panel and the score were never in a
+// take (they are page furniture, which a canvas doesn't see).
+let recClean = !!loadPrefs().recClean;
 // A take is filmed from this second canvas, not the one on screen: every
 // frame it copies the picture and paints the lyrics over it (paintRecFrame).
 // The words on screen are page text, which a canvas recording can't see, and
@@ -3839,47 +4079,676 @@ let currentTrackName = '';
 // never clear it, each frame is laid over the last under a dark veil.
 let recCanvas = null, recCtx = null;
 
-function recSupported(){
+function recBits(w, h, full){
+  const b = Math.min(REC.BITS_MAX, Math.max(REC.BITS_MIN, w*h*REC.FPS*REC.BPP));
+  return Math.round(full ? b*REC.FULL_SHARE : b);
+}
+// The take's size: the screen's own pixels, inside the limits given; even
+// numbers both ways (an MP4's picture has to be).
+function recTakeSize(maxW, maxPx){
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  let s = Math.max(dpr, Math.min(2, REC.MIN_W/viewW));
+  s = Math.min(s, maxW/viewW, Math.sqrt(maxPx/Math.max(1, viewW*viewH)));
+  return [Math.max(2, Math.round(viewW*s) & ~1), Math.max(2, Math.round(viewH*s) & ~1)];
+}
+function oldRecSupported(){
   return typeof MediaRecorder !== 'undefined' && !!(canvas.captureStream || canvas.mozCaptureStream);
 }
+function capPossible(){
+  return !cap.broken && typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' &&
+         typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined';
+}
+function recSupported(){ return capPossible() || oldRecSupported(); }
 function recPickMime(){
-  // WebM where it exists; MP4 for a Safari that only writes that.
-  const wanted = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm',
-                  'video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];
+  // MP4 where the browser's recorder writes one; WebM otherwise.
+  const wanted = ['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus',
+                  'video/webm;codecs=vp9','video/webm','video/mp4'];
   return wanted.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
 }
 function recClock(s){ return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0'); }
+
+// --- The take engine -------------------------------------------------------
+// One video encoder and one audio encoder, on while a take rolls or while
+// "Keep last 30s" is switched on. Their output is kept as it comes: `v` and
+// `a` are the encoded frames with their times (microseconds since the engine
+// started). With nothing rolling, everything older than the last thirty
+// seconds is let go, a whole group of pictures at a time; a rolling take
+// holds on to everything since it began (`hold`).
+const cap = { on: false, starting: null, broken: false, closing: false, kind: '', vcodec: '', acodec: '', w: 0, h: 0,
+  maxW: 0, maxPx: 0, full: false, venc: null, aenc: null, v: [], a: [], vdesc: null, adesc: null, colr: null,
+  t0: 0, lastTs: -1, lastKey: -1e12, hold: Infinity, bytes: 0, dropped: 0,
+  tap: null, tapCtx: null, tapWait: false, noAudio: false, aSamples: 0, aFloor: 0, rate: 0, gen: 0, retapAt: 0 };
+// What this browser can encode, at the take's size: H.264 with AAC (an MP4)
+// first; VP9 or VP8 with Opus (a WebM) otherwise; nothing → the old recorder.
+// (`?take=webm` and `?take=old` on the address choose the other two, for a look.)
+const REC_FORCE = (/\btake=(webm|old)\b/.exec(location.search) || [])[1] || '';
+async function capPlan(full){
+  if(!capPossible() || REC_FORCE === 'old') return null;
+  const rate = viz && viz.audioContext ? viz.audioContext.sampleRate : 48000;
+  const audioOk = async (codec)=>{
+    try{ const s = await AudioEncoder.isConfigSupported({ codec, sampleRate: rate, numberOfChannels: 2, bitrate: REC.AUDIO_BITS }); return !!(s && s.supported); }
+    catch(e){ return false; }
+  };
+  // Each way of setting the encoder up, best first; the first one that both
+  // says it is supported and really gives frames back (capProve) is used.
+  const videoOk = async (ways, w, h)=>{
+    for(const way of ways){
+      const cfg = Object.assign({ width: w, height: h, bitrate: recBits(w, h, full), framerate: REC.FPS }, way);
+      try{ const s = await VideoEncoder.isConfigSupported(cfg); if(s && s.supported && await capProve(cfg)) return cfg; }catch(e){}
+    }
+    return null;
+  };
+  // H.264: the High profile as the encoder likes best; the same with no
+  // waiting (Safari's encoder, asked for its best, holds every High-profile
+  // frame back and never answers); then the plain Baseline profile.
+  const h264 = (level)=> [
+    { codec: 'avc1.6400' + level, avc: { format: 'avc' } },
+    { codec: 'avc1.6400' + level, avc: { format: 'avc' }, latencyMode: 'realtime' },
+    { codec: 'avc1.42e0' + level, avc: { format: 'avc' } },
+  ];
+  if(REC_FORCE !== 'webm' && await audioOk('mp4a.40.2')){
+    for(const [maxW, maxPx] of [[REC.MAX_W, REC.MAX_PX], [REC.OLD_W, REC.OLD_PX]]){
+      const [w, h] = recTakeSize(maxW, maxPx);
+      const big = w*h > 1920*1088;   // past Full HD at sixty the stream needs the top level
+      const v = await videoOk(h264(big ? '34' : '2a'), w, h);
+      if(v) return { kind: 'mp4', v, w, h, maxW, maxPx, acodec: 'mp4a.40.2' };
+      if(!big) break;
+    }
+  }
+  if(await audioOk('opus')){
+    const [w, h] = recTakeSize(REC.OLD_W, REC.OLD_PX);
+    const v = await videoOk([{ codec: 'vp09.00.41.08' }, { codec: 'vp8' }], w, h);
+    if(v) return { kind: 'webm', v, w, h, maxW: REC.OLD_W, maxPx: REC.OLD_PX, acodec: 'opus' };
+  }
+  return null;
+}
+// Does an encoder set up this way give frames back? A dozen small pictures
+// in, and a second and a half to see one come out. (Saying "supported" is not
+// the same thing: see h264 above.) Asked once for each setting and size.
+const capProved = {};
+function capProve(cfg){
+  const key = [cfg.codec, cfg.latencyMode || '', cfg.width, cfg.height].join('|');
+  if(key in capProved) return Promise.resolve(capProved[key]);
+  return new Promise((resolve)=>{
+    let enc = null, done = false;
+    const end = (ok)=>{
+      if(done) return;
+      done = true; clearTimeout(timer);
+      try{ enc.close(); }catch(e){}
+      resolve(capProved[key] = ok);
+    };
+    const timer = setTimeout(()=> end(false), 1500);
+    try{
+      enc = new VideoEncoder({ output: ()=> end(true), error: ()=> end(false) });
+      enc.configure(cfg);
+      const c = document.createElement('canvas');
+      c.width = cfg.width; c.height = cfg.height;
+      c.getContext('2d').fillRect(0, 0, c.width, c.height);
+      for(let i = 0; i < 12 && !done; i++){
+        const f = new VideoFrame(c, { timestamp: i*16667 });
+        try{ enc.encode(f, { keyFrame: i === 0 }); }finally{ f.close(); }
+      }
+      c.width = c.height = 0;
+    }catch(e){ end(false); }
+  });
+}
+function capSizeFits(){
+  const [w, h] = recTakeSize(cap.maxW, cap.maxPx);
+  return w === cap.w && h === cap.h;
+}
+// The engine, running and right for this kind of take — started, or started
+// over when the window has changed size or the take needs the other bitrate
+// (which lets go of what was kept). null: this browser can't, use the old way.
+async function capEnsure(full){
+  if(cap.starting){ try{ await cap.starting; }catch(e){} }
+  if(cap.broken) return null;
+  if(cap.on && recorder && recorder.engine) return cap;   // never started over under a rolling take
+  if(cap.on && cap.full === !!full && capSizeFits()) return cap;
+  if(cap.on) capStop();
+  cap.starting = capStart(!!full);
+  try{ return await cap.starting; }catch(e){ return null; }finally{ cap.starting = null; }
+}
+async function capStart(full){
+  const plan = await capPlan(full);
+  if(!plan) return null;
+  const gen = ++cap.gen;
+  Object.assign(cap, { kind: plan.kind, vcodec: plan.v.codec, acodec: plan.acodec, w: plan.w, h: plan.h, maxW: plan.maxW, maxPx: plan.maxPx,
+    full, v: [], a: [], vdesc: null, adesc: null, colr: null, t0: performance.now(), lastTs: -1, lastKey: -1e12, hold: Infinity,
+    bytes: 0, dropped: 0, aSamples: 0, aFloor: 0, noAudio: false, closing: false, retapAt: 0 });
+  try{
+    cap.venc = new VideoEncoder({
+      output: (chunk, meta)=>{ if(gen === cap.gen) capVideoOut(chunk, meta); },
+      error: (e)=>{ if(gen === cap.gen) capFail(e); },
+    });
+    cap.venc.configure(plan.v);
+  }catch(e){ cap.venc = null; return null; }
+  cap.on = true;
+  recFrameMs = 1000/REC.FPS;
+  makeRecCanvas();
+  capTap();
+  return cap;
+}
+function capStop(){
+  if(!cap.on) return;
+  cap.gen++;
+  cap.on = false;
+  try{ cap.venc.close(); }catch(e){}
+  try{ if(cap.aenc) cap.aenc.close(); }catch(e){}
+  if(cap.tap){
+    try{ viz.analyser.disconnect(cap.tap); }catch(e){}   // hand the audio graph back
+    try{ if(sky && sky.sum) sky.sum.disconnect(cap.tap); }catch(e){}
+    try{ cap.tap.disconnect(); }catch(e){}
+    if(cap.tap.port) cap.tap.port.postMessage(0); else cap.tap.onaudioprocess = null;
+  }
+  cap.venc = cap.aenc = cap.tap = cap.tapCtx = null;
+  cap.v = []; cap.a = []; cap.bytes = 0; cap.hold = Infinity; cap.closing = false;
+  recScaleNow = 0; refreshCanvasScale();   // back to the everyday size
+  recFrameMs = 1000/REC.FPS;
+  dropRecCanvas();
+}
+// The encoder gave up mid-way (a driver, a size it accepted and then didn't):
+// the engine is set aside for this visit and the old recorder takes over.
+function capFail(e){
+  console.warn('Sound Studio: the take engine stopped', e);
+  cap.broken = true;
+  const rolling = recorder && recorder.engine;
+  capStop();
+  replayOn = false; replayShow();
+  if(rolling){
+    clearTimeout(recStopTimer); clearInterval(recTicker);
+    recorder = null;
+    recEndUI('◉ Cannot record');
+  }
+}
+function capBytes(u){ return u instanceof ArrayBuffer ? new Uint8Array(u.slice(0)) : new Uint8Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); }
+function capVideoOut(chunk, meta){
+  const dc = meta && meta.decoderConfig;
+  if(dc && dc.description && !cap.vdesc) cap.vdesc = capBytes(dc.description);
+  if(dc && dc.colorSpace && !cap.colr) cap.colr = { primaries: dc.colorSpace.primaries, transfer: dc.colorSpace.transfer, matrix: dc.colorSpace.matrix, fullRange: !!dc.colorSpace.fullRange };
+  const d = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(d);
+  cap.v.push({ d, t: chunk.timestamp, k: chunk.type === 'key' });
+  cap.bytes += d.length;
+  if(chunk.type === 'key') capPrune();
+  if(cap.bytes > REC.MAX_BYTES && recorder && recorder.engine) stopRecording();
+}
+function capAudioOut(chunk, meta){
+  const dc = meta && meta.decoderConfig;
+  if(dc && dc.description && !cap.adesc) cap.adesc = capBytes(dc.description);
+  if(chunk.timestamp < cap.aFloor) return;   // from before a long silence that wasn't kept
+  const d = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(d);
+  cap.a.push({ d, t: chunk.timestamp });
+  cap.bytes += d.length;
+}
+// Let go of what is older than the last thirty seconds (and a little), never
+// of anything a rolling take began with. Pictures go a whole group at a time,
+// so what is kept always opens on a whole picture.
+function capPrune(){
+  const v = cap.v, limit = Math.min(cap.hold, v[v.length - 1].t - (REC.REPLAY_S + 1)*1e6);
+  let cut = 0;
+  for(let i = 1; i < v.length; i++){
+    if(!v[i].k) continue;
+    if(v[i].t <= limit) cut = i; else break;
+  }
+  if(cut){
+    for(let i = 0; i < cut; i++) cap.bytes -= v[i].d.length;
+    v.splice(0, cut);
+  }
+  const from = v[0].t - 200000, a = cap.a;
+  let n = 0;
+  while(n < a.length && a[n].t < from){ cap.bytes -= a[n].d.length; n++; }
+  if(n) a.splice(0, n);
+}
+// One frame of the take to the encoder. Never waited for: with frames already
+// queued the take skips this one, and the scene's own pace is left alone.
+function capFrame(now){
+  const enc = cap.venc;
+  if(!enc || enc.state !== 'configured' || cap.closing) return;
+  if(enc.encodeQueueSize > REC.QUEUE){
+    // Skipped: the encoder is behind. One that has never answered at all is not behind, it is broken.
+    if(++cap.dropped > 120 && !cap.v.length && cap.lastTs > 2e6) capFail(new Error('the encoder gives nothing back'));
+    return;
+  }
+  const ts = Math.max(0, Math.round((now - cap.t0)*1000));
+  if(ts <= cap.lastTs) return;
+  const key = ts - cap.lastKey >= REC.KEY_S*1e6;
+  let frame = null;
+  try{
+    frame = new VideoFrame(recCanvas, { timestamp: ts });
+    enc.encode(frame, { keyFrame: key });
+  }catch(e){ if(frame) frame.close(); capFail(e); return; }
+  frame.close();
+  cap.lastTs = ts;
+  if(key) cap.lastKey = ts;
+}
+// The song's samples, as they are made, off the audio thread in pieces of
+// 2048 with the moment each piece began (in the audio clock's own frames).
+const TAP_CODE = `registerProcessor('take-tap', class extends AudioWorkletProcessor{
+  constructor(){ super(); this.N = 2048; this.n = 0; this.at = 0; this.l = new Float32Array(this.N); this.r = new Float32Array(this.N); this.off = false; this.port.onmessage = ()=>{ this.off = true; }; }
+  send(){ const l = this.l.subarray(0, this.n).slice(), r = this.r.subarray(0, this.n).slice(); this.port.postMessage({ l, r, at: this.at }, [l.buffer, r.buffer]); this.n = 0; }
+  process(inputs){
+    if(this.off) return false;
+    const i = inputs[0], q = i && i[0] ? i[0].length : 128;
+    if(this.n + q > this.N) this.send();
+    if(this.n === 0) this.at = currentFrame;
+    if(i && i[0]){ this.l.set(i[0], this.n); this.r.set(i[1] || i[0], this.n); }
+    else{ this.l.fill(0, this.n, this.n + q); this.r.fill(0, this.n, this.n + q); }
+    this.n += q;
+    if(this.n >= this.N) this.send();
+    return true;
+  }
+});`;
+// Put the tap on the audio graph (once the graph exists: the engine can be on
+// before the first song). An audio worklet where the browser has one, the
+// older script node otherwise. Its own output is silence, sent to the speakers
+// only so the browser keeps running it.
+async function capTap(){
+  if(cap.tap || cap.tapWait || cap.noAudio || !cap.on) return;
+  if(!(viz && viz.audioContext && viz.analyser)) return;
+  const actx = viz.audioContext, gen = cap.gen;
+  cap.tapWait = true;
+  try{
+    const acfg = { codec: cap.acodec, sampleRate: actx.sampleRate, numberOfChannels: 2, bitrate: REC.AUDIO_BITS };
+    const ok = await AudioEncoder.isConfigSupported(acfg);
+    if(!ok || !ok.supported){ cap.noAudio = true; return; }
+    let node = null;
+    try{
+      if(actx.audioWorklet && typeof AudioWorkletNode !== 'undefined'){
+        // (as a data: address — a page opened from a file may not load a worklet from a blob)
+        if(!actx._takeTap) actx._takeTap = actx.audioWorklet.addModule('data:application/javascript;base64,' + btoa(TAP_CODE));
+        await actx._takeTap;
+        node = new AudioWorkletNode(actx, 'take-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+          channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+      }
+    }catch(e){ node = null; }
+    if(gen !== cap.gen || !cap.on){ if(node && node.port) node.port.postMessage(0); return; }
+    cap.acfg = acfg;
+    cap.rate = actx.sampleRate;
+    capAudioEncoder();
+    if(node){
+      node.port.onmessage = (e)=>{ if(gen === cap.gen) capAudioIn(e.data.l, e.data.r, e.data.at); };
+    }else{
+      node = actx.createScriptProcessor(2048, 2, 1);
+      node.onaudioprocess = (e)=>{
+        if(gen !== cap.gen) return;
+        const b = e.inputBuffer, l = b.getChannelData(0).slice(), r = (b.numberOfChannels > 1 ? b.getChannelData(1) : b.getChannelData(0)).slice();
+        capAudioIn(l, r, Math.round(e.playbackTime*actx.sampleRate) - b.length);
+      };
+    }
+    node.connect(actx.destination);
+    cap.tap = node; cap.tapCtx = actx;
+    capRetap();
+  }catch(e){ cap.noAudio = true; }
+  finally{ cap.tapWait = false; }
+}
+// The sound's encoder. It stamps what it gives back by counting on from the
+// first piece it was handed, so after a jump in the take's sound clock a new
+// one is made (capAudioIn).
+function capAudioEncoder(){
+  const gen = cap.gen;
+  try{ if(cap.aenc) cap.aenc.close(); }catch(e){}
+  cap.aenc = new AudioEncoder({
+    output: (chunk, meta)=>{ if(gen === cap.gen) capAudioOut(chunk, meta); },
+    error: (e)=>{ console.warn('Sound Studio: the take lost its sound', e); if(gen === cap.gen) cap.aenc = null; },
+  });
+  cap.aenc.configure(cap.acfg);
+}
+// The same sources the old recorder heard. Asked again a few times a second:
+// the game rebuilds the graph when it starts, the Sky's sound arrives late,
+// and connecting what is already connected does nothing.
+function capRetap(){
+  try{ viz.analyser.connect(cap.tap); }catch(e){}
+  try{ if(sky && sky.sum) sky.sum.connect(cap.tap); }catch(e){}
+}
+// A piece of sound from the tap. The take's sound is one unbroken run of
+// samples from the engine's start, so its clock is a count; where the count
+// falls behind the page's clock (the audio was suspended: a pause), the hole
+// is filled with silence and the picture and the sound stay in step.
+function capAudioIn(l, r, at){
+  if(!cap.aenc || cap.aenc.state !== 'configured' || cap.closing) return;
+  const rate = cap.rate, n = l.length;
+  const made = performance.now() - (cap.tapCtx.currentTime - at/rate)*1000;   // when these samples were made, on the page's clock
+  const want = Math.round((made - cap.t0)*rate/1000);
+  const gap = want - cap.aSamples;
+  if(gap < -0.06*rate) return;   // ahead of the clock: let it catch up
+  if(gap > 0.06*rate || (gap > 0 && !cap.aSamples)){   // (the very first piece is placed exactly)
+    let fill = gap;
+    const most = (REC.REPLAY_S + 2)*rate;
+    if(fill > most && !(recorder && recorder.engine)){
+      // Nothing is rolling and the silence is longer than anything kept:
+      // only its last stretch is worth encoding, and what came before it goes.
+      fill = most;
+      cap.aSamples = want - fill;
+      cap.aFloor = Math.round(cap.aSamples*1e6/rate);
+      for(const s of cap.a) cap.bytes -= s.d.length;
+      cap.a = [];
+      capAudioEncoder();
+    }
+    capSilence(fill);
+  }
+  const data = new Float32Array(n*2);
+  data.set(l, 0); data.set(r, n);
+  capAudioPut(data, n);
+}
+function capAudioPut(data, n){
+  let ad = null;
+  try{
+    ad = new AudioData({ format: 'f32-planar', sampleRate: cap.rate, numberOfFrames: n, numberOfChannels: 2,
+      timestamp: Math.round(cap.aSamples*1e6/cap.rate), data });
+    cap.aenc.encode(ad);
+  }catch(e){}
+  if(ad) ad.close();
+  cap.aSamples += n;
+}
+function capSilence(samples){
+  const piece = cap.rate;
+  if(!capSilence.z || capSilence.z.length !== piece*2) capSilence.z = new Float32Array(piece*2);
+  while(samples > 0){
+    const n = Math.min(samples, piece);
+    capAudioPut(n === piece ? capSilence.z : capSilence.z.subarray(0, n*2), n);
+    samples -= n;
+  }
+}
+// What the engine holds from `from` on, as a take that can be trimmed and
+// written out. The encoder is asked to finish what it was handed first; with
+// `last` the engine is about to stop, and the sound is finished too.
+async function capSnapshot(from, last, take){
+  const gen = cap.gen;
+  try{
+    await cap.venc.flush();
+    if(last && cap.aenc && cap.aenc.state === 'configured') await cap.aenc.flush();
+  }catch(e){}
+  if(gen !== cap.gen) return null;
+  cap.lastKey = -1e12;   // after a flush the next frame is a whole picture
+  const v = cap.v;
+  if(!v.length) return null;
+  // The last thirty seconds open on the whole picture at or before `from`; a
+  // take opens on the first one after its button was pressed.
+  let i0 = 0, after = -1;
+  for(let i = 0; i < v.length; i++){
+    if(!v[i].k) continue;
+    if(v[i].t <= from) i0 = i; else if(after < 0) after = i;
+  }
+  if(take && after >= 0 && !(v[i0].k && v[i0].t === from)) i0 = after;
+  const vs = v.slice(i0);
+  let end = 0;
+  for(const s of vs) if(s.t > end) end = s.t;
+  return { kind: cap.kind, vcodec: cap.vcodec, w: cap.w, h: cap.h, rate: cap.rate, vdesc: cap.vdesc, adesc: cap.adesc, colr: cap.colr,
+    v: vs, a: cap.a.slice(), t0: vs[0].t, t1: end + Math.round(1e6/REC.FPS), keys: vs.filter(s => s.k).map(s => s.t) };
+}
+
+// --- Writing the file ------------------------------------------------------
+// The frames of a take between two times, starting on a whole picture.
+function capCut(take, a, b){
+  const v = take.v;
+  let i0 = 0;
+  for(let i = 0; i < v.length; i++) if(v[i].k && v[i].t <= a + 1000) i0 = i;
+  let i1 = i0;
+  for(let i = i0; i < v.length; i++) if(v[i].t < b) i1 = i;
+  return v.slice(i0, i1 + 1);
+}
+function capMux(take, a, b){
+  try{ return take.kind === 'mp4' ? mp4Blob(take, a, b) : webmBlob(take, a, b); }
+  catch(e){ console.warn('Sound Studio: could not write the take', e); return null; }
+}
+const BX = {
+  cat(parts){ let n = 0; for(const p of parts) n += p.length; const o = new Uint8Array(n); let at = 0; for(const p of parts){ o.set(p, at); at += p.length; } return o; },
+  u8(list){ return new Uint8Array(list); },
+  u16(list){ const o = new Uint8Array(list.length*2), d = new DataView(o.buffer); for(let i = 0; i < list.length; i++) d.setUint16(i*2, list[i] & 0xffff); return o; },
+  u32(list){ const o = new Uint8Array(list.length*4), d = new DataView(o.buffer); for(let i = 0; i < list.length; i++) d.setUint32(i*4, list[i] >>> 0); return o; },
+  str(s){ const o = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; },
+  box(type, parts){ const body = BX.cat(parts), o = new Uint8Array(8 + body.length); new DataView(o.buffer).setUint32(0, o.length); o.set(BX.str(type), 4); o.set(body, 8); return o; },
+  full(type, version, flags, parts){ return BX.box(type, [BX.u32([(version << 24) | flags])].concat(parts)); },
+};
+// An MP4: H.264 pictures and AAC sound, the index (moov) ahead of the data so
+// the file starts playing at once wherever it is sent. Nothing is encoded
+// again: the cut is a choice of which kept frames to write.
+function mp4Blob(take, a, b){
+  const vs = capCut(take, a, b);
+  if(!vs.length || !take.vdesc) return null;
+  const VT = 90000, n = vs.length;
+  let tv0 = Infinity;
+  for(const s of vs) if(s.t < tv0) tv0 = s.t;
+  // Frames are kept in the order they decode. Their decode times are their
+  // show times put in order; where an encoder has reordered pictures, the
+  // difference is written beside each (ctts).
+  const pts = vs.map(s => Math.round((s.t - tv0)*VT/1e6));
+  const dts = pts.slice().sort((x, y)=> x - y);
+  for(let i = 1; i < n; i++) if(dts[i] <= dts[i - 1]) dts[i] = dts[i - 1] + 1;
+  const dur = dts.map((d, i)=> i + 1 < n ? dts[i + 1] - d : (n > 1 ? dts[n - 1] - dts[n - 2] : Math.round(VT/REC.FPS)));
+  const vDur = dts[n - 1] + dur[n - 1];
+  // The sound: from one frame of warm-up before the first picture. An AAC
+  // stream runs D samples late by its nature; the edit list names the sample
+  // that belongs with the first picture.
+  const F = 1024, D = 2112, rate = take.rate;
+  let as = [], aSkip = 0;
+  if(take.a.length && rate){
+    const all = take.a, lead = tv0 + (D - F)*1e6/rate, endT = tv0 + vDur*1e6/VT + D*1e6/rate;
+    let j = 0;
+    for(let i = 0; i < all.length; i++){ if(all[i].t <= lead) j = i; else break; }
+    let e = j;
+    while(e < all.length && all[e].t < endT) e++;
+    as = all.slice(j, e);
+    if(as.length) aSkip = Math.max(0, Math.min(as.length*F - 1, Math.round((tv0 - as[0].t)*rate/1e6) + D));
+  }
+  const aShown = as.length ? Math.min(as.length*F - aSkip, Math.round(vDur*rate/VT)) : 0;   // samples of sound in the film
+  // The data, laid out a group of pictures at a time, each followed by its sound.
+  const chunks = [];
+  let ai = 0;
+  for(let i = 0; i < n;){
+    let j = i + 1;
+    while(j < n && !vs[j].k) j++;
+    chunks.push({ trk: 0, first: i, n: j - i });
+    const until = j < n ? dts[j]/VT : Infinity, a0 = ai;
+    while(ai < as.length && (ai*F - aSkip)/rate < until) ai++;
+    if(ai > a0) chunks.push({ trk: 1, first: a0, n: ai - a0 });
+    i = j;
+  }
+  let dataBytes = 0;
+  for(const c of chunks){
+    c.at = dataBytes;
+    const list = c.trk ? as : vs;
+    for(let i = c.first; i < c.first + c.n; i++) dataBytes += list[i].d.length;
+  }
+  if(dataBytes > 0xfff00000) return null;
+  const runs = (list)=>{   // [count, value] pairs
+    const out = [];
+    for(const x of list){ if(out.length && out[out.length - 1] === x) out[out.length - 2]++; else out.push(1, x); }
+    return out;
+  };
+  const stbl = (trk, entry, base)=>{
+    const mine = chunks.filter(c => c.trk === trk), list = trk ? as : vs;
+    const parts = [BX.full('stsd', 0, 0, [BX.u32([1]), entry])];
+    const tt = trk ? [as.length, F] : runs(dur);
+    parts.push(BX.full('stts', 0, 0, [BX.u32([tt.length/2].concat(tt))]));
+    if(!trk){
+      const off = pts.map((p, i)=> p - dts[i]);
+      if(off.some(x => x !== 0)){ const cc = runs(off); parts.push(BX.full('ctts', 1, 0, [BX.u32([cc.length/2].concat(cc))])); }
+      const keys = [];
+      vs.forEach((s, i)=>{ if(s.k) keys.push(i + 1); });
+      parts.push(BX.full('stss', 0, 0, [BX.u32([keys.length].concat(keys))]));
+    }
+    const sc = [];
+    mine.forEach((c, i)=>{ if(!i || mine[i - 1].n !== c.n) sc.push(i + 1, c.n, 1); });
+    parts.push(BX.full('stsc', 0, 0, [BX.u32([sc.length/3].concat(sc))]));
+    parts.push(BX.full('stsz', 0, 0, [BX.u32([0, list.length].concat(list.map(s => s.d.length)))]));
+    parts.push(BX.full('stco', 0, 0, [BX.u32([mine.length].concat(mine.map(c => base + c.at)))]));
+    return BX.box('stbl', parts);
+  };
+  const MATRIX = BX.u32([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000]);
+  const dinf = BX.box('dinf', [BX.full('dref', 0, 0, [BX.u32([1]), BX.full('url ', 0, 1, [])])]);
+  const colr = ()=>{
+    const c = take.colr;
+    const P = { bt709: 1, bt470bg: 5, smpte170m: 6 }, T = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, M = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 };
+    if(!c || !(c.primaries in P) || !(c.transfer in T) || !(c.matrix in M)) return [];
+    return [BX.box('colr', [BX.str('nclx'), BX.u16([P[c.primaries], T[c.transfer], M[c.matrix]]), BX.u8([c.fullRange ? 0x80 : 0])])];
+  };
+  // The AAC stream's two-or-so bytes of settings. Chrome's encoder hands them
+  // over bare; Safari's wraps them in a whole descriptor (the 0x05 part of it
+  // is the same bytes); with neither, they are worked out from the rate.
+  const asc = ()=>{
+    const d = take.adesc;
+    if(d && d.length >= 2 && d[0] !== 0x03) return d;
+    if(d && d[0] === 0x03){
+      const part = (at)=>{ let len = 0, i = at + 1; while(i < d.length){ const x = d[i++]; len = (len << 7) | (x & 0x7f); if(!(x & 0x80)) break; } return { tag: d[at], from: i, len }; };
+      const es = part(0);
+      let at = es.from + 3;
+      while(at < d.length){
+        const q = part(at);
+        if(q.tag === 0x04){ at = q.from + 13; continue; }
+        if(q.tag === 0x05 && q.len >= 2 && q.from + q.len <= d.length) return d.slice(q.from, q.from + q.len);
+        at = q.from + q.len;
+      }
+    }
+    const idx = Math.max(0, [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(rate));
+    return BX.u8([(2 << 3) | (idx >> 1), ((idx & 1) << 7) | (2 << 3)]);
+  };
+  const esds = ()=>{
+    const conf = asc();
+    const dsi = BX.cat([BX.u8([0x05, conf.length]), conf]);
+    const dcd = BX.cat([BX.u8([0x04, 13 + dsi.length, 0x40, 0x15, 0, 0, 0]), BX.u32([REC.AUDIO_BITS, REC.AUDIO_BITS]), dsi]);
+    const sl = BX.u8([0x06, 1, 0x02]);
+    return BX.full('esds', 0, 0, [BX.u8([0x03, 3 + dcd.length + sl.length, 0, 0, 0]), dcd, sl]);
+  };
+  const moov = (base)=>{
+    const avc1 = BX.box('avc1', [BX.u8([0, 0, 0, 0, 0, 0]), BX.u16([1, 0, 0]), BX.u32([0, 0, 0]), BX.u16([take.w, take.h]),
+      BX.u32([0x00480000, 0x00480000, 0]), BX.u16([1]), new Uint8Array(32), BX.u16([0x18, 0xffff]), BX.box('avcC', [take.vdesc])].concat(colr()));
+    const vtrak = BX.box('trak', [
+      BX.full('tkhd', 0, 3, [BX.u32([0, 0, 1, 0, vDur, 0, 0]), BX.u16([0, 0, 0, 0]), MATRIX, BX.u32([take.w << 16, take.h << 16])]),
+      BX.box('mdia', [
+        BX.full('mdhd', 0, 0, [BX.u32([0, 0, VT, vDur]), BX.u16([0x55c4, 0])]),
+        BX.full('hdlr', 0, 0, [BX.u32([0]), BX.str('vide'), BX.u32([0, 0, 0]), BX.str('Video\0')]),
+        BX.box('minf', [BX.full('vmhd', 0, 1, [BX.u16([0, 0, 0, 0])]), dinf, stbl(0, avc1, base)]),
+      ]),
+    ]);
+    const traks = [vtrak];
+    if(as.length){
+      const shown = Math.round(aShown*VT/rate);
+      const mp4a = BX.box('mp4a', [BX.u8([0, 0, 0, 0, 0, 0]), BX.u16([1]), BX.u32([0, 0]), BX.u16([2, 16, 0, 0]), BX.u32([(rate & 0xffff)*65536]), esds()]);
+      traks.push(BX.box('trak', [
+        BX.full('tkhd', 0, 3, [BX.u32([0, 0, 2, 0, shown, 0, 0]), BX.u16([0, 0, 0x0100, 0]), MATRIX, BX.u32([0, 0])]),
+        BX.box('edts', [BX.full('elst', 0, 0, [BX.u32([1, shown, aSkip, 0x00010000])])]),
+        BX.box('mdia', [
+          BX.full('mdhd', 0, 0, [BX.u32([0, 0, rate, as.length*F]), BX.u16([0x55c4, 0])]),
+          BX.full('hdlr', 0, 0, [BX.u32([0]), BX.str('soun'), BX.u32([0, 0, 0]), BX.str('Sound\0')]),
+          BX.box('minf', [BX.full('smhd', 0, 0, [BX.u16([0, 0])]), dinf, stbl(1, mp4a, base)]),
+        ]),
+      ]));
+    }
+    return BX.box('moov', [
+      BX.full('mvhd', 0, 0, [BX.u32([0, 0, VT, vDur, 0x00010000]), BX.u16([0x0100, 0]), BX.u32([0, 0]), MATRIX, BX.u32([0, 0, 0, 0, 0, 0, traks.length + 1])]),
+    ].concat(traks));
+  };
+  const ftyp = BX.box('ftyp', [BX.str('isom'), BX.u32([0x200]), BX.str('isomiso2avc1mp41')]);
+  const head = ftyp.length + moov(0).length + 8;   // where the data starts: the index is the same size whatever the offsets
+  const parts = [ftyp, moov(head), BX.cat([BX.u32([8 + dataBytes]), BX.str('mdat')])];
+  for(const c of chunks){
+    const list = c.trk ? as : vs;
+    for(let i = c.first; i < c.first + c.n; i++) parts.push(list[i].d);
+  }
+  return new Blob(parts, { type: 'video/mp4' });
+}
+// A WebM: VP9 (or VP8) pictures and Opus sound, a cluster to each group of
+// pictures, with the list of where each cluster is (Cues) ahead of them so a
+// player can jump about in it.
+function webmBlob(take, a, b){
+  const vs = capCut(take, a, b);
+  if(!vs.length) return null;
+  const t0 = vs[0].t, ms = (t)=> Math.max(0, Math.round((t - t0)/1000));
+  let end = t0;
+  for(const s of vs) if(s.t > end) end = s.t;
+  const as = take.a.filter(s => s.t >= t0 && s.t <= end + 20000);
+  const num = (x, len)=>{ const o = new Uint8Array(len); for(let i = len - 1; i >= 0; i--){ o[i] = x % 256; x = Math.floor(x/256); } return o; };
+  const size = (x)=>{ const o = num(x, 8); o[0] = 1; return o; };
+  const el = (id, body)=> BX.cat([BX.u8(id), size(body.length), body]);
+  const uint = (id, x)=> el(id, num(x, 8));
+  const text = (id, s)=> el(id, BX.str(s));
+  const f64 = (id, x)=>{ const o = new Uint8Array(8); new DataView(o.buffer).setFloat64(0, x); return el(id, o); };
+  const clusters = [];
+  let ai = 0;
+  for(let i = 0; i < vs.length;){
+    let j = i + 1;
+    while(j < vs.length && !vs[j].k) j++;
+    const until = j < vs.length ? vs[j].t : Infinity, blocks = [];
+    let vi = i;
+    while(vi < j || (ai < as.length && as[ai].t < until)){
+      const sound = ai < as.length && as[ai].t < until && (vi >= j || as[ai].t < vs[vi].t);
+      const bl = sound ? { trk: 2, s: as[ai++], k: true } : { trk: 1, s: vs[vi], k: vs[vi++].k };
+      // A block's time is a short count from its cluster's: past thirty
+      // seconds (the page was hidden, the sound went on) a new one is opened.
+      if(blocks.length && ms(bl.s.t) - ms(blocks[0].s.t) > 30000){
+        clusters.push({ tc: ms(blocks[0].s.t), blocks: blocks.splice(0), cue: blocks.cue !== false });   // (only a cluster that opens on a whole picture is listed)
+        blocks.cue = false;
+      }
+      blocks.push(bl);
+    }
+    clusters.push({ tc: ms(blocks[0].s.t), blocks, cue: blocks.cue !== false });
+    i = j;
+  }
+  const info = el([0x15, 0x49, 0xA9, 0x66], BX.cat([uint([0x2A, 0xD7, 0xB1], 1000000), text([0x4D, 0x80], 'Sound Studio'),
+    text([0x57, 0x41], 'Sound Studio'), f64([0x44, 0x89], ms(end) + 1000/REC.FPS)]));
+  const entries = [el([0xAE], BX.cat([uint([0xD7], 1), uint([0x73, 0xC5], 1), uint([0x83], 1),
+    text([0x86], /^vp09/.test(take.vcodec) ? 'V_VP9' : 'V_VP8'), el([0xE0], BX.cat([uint([0xB0], take.w), uint([0xBA], take.h)]))]))];
+  if(as.length){
+    const headOpus = BX.cat([BX.str('OpusHead'), BX.u8([1, 2, 0, 0]), num(take.rate, 4).reverse(), BX.u8([0, 0, 0])]);
+    entries.push(el([0xAE], BX.cat([uint([0xD7], 2), uint([0x73, 0xC5], 2), uint([0x83], 2), text([0x86], 'A_OPUS'),
+      el([0x63, 0xA2], headOpus), uint([0x56, 0xAA], 0), uint([0x56, 0xBB], 80000000),
+      el([0xE1], BX.cat([f64([0xB5], 48000), uint([0x9F], 2)]))])));
+  }
+  const tracks = el([0x16, 0x54, 0xAE, 0x6B], BX.cat(entries));
+  const cue = (tc, pos)=> el([0xBB], BX.cat([uint([0xB3], tc), el([0xB7], BX.cat([uint([0xF7], 1), uint([0xF1], pos)]))]));
+  const cued = clusters.filter(c => c.cue);
+  const cuesLen = 4 + 8 + cued.length*cue(0, 0).length;
+  let at = info.length + tracks.length + cuesLen;   // counted from the start of the segment's contents
+  for(const c of clusters){
+    c.at = at;
+    c.bytes = 17;
+    for(const bl of c.blocks) c.bytes += 13 + bl.s.d.length;
+    at += 12 + c.bytes;
+  }
+  const cues = el([0x1C, 0x53, 0xBB, 0x6B], BX.cat(cued.map(c => cue(c.tc, c.at))));
+  const parts = [
+    el([0x1A, 0x45, 0xDF, 0xA3], BX.cat([uint([0x42, 0x86], 1), uint([0x42, 0xF7], 1), uint([0x42, 0xF2], 4), uint([0x42, 0xF3], 8),
+      text([0x42, 0x82], 'webm'), uint([0x42, 0x87], 4), uint([0x42, 0x85], 2)])),
+    BX.cat([BX.u8([0x18, 0x53, 0x80, 0x67]), size(at)]), info, tracks, cues,
+  ];
+  for(const c of clusters){
+    parts.push(BX.cat([BX.u8([0x1F, 0x43, 0xB6, 0x75]), size(c.bytes), uint([0xE7], c.tc)]));
+    for(const bl of c.blocks){
+      const rel = Math.max(0, Math.min(32767, ms(bl.s.t) - c.tc));
+      parts.push(BX.cat([BX.u8([0xA3]), size(4 + bl.s.d.length), BX.u8([0x80 | bl.trk, rel >> 8, rel & 255, bl.k ? 0x80 : 0])]));
+      parts.push(bl.s.d);
+    }
+  }
+  return new Blob(parts, { type: 'video/webm' });
+}
+
+// --- Starting and stopping a take -------------------------------------------
 // full = the whole song: it starts over from the top and the take ends when
 // the song does. Otherwise a clip (recSeconds long) from wherever the song is now.
-function startRecording(full){
-  if(recorder || !recSupported()) return;
+async function startRecording(full){
+  if(recorder || recStarting || trim.open || !recSupported()) return;
+  recStarting = true;
   recFull = !!full;
-  if(canvas.width < REC_WIDTH){ recScaleNow = recScale(); refreshCanvasScale(); }   // a Soft picture: draw sharper while it rolls
-  // No frame rate given: a frame is taken each time the take's canvas is
-  // painted, and it's painted thirty times a second (see draw).
-  const stream = makeRecCanvas().captureStream();
-  // The song, if one is loaded and the graph is up. Tapped before the volume
-  // control, so a take is full level however quietly it was being listened to.
-  try{
-    if(viz && viz.audioContext && viz.analyser){
-      if(!recDest) recDest = viz.audioContext.createMediaStreamDestination();
-      viz.analyser.connect(recDest);
-      if(sky && sky.sum) sky.sum.connect(recDest);   // Listen to the Sky's own sound is in the take too
-      recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-    }
-  }catch(e){ /* video-only is still a clip worth having */ }
-  const mime = recPickMime();
-  const btn = recFull ? recFullBtn : recBtn, label = recFull ? recFullLabel : recLabel;
-  try{
-    // Dark, soft, slowly moving gradients are exactly what a starved encoder
-    // turns into blocks and bands, so a clip is given plenty. A whole song at
-    // that rate would be a very large file, so it gets half.
-    const bits = recFull ? 8000000 : 16000000;
-    recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bits } : { videoBitsPerSecond: bits });
-  }catch(e){ label.textContent = '◉ Cannot record'; recScaleNow = 0; refreshCanvasScale(); dropRecCanvas(); return; }
-  recChunks = [];
-  recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
-  recorder.onstop = finishRecording;
+  let engine = null;
+  try{ engine = await capEnsure(recFull); }catch(e){}
+  recStarting = false;
+  if(recorder) return;
+  if(micOn || micStarting){ if(!replayOn) capStop(); return; }   // the microphone came on while this was starting
+  if(engine){
+    // The engine may have been keeping the last thirty seconds already: the
+    // take is everything from this moment, opening on a whole picture.
+    const from = Math.max(0, Math.round((performance.now() - cap.t0)*1000));
+    cap.hold = from; cap.lastKey = -1e12;
+    recorder = { engine: true, from, ending: false, stop(){ endTake(); } };
+  }else if(!startOldRecording()) return;
+  // The scene is drawn at the take's own size while it rolls, where it was
+  // being drawn smaller (a Soft picture, a very large screen). Not on a phone:
+  // there the scene keeps the size its own watch has settled on.
+  const [w] = recSize();
+  if(!SMALL_SCREEN && canvas.width < w - 1){ recScaleNow = w/viewW; refreshCanvasScale(); }
+  recWatch.slow = 0;
   if(recFull && audioEl && audioEl.src){
     if(gameMode === 'play'){
       startRun();   // the take opens on the count-in, and the run is a whole one
@@ -3889,8 +4758,8 @@ function startRecording(full){
       audioEl.play().then(()=>setPlayingUI(true)).catch(()=>{});
     }
   }
-  recorder.start(1000);
-  if(audioEl && audioEl.src && currentTrackName) showTitleCard(currentTrackName);   // every take opens on the song's name
+  if(!recClean && audioEl && audioEl.src && currentTrackName) showTitleCard(currentTrackName);   // every take opens on the song's name
+  const btn = recFull ? recFullBtn : recBtn, label = recFull ? recFullLabel : recLabel;
   btn.classList.add('rolling');
   (recFull ? recBtn : recFullBtn).disabled = true;
   recLenBtn.disabled = true;
@@ -3904,9 +4773,38 @@ function startRecording(full){
   tick();
   recStopTimer = setTimeout(stopRecording, (recFull ? REC_FULL_MAX_S : recSeconds)*1000);
 }
+// The browser's own recorder, for a browser with no encoders to hand: no
+// trim and no "last 30 seconds", the file as the browser writes it.
+function startOldRecording(){
+  if(!oldRecSupported()) return false;
+  // No frame rate given: a frame is taken each time the take's canvas is
+  // painted (see recTick).
+  const stream = makeRecCanvas().captureStream();
+  // The song, if one is loaded and the graph is up. Tapped before the volume
+  // control, so a take is full level however quietly it was being listened to.
+  try{
+    if(viz && viz.audioContext && viz.analyser){
+      if(!recDest) recDest = viz.audioContext.createMediaStreamDestination();
+      viz.analyser.connect(recDest);
+      if(sky && sky.sum) sky.sum.connect(recDest);   // Listen to the Sky's own sound is in the take too
+      recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    }
+  }catch(e){ /* video-only is still a clip worth having */ }
+  const mime = recPickMime();
+  try{
+    const bits = recBits(recCanvas.width, recCanvas.height, recFull);
+    recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bits } : { videoBitsPerSecond: bits });
+  }catch(e){ (recFull ? recFullLabel : recLabel).textContent = '◉ Cannot record'; dropRecCanvas(); return false; }
+  recChunks = [];
+  recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = finishRecording;
+  recorder.start(1000);
+  return true;
+}
+// The size of the take's canvas: the engine's is fixed when it starts; the
+// old recorder's follows the window.
 function recSize(){
-  const w = Math.min(canvas.width, REC_WIDTH);
-  return [w, Math.round(w*canvas.height/canvas.width)];
+  return cap.on ? [cap.w, cap.h] : recTakeSize(REC.OLD_W, REC.OLD_PX);
 }
 function makeRecCanvas(){
   recCanvas = document.createElement('canvas');
@@ -3923,8 +4821,8 @@ function dropRecCanvas(){
   recCanvas = recCtx = null;
   dropLyricSprites();
 }
-// One frame of the take: the picture scaled to the take's size, then the
-// lyrics and the title card drawn at that size.
+// One frame of the take: the picture scaled to the take's size, then (unless
+// the video is to be clean) the lyrics and the title card drawn at that size.
 function paintRecFrame(){
   const [w, h] = recSize();
   if(recCanvas.width !== w || recCanvas.height !== h){ recCanvas.width = w; recCanvas.height = h; }
@@ -3932,15 +4830,44 @@ function paintRecFrame(){
   recCtx.globalAlpha = 1;
   recCtx.globalCompositeOperation = 'copy';
   if('filter' in recCtx) recCtx.filter = popOn ? popFilter(pop.w) : 'none';   // Safari's canvas has no filter: its takes get the bloom and edges only
-  recCtx.drawImage(canvas, 0, 0, w, h);
+  recCtx.drawImage(beeOn ? beeCanvas : canvas, 0, 0, w, h);   // Bee Vision on: the take is the bee's picture
   if('filter' in recCtx) recCtx.filter = 'none';
   recCtx.globalCompositeOperation = 'source-over';
   paintPopInto(recCtx, w, h);
   if(brightness < 100){ recCtx.fillStyle = 'rgba(0,0,0,' + (1 - brightness/100).toFixed(3) + ')'; recCtx.fillRect(0, 0, w, h); }   // LIGHT, before the words
+  if(recClean) return;
   const S = w/viewW;   // the take's pixels per point
   paintLyricsInto(recCtx, S);
   paintTitleCardInto(recCtx, S);
   paintCreditInto(recCtx, S);
+}
+// Called at the end of every drawn frame: paints the take's frame when one is
+// due (sixty a second whatever the screen's rate) and hands it to the engine.
+function recTick(now){
+  if(!recCanvas || now - recTick.at < recFrameMs - 4) return;
+  recTick.at = now;
+  if(replayOn && (micOn || micStarting)){ setReplay(false); if(!recCanvas) return; }   // the microphone came on: nothing of the room is kept
+  paintRecFrame();
+  if(!cap.on) return;
+  capFrame(now);
+  if(now - cap.retapAt > 250){
+    cap.retapAt = now;
+    if(cap.tap) capRetap(); else capTap();
+  }
+}
+recTick.at = 0;
+// Sixty a second while it records: the governor's check (every second and a
+// half) calls this. When the scene is running slow with a take on, first the
+// scene goes back to its everyday size (the take keeps its own, from a
+// smaller picture), and if that isn't enough the take drops to thirty frames.
+const recWatch = { slow: 0 };
+function recKeepUp(){
+  if(!recCanvas) return;
+  if(gov.ms <= FRAME_MS*GOV_SLOW){ recWatch.slow = 0; return; }
+  if(++recWatch.slow < 2) return;
+  recWatch.slow = 0;
+  if(recScaleNow){ recScaleNow = 0; refreshCanvasScale(); }
+  else if(recFrameMs < 30) recFrameMs = 1000/30;
 }
 // The "Now playing" card — cover, label, name — into a take, where and as
 // faded as it is on the page (it's page text too, which a canvas can't see).
@@ -4001,32 +4928,82 @@ function stopRecording(){
   clearTimeout(recStopTimer); clearInterval(recTicker);
   try{ recorder.stop(); }catch(e){}
 }
-function finishRecording(){
-  const btn = recFull ? recFullBtn : recBtn, label = recFull ? recFullLabel : recLabel;
-  const idle = recFull ? REC_FULL_IDLE : recIdle();
-  btn.classList.remove('rolling');
-  recScaleNow = 0; refreshCanvasScale();   // back to the everyday size
-  dropRecCanvas();
+// The buttons back to rest; `say` stays on the take's own button a moment.
+function recEndUI(say){
+  const label = recFull ? recFullLabel : recLabel;
+  (recFull ? recFullBtn : recBtn).classList.remove('rolling');
   recBtn.disabled = recFullBtn.disabled = !(audioEl && audioEl.src);
   recLenBtn.disabled = false;
+  label.textContent = say || (recFull ? REC_FULL_IDLE : recIdle());
+  if(say) setTimeout(()=>{ if(!recorder) label.textContent = label === recLabel ? recIdle() : REC_FULL_IDLE; }, 4000);
+}
+// An engine take is over: what was kept since it began goes to the trim sheet.
+async function endTake(){
+  const r = recorder;
+  if(!r || !r.engine || r.ending) return;
+  r.ending = true;
+  const keep = replayOn;
+  if(!keep) cap.closing = true;
+  const take = await capSnapshot(r.from, !keep, true);
+  if(recorder !== r) return;   // the engine failed while finishing
+  cap.hold = Infinity;
+  recorder = null;
+  if(keep && replayOn){
+    recScaleNow = 0; refreshCanvasScale(); recFrameMs = 1000/REC.FPS;
+    if(!capSizeFits() || cap.full) replayRestart();   // the window changed under the take, or it was a whole song's: start the keeping over
+  }else{
+    capStop();
+    if(replayOn) replayRestart();   // switched on while the take was finishing
+  }
+  recEndUI();
+  if(take) openTrim(take, recFull ? recFullLabel : recLabel);
+  else recEndUI('◉ Nothing recorded');
+}
+function finishRecording(){
+  recScaleNow = 0; refreshCanvasScale();   // back to the everyday size
+  recFrameMs = 1000/REC.FPS;
+  dropRecCanvas();
   try{ if(recDest) viz.analyser.disconnect(recDest); }catch(e){}   // hand the audio graph back
   try{ if(recDest && sky && sky.sum) sky.sum.disconnect(recDest); }catch(e){}
   recorder = null;
-  if(!recChunks.length){ label.textContent = idle; return; }
+  if(!recChunks.length){ recEndUI(); return; }
   const blob = new Blob(recChunks, { type: recChunks[0].type || 'video/webm' });
   recChunks = [];
-  // Named after the track, so a folder of these still means something later —
-  // and with the extension of what was actually written, which is not always WebM.
+  recDownload(blob, /mp4/i.test(blob.type) ? 'mp4' : 'webm');
+  recEndUI(recSavedText(blob));
+}
+// Named after the track, so a folder of these still means something later —
+// and with the extension of what was actually written.
+function recFileName(ext){
   const base = (currentTrackName || 'Sound Studio').replace(/\.[^.]+$/, '').replace(/[^\w\s-]/g,'').trim().slice(0,40) || 'Sound Studio';
-  const ext = /mp4/i.test(blob.type) ? 'mp4' : 'webm';
+  return base + ' — Sound Studio.' + ext;
+}
+function recSavedText(blob){
+  const mb = blob.size/1048576;
+  return '◉ Saved ' + (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+}
+function recDownload(blob, ext){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = base + ' — Sound Studio.' + ext;
+  a.download = recFileName(ext);
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 20000);
-  const mb = blob.size/1048576;
-  label.textContent = '◉ Saved ' + (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
-  setTimeout(()=>{ if(!recorder) label.textContent = label === recLabel ? recIdle() : REC_FULL_IDLE; }, 4000);
+}
+// Hand the finished file over. On a phone that is the share sheet ("Save
+// Video" puts it in Photos); elsewhere a download. false = the share sheet
+// was closed without choosing, and the take is still here.
+const REC_SHARE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+async function recDeliver(blob, ext){
+  if(REC_SHARE && navigator.canShare && navigator.share){
+    let file = null;
+    try{ file = new File([blob], recFileName(ext), { type: blob.type }); }catch(e){}
+    if(file && navigator.canShare({ files: [file] })){
+      try{ await navigator.share({ files: [file] }); return true; }
+      catch(e){ if(e && e.name === 'AbortError') return false; }
+    }
+  }
+  recDownload(blob, ext);
+  return true;
 }
 recBtn.onclick = ()=>{ if(recorder) stopRecording(); else startRecording(false); };
 recFullBtn.onclick = ()=>{ if(recorder) stopRecording(); else startRecording(true); };
@@ -4042,7 +5019,180 @@ recLenBtn.onclick = ()=>{
   recLenBtn.blur();
 };
 showRecLength();
-if(!recSupported()){ document.getElementById('recRow').style.display = 'none'; }
+
+// --- Keep last 30s -----------------------------------------------------------
+// Switched on, the engine runs all the time and holds the last thirty
+// seconds; the same button (or X) then saves them — the best moment, after it
+// has happened. Off by default and never remembered: it is an encoder running
+// for as long as it's on.
+let replayOn = false, replayBusy = false;
+function replayShow(){
+  replayBtn.classList.toggle('on', replayOn);
+  replayBtn.setAttribute('aria-pressed', replayOn ? 'true' : 'false');
+  replayLabel.textContent = replayOn ? '⤓ Save last ' + REC.REPLAY_S + 's' : '⟲ Keep last ' + REC.REPLAY_S + 's';
+  replayOffBtn.hidden = !replayOn;
+}
+async function setReplay(on){
+  if(on === replayOn || replayBusy) return;
+  if(!on){
+    replayOn = false;
+    if(!(recorder && recorder.engine)) capStop();
+    replayShow();
+    return;
+  }
+  if(recStarting || micOn || micStarting) return;   // a take is starting; or the microphone is on: the room's sound is never kept
+  if(recorder && !recorder.engine) return;   // the old recorder is rolling: no engine here
+  replayBusy = true;
+  let engine = null;
+  try{ engine = await capEnsure(cap.on ? cap.full : false); }catch(e){}
+  replayBusy = false;
+  if(!engine){
+    replayLabel.textContent = '⟲ Not in this browser';
+    setTimeout(replayShow, 4000);
+    return;
+  }
+  replayOn = true;
+  replayShow();
+}
+// The keeping, started over (a new size, the clip's bitrate again). If the
+// engine won't start, the switch goes off with it.
+async function replayRestart(){
+  let engine = null;
+  try{ engine = await capEnsure(false); }catch(e){}
+  if(!engine && replayOn && !cap.on){ replayOn = false; replayShow(); }
+}
+async function saveReplay(){
+  if(!replayOn || !cap.on || replayBusy || trim.open || recorder || recStarting) return;   // (a rolling take has the trim sheet next)
+  replayBusy = true;
+  const now = Math.round((performance.now() - cap.t0)*1000);
+  let take = null;
+  try{ take = await capSnapshot(now - REC.REPLAY_S*1e6, false); }catch(e){}
+  replayBusy = false;
+  if(take && take.t1 - take.t0 > 1e6) openTrim(take, replayLabel);
+  else showNote('Nothing kept yet', 2500);
+}
+replayBtn.onclick = ()=>{ replayBtn.blur(); if(replayOn) saveReplay(); else setReplay(true); };
+replayOffBtn.onclick = ()=>{ replayOffBtn.blur(); setReplay(false); };
+function setRecClean(on){
+  recClean = !!on;
+  recCleanBtn.classList.toggle('on', recClean);
+  recCleanBtn.setAttribute('aria-pressed', recClean ? 'true' : 'false');
+}
+recCleanBtn.onclick = ()=>{ setRecClean(!recClean); savePref('recClean', recClean); recCleanBtn.blur(); };
+setRecClean(recClean);
+replayShow();
+// X: keep the last thirty seconds / save them. In the game the letters are
+// the instrument, so there it is Shift+X.
+window.addEventListener('keydown', (e)=>{
+  const tag = (e.target && e.target.tagName) || '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+  if(e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'x') return;
+  if(trim.open || cal.open || !tapSheet.hidden || replayBtn.hidden) return;
+  if(gameMode === 'play' && !e.shiftKey) return;
+  e.preventDefault();
+  if(replayOn) saveReplay(); else setReplay(true);
+});
+// The window changed size (fullscreen, a turned phone): the take's size was
+// fixed when the engine started, so a rolling take ends here with what it
+// has, and the keeping starts over at the new size.
+window.addEventListener('resize', ()=>{
+  clearTimeout(recTick.resized);
+  recTick.resized = setTimeout(()=>{
+    if(!cap.on || capSizeFits()) return;
+    if(recorder && recorder.engine) stopRecording();
+    else if(replayOn) replayRestart();
+  }, 400);
+});
+
+// --- Trim, then save ---------------------------------------------------------
+// A finished take opens here before it becomes a file: the video on a loop,
+// a start handle and an end handle. Save writes what lies between them — no
+// encoding, so it is immediate and loses nothing; the start lands on the
+// nearest whole picture at or before the handle (one every half second).
+const trimSheet = document.getElementById('trimSheet');
+const tmVideo = document.getElementById('tmVideo');
+const tmStart = document.getElementById('tmStart'), tmEnd = document.getElementById('tmEnd');
+const tmFill = document.getElementById('tmFill'), tmNote = document.getElementById('tmNote');
+const trim = { open: false, take: null, blob: null, url: '', a: 0, b: 0, label: null, saving: false };
+function trimSecs(us){ const s = us/1e6; return Math.floor(s/60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60).toFixed(1); }
+function openTrim(take, label){
+  if(trim.open) closeTrim();
+  const blob = capMux(take, take.t0, take.t1);
+  if(!blob){ label.textContent = '◉ Cannot save'; setTimeout(recLabelsRest, 4000); return; }
+  Object.assign(trim, { open: true, take, blob, url: URL.createObjectURL(blob), a: take.t0, b: take.t1, label, saving: false });
+  tmStart.value = 0; tmEnd.value = 1000;
+  trimSheet.hidden = false;
+  tmVideo.src = trim.url;
+  tmVideo.play().catch(()=>{});
+  trimShow();
+  document.getElementById('tmSave').focus();
+}
+function closeTrim(){
+  if(!trim.open) return;
+  trim.open = false;
+  trimSheet.hidden = true;
+  tmVideo.pause();
+  tmVideo.removeAttribute('src'); tmVideo.load();
+  URL.revokeObjectURL(trim.url);
+  trim.take = trim.blob = null; trim.url = '';
+}
+// The handles moved: the start snaps to a whole picture, the two never come
+// closer than a second, and the preview loops what is between them.
+function trimRead(moved){
+  const t = trim.take, len = t.t1 - t.t0;
+  let a = t.t0 + len*tmStart.value/1000, b = t.t0 + len*tmEnd.value/1000;
+  const gap = Math.min(1e6, len);
+  if(moved === tmStart) a = Math.min(a, b - gap); else b = Math.max(b, a + gap);
+  let snap = t.keys[0];
+  for(const k of t.keys){ if(k <= a + 1000) snap = k; else break; }
+  trim.a = snap; trim.b = Math.min(t.t1, b);
+  if(moved === tmStart) tmStart.value = Math.round((trim.a - t.t0)*1000/len); else tmEnd.value = Math.round((trim.b - t.t0)*1000/len);
+  try{ tmVideo.currentTime = moved === tmStart ? (trim.a - t.t0)/1e6 : Math.max((trim.a - t.t0)/1e6, (trim.b - t.t0)/1e6 - 1.5); }catch(e){}
+  trimShow();
+}
+function trimShow(){
+  const t = trim.take, len = t.t1 - t.t0;
+  tmFill.style.left = ((trim.a - t.t0)*100/len).toFixed(2) + '%';
+  tmFill.style.width = ((trim.b - trim.a)*100/len).toFixed(2) + '%';
+  tmNote.textContent = trimSecs(trim.a - t.t0) + ' → ' + trimSecs(trim.b - t.t0) + ' · ' + ((trim.b - trim.a)/1e6).toFixed(1) + ' s · ' + t.w + '×' + t.h + ' ' + t.kind;
+}
+tmStart.oninput = ()=> trimRead(tmStart);
+tmEnd.oninput = ()=> trimRead(tmEnd);
+tmVideo.ontimeupdate = ()=>{
+  if(!trim.open) return;
+  const a = (trim.a - trim.take.t0)/1e6, b = (trim.b - trim.take.t0)/1e6;
+  if(tmVideo.currentTime < a - 0.3 || tmVideo.currentTime >= b - 0.02){ try{ tmVideo.currentTime = a; }catch(e){} }
+};
+async function trimSave(){
+  if(!trim.open || trim.saving) return;
+  const t = trim.take, label = trim.label;
+  const whole = trim.a <= t.t0 + 1000 && trim.b >= t.t1 - 1000;
+  const blob = whole ? trim.blob : capMux(t, trim.a, trim.b);
+  if(!blob){ tmNote.textContent = 'Could not write that cut'; return; }
+  trim.saving = true;
+  const done = await recDeliver(blob, t.kind === 'mp4' ? 'mp4' : 'webm');
+  trim.saving = false;
+  if(!done) return;
+  closeTrim();
+  label.textContent = recSavedText(blob);
+  setTimeout(recLabelsRest, 4000);
+}
+function recLabelsRest(){
+  if(!recorder){ recLabel.textContent = recIdle(); recFullLabel.textContent = REC_FULL_IDLE; }
+  replayShow();
+}
+document.getElementById('tmSave').onclick = trimSave;
+document.getElementById('tmDrop').onclick = closeTrim;
+document.getElementById('tmClose').onclick = closeTrim;
+// While the sheet is up, Enter saves and Escape lets the take go (capture
+// phase: Escape is also the game's pause).
+window.addEventListener('keydown', (e)=>{
+  if(!trim.open) return;
+  if(e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeTrim(); }
+  else if(e.key === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')){ e.preventDefault(); e.stopImmediatePropagation(); trimSave(); }
+}, true);
+if(!recSupported()){ document.getElementById('recRow').style.display = 'none'; document.getElementById('recRow2').style.display = 'none'; }
+else if(!capPossible()){ replayBtn.hidden = true; }
 
 // A bass hit launches the currently-picked firework shape (occasionally a
 // second one on a strong hit); a voice hit always blooms a pink Heart and
@@ -5591,7 +6741,7 @@ window.addEventListener('keydown', (e)=>{
     if(k === 'n'){ e.preventDefault(); setFx('nostalgic', !moodFx.nostalgic.on); return; }
     if(k === 'l'){ e.preventDefault(); setLyricsOn(!lyricsOn); return; }
     if(k === 'm'){ e.preventDefault(); toggleMic(); return; }
-    if(k === 'b'){ e.preventDefault(); stepCurtainsKind(); return; }
+    if(k === 'b'){ e.preventDefault(); if(e.shiftKey) setBee(!beeOn); else stepCurtainsKind(); return; }
     if(k === 'w'){ e.preventDefault(); setWater(!waterOn); return; }
     if(k === 'g'){ e.preventDefault(); sdPanelToggle(!sdPanel.el || sdPanel.el.hidden); return; }   // the stardust readout
     if(k === ']'){ e.preventDefault(); nudgeLyrics(1); return; }
@@ -18456,9 +19606,9 @@ function draw(){
   // Cinema mode: letterbox bars ease in whenever the panel is collapsed.
   cinemaAlpha += ((panelEl.classList.contains('min') || document.body.classList.contains('cinema') ? 1 : 0) - cinemaAlpha)*0.04;
   if(cinemaAlpha > 0.01) drawLetterbox(cinemaAlpha);
-  // The take's frame, thirty times a second whatever the screen's rate.
+  if(beeOn || !beeCanvas.hidden) paintBee(now);   // Bee Vision, before Pop's bloom reads it
   if(popOn) paintBloom();
-  if(recCanvas && now - (paintRecFrame._at || 0) >= REC_FRAME_MS - 4){ paintRecFrame._at = now; paintRecFrame(); }
+  recTick(now);   // the take's frame, when one is due
 }
 // --- Which version is this ---------------------------------------------------
 // At the foot of the panel: when the studio's own file was last changed. A
