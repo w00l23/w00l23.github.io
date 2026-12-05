@@ -574,6 +574,12 @@
     #fxRow .fx-btn{flex:1 1 100%;}
     .shape-btn{font-size:12px;line-height:1.15;padding:3px 4px;}
     #shapes .shape-btn{height:auto;min-height:44px;}
+    /* Two labels were a little too long for half a narrow panel: the Vision
+       button's longest eye broke onto a second line, and the recorder's
+       "Keep last 30s" ran over its own border. The eye stays on one line;
+       the recorder's two switches get a row each, like Full song above them. */
+    #picture .shape-btn{white-space:nowrap;padding-left:2px;padding-right:2px;gap:0;}
+    .rec2{flex:1 1 100%;}
     .theme-btn{width:36px;height:36px;}
     .row{gap:6px;}
     .vu-label{width:32px;}
@@ -690,7 +696,7 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-02T18:49:22Z" title="when this copy of the studio was last changed"></div>
+    <div id="buildStamp" data-built="2026-12-05T09:46:48Z" title="when this copy of the studio was last changed"></div>
     <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
@@ -8472,6 +8478,7 @@ const LYR_NONE = -2;                    // nothing placed yet (-1 is "before the
 // Set each time the words are placed, which is also every resize, and the
 // cords keep their tips LYRIC_CLEAR_PX above it (drawCurtainsIntelligent).
 let lyricZoneTop = Infinity;
+let lyricZoneBottom = -Infinity;   // ...and the bottom of the lowest one (the drips dim between the two)
 const LYRIC_CLEAR_PX = 60;
 const lyricsBySong = new Map();         // song File → { label, text, lines }
 const lyricsByStem = new Map();         // file name without its extension → the same, for songs added later
@@ -9088,7 +9095,7 @@ function clearLyricLines(){
   for(const el of lyrNodes.values()) fadeAwayLyricLine(el);
   lyrNodes.clear();
   lyrIdx = LYR_NONE;
-  lyricZoneTop = Infinity;
+  lyricZoneTop = Infinity; lyricZoneBottom = -Infinity;
 }
 
 // Put line i in the middle and its neighbours above and below it. Lines
@@ -9172,7 +9179,8 @@ function placeLyrics(i){
     const d = Math.min(3, Math.abs(k));
     const gone = drift && k <= goneK;
     const up = gone ? fontPx*LYR_DRIFT_UP : 0, s = sc(d);
-    el._top = viewH/2 + y[Math.sign(k)*d] - up - el.offsetHeight*s/2;   // where its top lands on screen (the clear zone reads this)
+    el._h = el.offsetHeight*s;
+    el._top = viewH/2 + y[Math.sign(k)*d] - up - el._h/2;   // where its top lands on screen (the clear zone reads this)
     el.style.transform = 'translateY(' + (y[Math.sign(k)*d] - up - el.offsetHeight/2).toFixed(1) + 'px) scale(' +
       (gone ? (s*LYR_GONE_WIDEN).toFixed(3) + ',' + s : s) + ')';
     el.classList.toggle('cur', d === 0);
@@ -9186,9 +9194,12 @@ function placeLyrics(i){
   }
   for(const [j, el] of leaving){ put(el, Math.sign(j - i)*3); el.style.opacity = '0'; }
   // The clear zone: the top of the highest line that shows (a line fading out as it rises doesn't count).
-  let zone = Infinity;
-  for(const el of lyrNodes.values()) if(el._a > 0 && el._top < zone) zone = el._top;
-  lyricZoneTop = zone;
+  let zone = Infinity, low = -Infinity;
+  for(const el of lyrNodes.values()) if(el._a > 0){
+    if(el._top < zone) zone = el._top;
+    if(el._top + el._h > low) low = el._top + el._h;
+  }
+  lyricZoneTop = zone; lyricZoneBottom = low;
   if(fresh.length){
     void lyricsEl.offsetHeight;   // the new lines take their places with no transition...
     for(const el of fresh){
@@ -11348,9 +11359,21 @@ function updateCurtainDrips(dt, h){
 // part: 'all' as ever; with water on, 'beads' before the water is laid and
 // 'floor' (the landings: flash, ring, pool) after it, so a drop's arrival
 // shows ON the water instead of under it.
+// A bead falling behind the words goes faint while it is level with them, so the
+// lines stay easy to read; above and below it is as bright as ever.
+const DRIP_BEHIND_WORDS = 0.22;   // ← how much of a bead's light is left behind the words (1: no dimming)
+const DRIP_WORDS_SOFT_PX = 50;    // ← the dimming comes on over this far above the top line, and off below the last
+let dripWordsK = 0;               // 0 … 1: words are showing (eased in drawCurtainsIntelligent)
+function dripWordsAlpha(y){
+  if(dripWordsK < 0.004 || !(lyricZoneTop < lyricZoneBottom)) return 1;
+  const inside = sstep(lyricZoneTop - DRIP_WORDS_SOFT_PX, lyricZoneTop, y)*(1 - sstep(lyricZoneBottom, lyricZoneBottom + DRIP_WORDS_SOFT_PX, y));
+  return 1 - (1 - DRIP_BEHIND_WORDS)*inside*dripWordsK;
+}
 function drawCurtainDrips(part = 'all'){
   if(part !== 'floor'){
   for(const d of curtainDrips){
+    const seen = dripWordsAlpha(d.y);
+    ctx.globalAlpha = seen;
     // Sized by looking, not by arithmetic: at roughly half this it existed in
     // the arrays and on the canvas, and read as nothing at all on the screen.
     const r = (2.2 + d.grow*3.4)*d.scale;
@@ -11367,9 +11390,9 @@ function drawCurtainDrips(part = 'all'){
     // A soft pool of the cord's pure colour (the same baked sprite the tips
     // throw on the wall), the bead itself, and an ice centre.
     const dr = r*4.5;
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.75*seen;
     ctx.drawImage(cordLightFor(d.R|0, d.G|0, d.B|0), d.x - dr, d.y - dr, dr*2, dr*2);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = seen;
     ctx.beginPath();
     ctx.fillStyle = 'rgba('+d.R+','+d.G+','+d.B+',1)';
     ctx.arc(d.x, d.y, r, 0, Math.PI*2); ctx.fill();
@@ -11377,6 +11400,7 @@ function drawCurtainDrips(part = 'all'){
     ctx.fillStyle = 'rgba('+ICE_RGB+',0.9)';
     ctx.arc(d.x, d.y, r*0.5, 0, Math.PI*2); ctx.fill();
   }
+  ctx.globalAlpha = 1;
   }
   if(part !== 'beads'){
   // The moment of contact. Reduced motion skips the flash and the ring
@@ -11718,6 +11742,7 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
   const floorTarget = lyricsOn && lyr && lyricZoneTop < Infinity ? Math.max(40, lyricZoneTop - LYRIC_CLEAR_PX) : h*2;
   if(cordFloorY === Infinity) cordFloorY = floorTarget;
   cordFloorY += (floorTarget - cordFloorY)*Math.min(1, dt/400);
+  dripWordsK += ((floorTarget < h*2 ? 1 : 0) - dripWordsK)*Math.min(1, dt/400);   // the drips' dimming comes and goes with the same ease
   drawCurtainSky(now);
   drawCurtainGlow(now, vSteady, tSteady); // the slow turning field, behind the cords
   // The Synapse mesh used to hang back here, between the glow field and the
@@ -14770,6 +14795,9 @@ const FW_SHOW = {
 // d: how dark the cover is now, 0 … 1, eased. landed: when the last note went. bouquet: this song's has gone up.
 const fwShow = { armed: false, on: false, p: 0, d: 0, landed: 0, bouquet: false, last: 0 };
 function fwOpenArm(fromStart){ fwShow.armed = !!fromStart; }
+// An opening holds still only for a pause, where the song will carry on from. A song that ended
+// (or was taken away) during its opening has nothing to wait for, so the opening plays itself out.
+function openingWaits(){ return !!(audioEl && audioEl.src && audioEl.paused && !audioEl.ended); }
 function fwShowHolding(now){ return !!fwShow.landed && now - fwShow.landed < FW_SHOW.END_HOLD_S*1000; }   // the dark after a song: no idle rockets yet
 function fwShowPaint(now){
   const S = fwShow, O = FW_SHOW;
@@ -14813,7 +14841,7 @@ function fwShowPaint(now){
       if(S.d > 0.97){ S.p = 0; S.d = 1; launchRocket(viewW*0.5, viewH*0.3, 0.9, pickShape()); }   // ...and one rocket goes up alone
     }
     if(S.p >= 0){
-      if(playing) S.p += dt/O.OPEN_S;
+      if(playing || !openingWaits()) S.p += dt/O.OPEN_S;     // a pause holds it; a song that is over, or gone, does not
       const u = clamp01(S.p);
       S.d = 1 - u*u*(3 - 2*u);                                 // (the opening's own clock: never behind it)
       if(S.p >= 1){ S.on = false; S.d = 0; }
@@ -15481,7 +15509,7 @@ function orbitShowPaint(now){
   if(S.on){
     if(S.p < 0){ kTo = 0; if(S.k < 0.02){ S.p = 0; S.e = 0; } }   // from the scene as it stands, the dark comes down over a moment
     if(S.p >= 0){
-      if(playing) S.p += dt/O.OPEN_S;
+      if(playing || !openingWaits()) S.p += dt/O.OPEN_S;     // a pause holds it; a song that is over, or gone, does not
       kTo = sstep(0, O.OPEN_SUN, S.p);
       reach = orbitEase(clamp01((S.p - O.OPEN_SUN*0.6)/(1 - O.OPEN_SUN*0.6)));
       if(S.p >= 1) S.on = false;
