@@ -1,6 +1,6 @@
 // Lumina Astronaut 🧑‍🚀 — a small visitor for Above the Storms.
 //
-// Lumina (a pink glowing orb with dragonfly wings) inside a clear glass helmet
+// Lumina (a pink glowing orb with a little galaxy in it, and two tall wings) inside a clear glass helmet
 // bubble, a small white backpack on its back, floating near the station on a
 // soft glowing tether. She drifts and turns slowly; the bass makes her orb
 // pulse, the treble makes her wings flutter, and a big solo sends her round
@@ -42,7 +42,7 @@ const ASTRO = {
   // the wings' flutter with the treble
   FLAP_HZ: [0.5, 2.8],     // beats a second, at rest … at the brightest treble (never more than three)
   FLAP_AMP: [0.05, 0.30],  // how far they swing (radians)
-  WING_SWEEP: 0.6,         // how far back the wings are swept (radians)
+  WING_SWEEP: 0.5,         // how far the wings are turned towards us, so they show from every side (radians)
   // the loop-de-loop
   LOOP_S: 6,               // seconds for the whole loop
   LOOP_R: 1.5,             // its radius, in bubble radii
@@ -50,6 +50,12 @@ const ASTRO = {
   SOLO_OVER: 1.35,         // a "big solo": the lead (the voice's range, where a lead guitar or a sax sits) this far over its own last 20 s…
   SOLO_HOLD_S: 2.5,        // …for this long…
   SOLO_LOUD: 0.5,          // …while the song is in a full passage (the studio's own read of a chorus, 0…1)
+  // her look, after the drawings of her: a little galaxy turning in a glass orb, and two tall wings
+  ORB_R: 0.50,             // the orb's radius, in bubble radii
+  ORB_Y: -0.26,            // …and how far under the bubble's middle it sits (the wings need the room above)
+  SWIRL_S: 46,             // seconds for the galaxy in her orb to turn once
+  WINGS: 2,                // 2: the two tall wings of her drawings · 4: a small second pair under them
+  WING_OPEN: 0.32,         // how far the tall wings lean apart (radians)
   // her light
   HALO: 0.20, HALO_PULSE: 0.16,   // the glow round the bubble: its strength at rest, and what the pulse adds
   HALO_R: 1.7,             // …and how far it reaches, in bubble radii
@@ -87,32 +93,63 @@ function build(){
   root.add(lamp);
 
   const VERT = 'varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main(){ vec4 mv = modelViewMatrix*vec4(position, 1.0); vN = normalMatrix*normal; vV = -mv.xyz; vUv = uv; gl_Position = projectionMatrix*mv; }';
-  // The orb: pale at its heart, rose at its edge; the pulse lifts the heart.
+  // The orb: a small galaxy in a glass ball, as in the drawings of her. The
+  // swirl is worked out facing us (from where on the ball's disc a point is),
+  // so it is the same galaxy from every side as she turns; uRoll leans it with
+  // her. The pulse lifts its light. Nothing in it changes faster than the
+  // swirl's slow turn and four sparkles that each take seconds to come and go.
   const orbMat = new THREE.ShaderMaterial({
-    uniforms: { uPulse: { value: 0.35 } },
+    uniforms: { uPulse: { value: 0.35 }, uT: { value: 0 }, uRoll: { value: 0 }, uTurn: { value: TWO/ASTRO.SWIRL_S } },
     vertexShader: VERT,
-    fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform float uPulse; void main(){ float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);' +
-      ' vec3 c = mix(vec3(0.90, 0.24, 0.60), vec3(1.0, 0.46, 0.78), smoothstep(0.0, 0.55, f));' +
-      ' c = mix(c, vec3(1.0, 0.90, 0.96), smoothstep(0.5, 1.0, f)*(0.5 + 0.5*uPulse));' +
-      ' gl_FragColor = vec4(c*(0.80 + 0.26*uPulse), 1.0); }',
+    fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform float uPulse; uniform float uT; uniform float uRoll; uniform float uTurn;' +
+      ' float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }' +
+      ' float noise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0 - 2.0*f);' +
+      '   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }' +
+      ' float fbm(vec2 p){ float a = 0.5; float s = 0.0; for(int i = 0; i < 4; i++){ s += a*noise(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }' +
+      ' vec2 rot(vec2 p, float a){ float c = cos(a); float s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }' +
+      ' void main(){ vec3 n = normalize(vN); vec3 v = normalize(vV); float f = clamp(dot(n, v), 0.0, 1.0);' +
+      '   vec2 p = rot(n.xy, -uRoll); float r = length(p);' +
+      '   vec2 b = p/(0.50 + 0.50*f);' +                                          // (as if painted inside a ball: closer together towards its edge)
+      '   float rb = length(b);' +
+      '   vec2 q = rot(b, 2.6*rb - uT*uTurn);' +                                  // the further out, the further round: arms
+      '   float cloud = fbm(q*2.6 + 11.0)*0.62 + fbm(rot(b, 1.5*rb - uT*uTurn*0.6)*5.2 + 3.0)*0.38;' +   // (a second, finer drift, turning slower)
+      '   float arms = 0.5 + 0.5*cos(2.0*atan(q.y, q.x) + 0.6);' +
+      '   float m = clamp(cloud*1.75 - 0.42 + 0.24*arms*smoothstep(0.05, 0.6, rb), 0.0, 1.0);' +
+      '   vec3 c = mix(vec3(0.34, 0.07, 0.44), vec3(0.96, 0.30, 0.70), smoothstep(0.16, 0.56, m));' +
+      '   c = mix(c, vec3(1.0, 0.82, 0.94), smoothstep(0.54, 0.90, m)*(0.55 + 0.45*uPulse));' +
+      '   c += vec3(1.0, 0.78, 0.92)*exp(-r*r*8.0)*(0.22 + 0.44*uPulse);' +    // her heart
+      '   c *= 0.72 + 0.28*f;' +                                                  // round: a little darker towards the edge
+      '   float sp = 0.0;' +
+      '   for(int i = 0; i < 5; i++){ float k = float(i); vec2 at = 0.62*vec2(cos(k*2.4 + 0.7), sin(k*2.4 + 0.7))*(0.40 + 0.55*fract(k*0.618 + 0.3));' +
+      '     vec2 d = abs(p - at); float star = smoothstep(0.05, 0.0, length(d)) + 0.6*smoothstep(0.012, 0.0, min(d.x, d.y))*smoothstep(0.11, 0.0, max(d.x, d.y));' +
+      '     sp += star*(0.5 + 0.5*sin(uT*(0.9 + 0.23*k) + k*1.9)); }' +           // five small stars, each coming and going over several seconds
+      '   c += vec3(sp);' +
+      '   float rim = pow(1.0 - f, 3.2);' +
+      '   c = mix(c, vec3(1.0, 0.80, 0.95), rim*0.9);' +                          // the glass ball's bright edge
+      '   float ang = atan(p.y, p.x);' +
+      '   c += vec3(1.0)*smoothstep(0.05, 0.0, abs(r - 0.82))*smoothstep(0.5, 0.0, abs(ang - 2.25))*0.7;' +   // the highlight: a thin arc, upper left
+      '   gl_FragColor = vec4(min(c*(0.84 + 0.24*uPulse), vec3(1.0)), 1.0); }',
   });
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 32), orbMat); root.add(orb);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(ASTRO.ORB_R, 56, 40), orbMat); orb.position.y = ASTRO.ORB_Y; root.add(orb);
+  lamp.position.y = ASTRO.ORB_Y;
   // Her glow inside the glass: a soft shell that is strongest facing us and gone at its edge.
   const auraMat = new THREE.ShaderMaterial({
     uniforms: { uPulse: { value: 0.35 } }, transparent: true, depthWrite: false,
     vertexShader: VERT,
     fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform float uPulse; void main(){ float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);' +
-      ' gl_FragColor = vec4(1.0, 0.52, 0.80, pow(f, 2.2)*(0.24 + 0.30*uPulse)); }',
+      ' gl_FragColor = vec4(1.0, 0.52, 0.80, pow(f, 2.2)*(0.22 + 0.28*uPulse)); }',
   });
-  const aura = new THREE.Mesh(new THREE.SphereGeometry(0.72, 40, 24), auraMat); aura.renderOrder = 2; root.add(aura);
+  const aura = new THREE.Mesh(new THREE.SphereGeometry(0.80, 40, 24), auraMat); aura.position.y = ASTRO.ORB_Y; aura.renderOrder = 2; root.add(aura);
 
-  // The wings: four long dragonfly blades from her back, clear, with veins and a little colour in their sheen.
+  // The wings, as she is drawn: two tall ones rising from behind the orb like
+  // ears, clear, with veins from root to tip, a bright edge, and a rainbow in
+  // their lower half. (WINGS: 4 adds a small second pair under them.)
   function wingGeo(len, wide){
-    const N = 18, pos = [], uv = [], idx = [];
+    const N = 22, M = 6, pos = [], uv = [], idx = [];
     for(let i = 0; i <= N; i++){
-      const u = i/N, w = wide*(0.16 + 0.84*Math.pow(Math.sin(Math.PI*Math.pow(u, 0.72)), 0.75));
-      pos.push(u*len, w*0.62, 0, u*len, -w*0.38, 0); uv.push(u, 1, u, 0);
-      if(i < N){ const a = i*2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      const u = i/N, w = wide*(0.10 + 0.90*Math.pow(Math.sin(Math.PI*Math.pow(u, 0.62)), 0.8)), bend = 0.10*len*u*u;   // (leaf-shaped, its tip leaning a little out)
+      for(let j = 0; j <= M; j++){ const t = j/M; pos.push((t - 0.5)*w + bend, u*len, 0.22*w*(1 - (2*t - 1)*(2*t - 1))); uv.push(u, t); }   // (cupped a little, so even edge on it is never a bare line)
+      if(i < N) for(let j = 0; j < M; j++){ const a = i*(M + 1) + j, b = a + M + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -121,19 +158,29 @@ function build(){
     return g;
   }
   const wingMat = new THREE.ShaderMaterial({
+    uniforms: { uPulse: { value: 0.35 } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: VERT,
-    fragmentShader: 'varying vec2 vUv; void main(){' +
-      ' float inside = smoothstep(0.0, 0.14, vUv.y)*smoothstep(1.0, 0.86, vUv.y)*smoothstep(1.0, 0.9, vUv.x);' +
-      ' float vein = smoothstep(0.05, 0.0, abs(fract(vUv.x*6.0 + vUv.y*1.2) - 0.5))*0.3 + smoothstep(0.07, 0.0, abs(vUv.y - 0.72))*0.45;' +
-      ' vec3 c = mix(vec3(1.0, 0.80, 0.93), vec3(0.74, 0.87, 1.0), vUv.x);' +
-      ' gl_FragColor = vec4(c, clamp(0.34 + 0.30*(1.0 - inside) + vein*0.5, 0.0, 0.85)*smoothstep(0.0, 0.06, vUv.x)); }',
+    fragmentShader: 'varying vec2 vUv; uniform float uPulse;' +
+      ' vec3 hue(float h){ return clamp(abs(fract(h + vec3(0.0, 0.6667, 0.3333))*6.0 - 3.0) - 1.0, 0.0, 1.0); }' +
+      ' void main(){ float u = vUv.x; float w = vUv.y;' +                           // along the wing (root … tip), across it (inner edge … outer edge)
+      '   float edge = min(w, 1.0 - w);' +
+      '   float line = smoothstep(0.13, 0.0, edge) + smoothstep(0.94, 1.0, u);' +   // its bright outline
+      '   float vein = smoothstep(0.07, 0.0, abs(fract(w*5.0) - 0.5))*smoothstep(0.02, 0.2, edge);' +
+      '   vec3 pale = mix(vec3(1.0, 0.88, 0.96), vec3(0.88, 0.92, 1.0), u);' +
+      '   float bow = smoothstep(0.66, 0.34, u)*smoothstep(0.02, 0.12, u);' +       // the rainbow keeps to the lower half
+      '   vec3 rb = mix(vec3(1.0), hue(0.90 - (floor(w*5.0) + 0.5)/5.0*0.78), 0.72);' +   // one colour between each pair of veins: pink, orange, yellow, green, blue
+      '   vec3 c = mix(pale, rb, bow*0.9) + vec3(line*0.18);' +
+      '   float a = (0.16 + 0.05*uPulse) + 0.46*bow + 0.55*line + 0.30*vein;' +
+      '   gl_FragColor = vec4(min(c, vec3(1.0)), clamp(a, 0.0, 0.92)*smoothstep(0.0, 0.07, u)); }',
   });
   const wings = [];
   for(const side of [1, -1]){
-    const half = new THREE.Group(); half.scale.x = side; half.position.set(0, 0.06, -0.10); root.add(half);
-    for(const [len, wide, rest, lag] of [[0.66, 0.21, 0.46, 0], [0.56, 0.18, -0.28, 0.6]]){
-      const pivot = new THREE.Group(); pivot.position.x = 0.08;
+    const half = new THREE.Group(); half.scale.x = side; half.position.set(0, ASTRO.ORB_Y, -0.06); root.add(half);
+    const pairs = [[0.78, 0.42, 0.19, 0.27, -ASTRO.WING_OPEN, 0]];            // length, width, where its root is (x, y from the orb's middle), its lean, its beat's delay
+    if(ASTRO.WINGS >= 4) pairs.push([0.44, 0.27, 0.34, 0.02, -1.2, 0.6]);
+    for(const [len, wide, bx, by, rest, lag] of pairs){
+      const pivot = new THREE.Group(); pivot.position.set(bx, by, 0);
       const mesh = new THREE.Mesh(wingGeo(len, wide), wingMat); mesh.renderOrder = 1;
       pivot.add(mesh); half.add(pivot);
       wings.push({ pivot, rest, lag });
@@ -145,7 +192,7 @@ function build(){
     (front ? '' : ' n = -n;') +
     ' float f = 1.0 - clamp(dot(n, v), 0.0, 1.0); float rim = pow(f, 3.0);' +
     (front
-      ? ' float s1 = pow(max(dot(reflect(-normalize(vec3(-0.55, 0.75, 0.6)), n), v), 0.0), 38.0); float s2 = pow(max(dot(n, normalize(vec3(0.5, -0.52, 0.7))), 0.0), 80.0)*0.3;' +
+      ? ' float s1 = pow(max(dot(reflect(-normalize(vec3(-0.80, 0.62, 0.42)), n), v), 0.0), 38.0); float s2 = pow(max(dot(n, normalize(vec3(0.5, -0.52, 0.7))), 0.0), 80.0)*0.3;' +
         ' vec3 c = mix(vec3(0.80, 0.89, 1.0), vec3(1.0, 0.86, 0.95), rim*0.35*uPulse) + vec3(s1);' +
         ' gl_FragColor = vec4(min(c, vec3(1.0)), clamp(0.03 + 0.5*rim + 0.7*s1 + s2, 0.0, 0.95)); }'
       : ' gl_FragColor = vec4(0.78, 0.86, 1.0, 0.02 + 0.16*rim); }');
@@ -156,24 +203,31 @@ function build(){
     m.renderOrder = front ? 4 : 0; root.add(m); return m;
   });
 
-  // Her kit, in white: the collar the bubble sits in, the backpack with its two small tanks, and the hose between them.
-  const white = new THREE.MeshStandardMaterial({ color: 0xf3f3f8, roughness: 0.62, metalness: 0.05 });
+  // Her kit: the ring she rests on (as in the drawings: pale, with a few small
+  // lights that stay lit), the small white backpack with its two tanks, and
+  // the hose from it to the foot of the bubble.
+  const white = new THREE.MeshStandardMaterial({ color: 0xefecf8, roughness: 0.7, metalness: 0.03 });
   const grey = new THREE.MeshStandardMaterial({ color: 0xc9cbd8, roughness: 0.5, metalness: 0.2 });
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.065, 14, 56), white);
-  collar.rotation.x = Math.PI/2; collar.position.y = -0.87; collar.renderOrder = 3; root.add(collar);
-  const pack = new THREE.Group(); pack.position.set(0, -0.06, -1.0); root.add(pack);
-  { const s = new THREE.Shape(), w = 0.25, h = 0.31, r = 0.09;
+  const ringY = ASTRO.ORB_Y - ASTRO.ORB_R - 0.05;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 14, 56), new THREE.MeshStandardMaterial({ color: 0xe6e2f4, roughness: 0.5, metalness: 0.15 }));
+  collar.rotation.x = Math.PI/2; collar.position.y = ringY; collar.renderOrder = 3; root.add(collar);
+  { const dotGeo = new THREE.SphereGeometry(0.026, 10, 8), cols = [0xff8fd0, 0x9fe8ff, 0xffe08a, 0xb7f5c0, 0xff8fd0, 0x9fe8ff, 0xffe08a, 0xb7f5c0];
+    cols.forEach((col, i) => { const a = i/cols.length*TWO + 0.4, d = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: col }));
+      d.position.set(0.36*Math.cos(a), ringY + 0.045, 0.36*Math.sin(a)); d.renderOrder = 3; root.add(d); }); }
+  const pack = new THREE.Group(); pack.position.set(0, -0.10, -1.0); pack.scale.setScalar(0.8); root.add(pack);
+  { const s = new THREE.Shape(), w = 0.25, h = 0.31, r = 0.13;
     s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h);
     s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
-    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.045, bevelSegments: 4, curveSegments: 8 }), white);
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 5, curveSegments: 10 }), white);
     body.position.z = -0.24; pack.add(body);
     for(const x of [-0.19, 0.19]){ const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.46, 20), grey); tank.position.set(x, 0, -0.33); pack.add(tank);
       for(const y of [-0.23, 0.23]){ const cap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), grey); cap.position.set(x, y, -0.33); pack.add(cap); } }
-    const light = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff8fd0 })); light.position.set(0, 0.2, -0.345); pack.add(light);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 20), grey); ring.position.set(0, -0.37, -0.2); pack.add(ring); }   // where the tether clips on
-  { const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.14, -0.36, -1.14), new THREE.Vector3(0.30, -1.02, -1.08), new THREE.Vector3(0.10, -0.90, -0.52)), 18, 0.034, 8), white); root.add(hose); }
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff8fd0 })); light.position.set(0, 0.2, -0.36); pack.add(light);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 20), grey); ring.position.set(0, -0.39, -0.2); pack.add(ring); }   // where the tether clips on
+  { const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.10, -0.36, -1.10), new THREE.Vector3(0.24, -0.98, -1.02), new THREE.Vector3(0.06, -0.86, -0.50)), 18, 0.03, 8), white); root.add(hose);
+    const port = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10), white); port.position.set(0.06, -0.86, -0.50); root.add(port); }
 
-  gl = { canvas, renderer, scene, camera, root, orbMat, auraMat, orb, aura, wings, glass, lamp, clip: new THREE.Vector3(), px: 0 };
+  gl = { canvas, renderer, scene, camera, root, orbMat, auraMat, wingMat, orb, aura, wings, glass, lamp, clip: new THREE.Vector3(), px: 0 };
 }
 
 // --- Her state -------------------------------------------------------------------
@@ -186,6 +240,8 @@ const S = {
   leadAvg: 0, soloFor: 0,
   loop: -1, loopAt: -1e9, loopAng: 0, ox: 0, oy: 0,
   tx: 0, ty: 0,                // the tether's end on her backpack, from her middle (CSS px)
+  gx: 0, gy: 0,                // her orb, from the bubble's middle (CSS px)
+  sw: 0,                       // the clock of the galaxy in her orb (stands still under Reduce Motion)
   lagx: 0, lagy: 0,
   w: 0, h: 0, reduce: false, es: false,
 };
@@ -197,6 +253,7 @@ function step(now, o){
   S.last = now; S.reduce = !!o.reduce; S.es = !!o.es;
   const slow = o.reduce ? 0.5 : 1;
   S.t += dt*slow;
+  if(!o.reduce) S.sw += dt;
   S.unit = Math.max(ASTRO.UNIT_MIN, Math.min(ASTRO.UNIT_MAX, Math.min(o.w, o.h)*ASTRO.UNIT));
   // Where she floats: her place eases to the view's (a jump only when she first appears, or the screen changes).
   if(!S.placed || fresh || S.w !== o.w || S.h !== o.h){ S.hx = o.hx; S.hy = o.hy; S.placed = true; S.w = o.w; S.h = o.h; S.lagx = S.lagy = 0; }
@@ -256,20 +313,23 @@ function render(dpr){
   if(px !== gl.px){ gl.px = px; gl.renderer.setSize(px, px, false); }
   const r = gl.root, t = S.t, still = S.reduce;
   r.rotation.set(still ? 0 : ASTRO.TILT[1]*Math.sin(t*TWO/23), still ? 0.55 : t*TWO/ASTRO.SPIN_S + 0.55, (still ? 0 : ASTRO.TILT[0]*Math.sin(t*TWO/31)) + S.loopAng, 'ZYX');
-  gl.orbMat.uniforms.uPulse.value = gl.auraMat.uniforms.uPulse.value = S.pulse;
+  gl.orbMat.uniforms.uPulse.value = gl.auraMat.uniforms.uPulse.value = gl.wingMat.uniforms.uPulse.value = S.pulse;
+  gl.orbMat.uniforms.uT.value = S.sw; gl.orbMat.uniforms.uRoll.value = r.rotation.z;
   for(const g of gl.glass) g.material.uniforms.uPulse.value = S.pulse;
   gl.orb.scale.setScalar(1 + 0.06*S.pulse); gl.aura.scale.setScalar(1 + 0.10*S.pulse);
   gl.lamp.intensity = 0.7 + 0.9*S.pulse;
   const amp = ASTRO.FLAP_AMP[0] + (ASTRO.FLAP_AMP[1] - ASTRO.FLAP_AMP[0])*S.flapLvl;
   for(const w of gl.wings){
     const p = S.flap - w.lag;
-    w.pivot.rotation.set(still ? 0 : 0.5*amp*Math.cos(p), ASTRO.WING_SWEEP, w.rest + (still ? 0 : amp*Math.sin(p)));   // (swept back, so they show from every side)
+    w.pivot.rotation.set(0, ASTRO.WING_SWEEP + (still ? 0 : 0.8*amp*Math.cos(p)), w.rest + (still ? 0 : 0.6*amp*Math.sin(p)));   // (turned a little towards us, so they show from every side; a beat opens and closes them)
   }
   gl.renderer.render(gl.scene, gl.camera);
   // where the tether clips on, on screen (from her middle)
   r.updateMatrixWorld();
-  gl.clip.set(0, -0.43, -1.2).applyMatrix4(r.matrixWorld).project(gl.camera);
+  gl.clip.set(0, -0.41, -1.16).applyMatrix4(r.matrixWorld).project(gl.camera);
   S.tx = gl.clip.x*ASTRO.VIEW*S.unit; S.ty = -gl.clip.y*ASTRO.VIEW*S.unit;
+  gl.clip.set(0, ASTRO.ORB_Y, 0).applyMatrix4(r.matrixWorld).project(gl.camera);
+  S.gx = gl.clip.x*ASTRO.VIEW*S.unit; S.gy = -gl.clip.y*ASTRO.VIEW*S.unit;
 }
 
 // A frame of her, into the scene's own picture: the tether from (ax, ay) on the station, her glow, and her.
@@ -307,10 +367,10 @@ function frame(ctx, now, o){
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = F;
   ctx.drawImage(gl.canvas, x - half, y - half, half*2, half*2);
   // and a little of her light through the glass
-  { const R = u*0.8, a = (0.08 + 0.12*S.pulse)*F, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  { const R = u*0.8, a = (0.08 + 0.12*S.pulse)*F, ox = x + S.gx, oy = y + S.gy, g = ctx.createRadialGradient(ox, oy, 0, ox, oy, R);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
     g.addColorStop(0, 'rgba(255,170,220,' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,120,200,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R*2, R*2); }
+    ctx.fillStyle = g; ctx.fillRect(ox - R, oy - R, R*2, R*2); }
   ctx.restore();
   follow();
 }
