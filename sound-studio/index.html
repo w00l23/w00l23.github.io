@@ -29,6 +29,17 @@
   #brightRow{margin-top:6px;}
   #orbitRow{margin-top:5px;}
   #orbitRow[hidden]{display:none;}
+  /* Lumina Astronaut 🧑‍🚀: her switch (and Ask), under the styles while Above the Storms is on. */
+  #astroRow{margin-top:5px;margin-bottom:0;}
+  #astroRow[hidden],#astroAskBtn[hidden]{display:none;}
+  #astroBtn,#astroAskBtn{flex:1;width:auto;min-width:0;font-size:11px;font-weight:600;padding:5px 0;}
+  #astroAskBtn{flex:0.62;}
+  #astroBtn.on{background:var(--on);border-color:var(--on-line);color:#fff;}
+  @media (pointer:coarse){ #astroBtn,#astroAskBtn{min-height:42px;font-size:12px;} }
+  @media (pointer:coarse) and (max-width:520px){   /* a narrow phone: her two buttons sit in the styles' grid, like the other rooms' switches */
+    #shapes > #astroRow:not([hidden]){display:contents;}
+    #shapes #astroBtn,#shapes #astroAskBtn{width:auto;min-width:0;}
+  }
   /* One glass for the panel and every card (help, tap along, tap test, paused,
      song complete): the room shows through, softened, and a hairline of the
      room's colour sits just inside the edge. */
@@ -668,6 +679,10 @@
         <button class="skip-btn fx-btn" data-fx="smoke" title="a fog machine: shots from the sides on the beat, lit by the room's colour or the beams (S; ⇧S or a tap on the floor fires one)" aria-pressed="false">☁ Smoke</button>
         <button class="skip-btn fx-btn" data-fx="nostalgic" title="old film: warm faded colour, grain, a soft vignette, a light leak now and then (N)" aria-pressed="false">🎞 Nostalgic</button>
       </div>
+      <div class="lyr-row" id="astroRow" hidden>
+        <button id="astroBtn" class="skip-btn" title="Lumina in a glass helmet, floating by the station on a tether: her orb pulses with the bass, her wings flutter with the treble. Tap her to ask about space (⇧A)" aria-pressed="false">🧑‍🚀 Lumina</button>
+        <button id="astroAskBtn" class="skip-btn" title="ask Lumina a question about space" hidden>💬 Ask</button>
+      </div>
       <div class="tr-row" id="orbitRow" hidden><span class="vu-label">Dim</span><input type="range" id="orbitWashBar" min="0" max="85" value="20" aria-label="how dark the solar system sits behind the words"><span class="vu-val" id="orbitWashVal">20</span></div>
       <div class="tr-row" id="bgLevelRow" hidden><span class="vu-label">Backdrop</span><input type="range" id="bgLevelBar" min="40" max="100" value="85" aria-label="how bright the Backdrop's picture is"><span class="vu-val" id="bgLevelVal">85</span></div>
       <label>Picture</label>
@@ -713,7 +728,7 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-06T08:16:55Z" title="when this copy of the studio was last changed"></div>
+    <div id="buildStamp" data-built="2026-12-06T09:14:00Z" title="when this copy of the studio was last changed"></div>
     <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
@@ -2025,6 +2040,19 @@ const backdrop = { key: '', name: '', credit: '', src: null, baked: null, bakedF
 const bgFileInput = document.getElementById('bgFile');
 const bgPick = document.getElementById('bgPick'), bgLabel = document.getElementById('bgLabel');
 const bgRow = document.getElementById('bgRow'), bgClear = document.getElementById('bgClear'), bgHaze = document.getElementById('bgHaze');
+// --- Lumina Astronaut 🧑‍🚀 -------------------------------------------------------
+// A switch for Above the Storms (all its views), off until it is turned on and
+// then remembered. Lumina, in a clear glass helmet with a small white
+// backpack, floats by the station on a soft glowing tether. She is modelled in
+// 3D (three.js, the copy in vendor/, no outside address) in a small picture of
+// her own and laid into the frame, so the stars and the Earth are painted
+// exactly as before. Her files (vendor/three-r128.min.js, lumina-astronaut.js,
+// lumina-space-qa.js) are only read when the switch is first turned on: with
+// it off, the page loads and draws nothing of hers.
+const astroRow = document.getElementById('astroRow'), astroBtn = document.getElementById('astroBtn'), astroAskBtn = document.getElementById('astroAskBtn');
+let astroOn = false;
+const astro = { live: false, loading: null, homes: [null, null, null],     // live: she is being drawn (through her fade out too); homes: where she floats in each view
+                sadSince: 0, storyFile: null, tags: null, tagsFile: null };   // the story behind a sad song: how long the mood has stood at sad, the song she has already offered for, its tags
 const roomRow = document.getElementById('roomRow');   // the water switch's row (the water itself comes later in the file)
 const fxRow = document.getElementById('fxRow');       // the mood effects' row (Disco, Smoke, Nostalgic — after the water)
 const bgCredit = document.getElementById('bgCredit');
@@ -2372,6 +2400,8 @@ function syncBackdropUI(){
   roomRow.hidden = !isCurtains(currentShape);
   fxRow.hidden = roomRow.hidden;   // the mood effects ride with the water switch
   orbitRow.hidden = currentShape !== 'Orbit';   // Music Orbit's DIM slider
+  astroRow.hidden = !isStorms(currentShape);    // Lumina's switch: Above the Storms, in any of its views
+  if(astroRow.hidden) astroRest();              // another style: her picture's memory is given back until the Storms return
   bgLevelRow.hidden = !(has && currentShape === 'Backdrop');   // the picture's own BACKDROP slider
   bgPick.classList.toggle('loaded', own);
   bgLabel.textContent = has ? '🖼 ' + backdrop.name : currentShape === 'Backdrop' ? '🖼 Choose a picture' : '🖼 Background image';
@@ -3782,7 +3812,7 @@ const panelEl = document.getElementById('panel');
 //   · the sound levels and the recorder each fold behind one line (shut until
 //     opened, remembered; the recorder opens itself while a take is running).
 const narrowPhone = window.matchMedia('(pointer:coarse) and (max-width:520px)');
-const ROOM_ROWS = [['orbitRow', 'Rooms'], ['bgRow', 'Fireworks'], ['roomRow', 'Fireworks'], ['fxRow', 'Fireworks'], ['bgLevelRow', 'Fireworks']]   // row → the group heading it goes in front of
+const ROOM_ROWS = [['astroRow', 'Rooms'], ['orbitRow', 'Rooms'], ['bgRow', 'Fireworks'], ['roomRow', 'Fireworks'], ['fxRow', 'Fireworks'], ['bgLevelRow', 'Fireworks']]   // row → the group heading it goes in front of
   .map(([id, before])=>{ const el = document.getElementById(id), home = document.createComment(id + ' lives here on a wide screen'); el.before(home); return { el, home, before }; });
 function arrangeRoomRows(){
   const heads = [...shapeBar.querySelectorAll('.shape-group')];
@@ -6937,6 +6967,7 @@ window.addEventListener('keydown', (e)=>{
     if(k === 'l'){ e.preventDefault(); setLyricsOn(!lyricsOn); return; }
     if(k === 'm'){ e.preventDefault(); toggleMic(); return; }
     if(k === 'b'){ e.preventDefault(); if(e.shiftKey) stepVision(); else stepCurtainsKind(); return; }
+    if(k === 'a' && e.shiftKey && isStorms(currentShape)){ e.preventDefault(); setAstro(!astroOn); return; }   // Lumina Astronaut (Above the Storms only)
     if(k === 'w'){ e.preventDefault(); setWater(!waterOn); return; }
     if(k === 'g'){ e.preventDefault(); sdPanelToggle(!sdPanel.el || sdPanel.el.hidden); return; }   // the stardust readout
     if(k === ']'){ e.preventDefault(); nudgeLyrics(1); return; }
@@ -17845,6 +17876,7 @@ function stormsStationPaint(c, P, part, turns, dawn){
     // the two side labs, and what they carry outside
     { const root = on(173, 14), end = [root[0] + kd[0]*84, root[1] + kd[1]*84], pd = [-kd[1], kd[0]];
       hull(root, kd, 84, 16, 16, 3);
+      P.tether = [end[0] + kd[0]*41, end[1] + kd[1]*41];                                                 // Lumina's tether clips on at the porch's far end (a wide screen)...
       c.save(); c.translate(end[0] + kd[0]*3, end[1] + kd[1]*3); c.rotate(Math.atan2(kd[1], kd[0]));        // the porch, out in the open (screen-down is -y here)
       c.fillStyle = tone(0.06); c.fillRect(0, -9, 38, 18);
       for(const [x, y, w, h, l] of [[3, -7, 9, 6, 0.6], [15, -7.5, 8, 7, 0.35], [26, -7, 9, 6, 0.5], [6, 1.5, 10, 6, 0.2], [21, 1, 11, 6.5, 0.28]]){ c.fillStyle = tone(l); c.fillRect(x, y, w, h); }
@@ -17857,6 +17889,7 @@ function stormsStationPaint(c, P, part, turns, dawn){
       c.lineCap = 'butt'; c.restore();
       for(const v of [-5, 5]) pane([end[0] - kd[0]*6 + pd[0]*v, end[1] - kd[1]*6 + pd[1]*v], 1.3, 8); }
     { const root = on(173, -14);
+      P.tetherTall = [root[0] + cd[0]*68, root[1] + cd[1]*68];                                           // ...or at the other lab's end (a tall one, where the panel is on the left)
       hull(root, cd, 62, 14.5, 14.5, 2);
       c.save(); c.translate(root[0] + cd[0]*63, root[1] + cd[1]*63); c.rotate(Math.atan2(cd[1], cd[0]));
       box(0, 4.5, 5, 6.5, 0.6); c.fillStyle = tone(0.2); c.fillRect(0, -11, 5, 6.5); c.restore(); }
@@ -18668,6 +18701,7 @@ function stormsOutPaint(c, P){
   look(0, [1, -0.55]);
   { const r = Math.min(u*0.105, W*0.16), p = [-W*0.035, H*(tall ? 0.56 : 0.50)], d = unit(0.2, 1), len = H*0.62;
     hull(p, d, len, r, r, 4, true);
+    P.tether = [p[0] + r*0.82 + d[0]*len*0.3, p[1] + len*0.3];                                            // Lumina's tether clips on to this module's handrail
     box(p[0] + r*0.5, p[1] + len*0.22, r*0.34, r*0.5, 0.5); box(p[0] + r*0.62, p[1] + len*0.4, r*0.3, r*0.3, 0.35);
     c.strokeStyle = rim(1.1); c.lineWidth = hair; c.beginPath(); c.moveTo(p[0] + r*0.82 + d[0]*len*0.06, p[1] + len*0.06); c.lineTo(p[0] + r*0.82 + d[0]*len*0.5, p[1] + len*0.5); c.stroke(); }
   { const s = Math.min(u*0.0135, W*0.26/25.2), d = unit(0.08, 1), n = [-d[1], d[0]], p = [W*(tall ? 0.14 : 0.105), -s*4];
@@ -19133,6 +19167,7 @@ function stormsCupolaDraw(now, G, move){
   stormsMeteors(true);                                     // a shooting star, burning in the air between us and the ground
   // The window frame: one picture, only ever moved (the same sway); the lightning's light along its edges; and what lives on it.
   const sway = Math.min(STORMS.SWAY, W*0.003)*move, sx = -P.m + Math.sin(st*TWO/19)*sway, sy = -P.m + Math.sin(st*TWO/27 + 1)*sway*0.8;
+  if(astro.live) astroPaint(now, 2, P, sx, sy, true);       // Lumina, outside the glass: the frame is drawn over her
   ctx.drawImage(storms.cupPic, sx, sy, storms.cupPic.width/P.dpr, storms.cupPic.height/P.dpr);
   // (eased: it comes up with the flash and lingers a little after, so it glows rather than blinks)
   const want = Math.min(STORMS.CUPOLA_RIM_MAX, storms.flashLit*STORMS.CUPOLA_RIM);
@@ -19163,6 +19198,7 @@ function stormsOutDraw(now, G, move){
   const sway = Math.min(STORMS.SWAY, W*0.003)*move, sx = -P.m + Math.sin(st*TWO/19)*sway, sy = -P.m + Math.sin(st*TWO/27 + 1)*sway*0.8;
   ctx.drawImage(storms.outPic, sx, sy, storms.outPic.width/P.dpr, storms.outPic.height/P.dpr);
   stormsStationLife(now, P, sx, sy, !!move);
+  if(astro.live) astroPaint(now, 1, P, sx, sy, true);       // Lumina, on her tether
   ctx.restore();
 }
 function drawStorms(now, out, down){
@@ -19377,10 +19413,151 @@ function drawStorms(now, out, down){
   ctx.drawImage(storms.station, sx, sy, storms.station.width/P.dpr, storms.station.height/P.dpr);
   ctx.drawImage(storms.armPic, sx + P.m + P.ox + STORMS_ARM.box[0]*P.k, sy + P.m + P.oy + STORMS_ARM.box[1]*P.k, storms.armPic.width/P.dpr, storms.armPic.height/P.dpr);
   stormsStationLife(now, P, sx, sy, move && !rv.on);        // the glints, the small lights, the windows' glow
+  if(astro.live) astroPaint(now, 0, P, sx, sy, !rv.on);     // Lumina, on her tether (she waits for the reveal to finish)
   if(rv.on && rv.w > 0.001) stormsRevealWing(G);            // the reveal's solar wing, nearer than all of it, swinging through the corner
   ctx.restore();
 }
 // ============ end Above the Storms ============
+
+// ============ Lumina Astronaut 🧑‍🚀 (Above the Storms' visitor) ============
+// The switch, the loading of her files, and the one call each view makes
+// (astroPaint). How she looks and moves, and her questions, are in
+// lumina-astronaut.js (settings: ASTRO there).
+function astroSync(){
+  astroBtn.classList.toggle('on', astroOn);
+  astroBtn.setAttribute('aria-pressed', astroOn ? 'true' : 'false');
+  astroAskBtn.hidden = !astroOn;
+}
+function astroLoad(){
+  if(astro.loading) return astro.loading;
+  const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
+  // three.js first (her model is built with it), then her own two files
+  astro.loading = (window.THREE ? Promise.resolve() : add('vendor/three-r128.min.js')).then(() => Promise.all([window.LuminaAstro ? 0 : add('lumina-astronaut.js'), window.LUMINA_SPACE_QA ? 0 : add('lumina-space-qa.js'),
+    window.LUMINA_SONG_NOTES ? 0 : add('song_notes.js').catch(() => 0)]));   // (without her song notes she still flies: every song is one she does not know yet)
+  astro.loading.catch(() => { astro.loading = null; });
+  return astro.loading;
+}
+function setAstro(on, quiet){
+  astroOn = !!on;
+  if(!quiet) savePref('astro', astroOn);
+  astroSync();
+  if(!astroOn){ if(window.LuminaAstro) LuminaAstro.closeAsk(); return; }   // (she fades out; astroPaint puts her away when she has gone)
+  astroLoad().then(() => { if(astroOn) astro.live = true; }, () => {
+    if(!astroOn) return;
+    astroOn = false; astroSync();
+    showNote('Lumina could not be loaded: her files are missing from this copy.');
+  });
+}
+// Another style on screen, or the switch off and her fade over: her picture (and its WebGL memory) is given back.
+function astroRest(){
+  if(window.LuminaAstro) LuminaAstro.dispose();
+  if(!astroOn) astro.live = false;
+}
+// A frame of her, in the view being drawn: 0 the forward view, 1 looking out, 2 through the Cupola.
+// P, sx, sy: that view's station plan and where its picture sits this frame (its sway), so her tether stays clipped on.
+function astroPaint(now, view, P, sx, sy, show){
+  const A = window.LuminaAstro;
+  if(!A) return;
+  const W = viewW, H = viewH, tall = H > W, u = Math.max(A.ASTRO.UNIT_MIN, Math.min(A.ASTRO.UNIT_MAX, Math.min(W, H)*A.ASTRO.UNIT));
+  const X = x => sx + P.m + P.ox + x*P.k, Y = y => sy + P.m + P.oy + y*P.k;
+  let ax, ay, hx, hy, reach, alpha = 1;
+  const cur = currentShape === 'StormsOut' ? 1 : currentShape === 'StormsCupola' ? 2 : 0;
+  if(view === 3){                                          // Mood Mode's own picture (it has taken the frame from the Storms): she floats on where she was, her tether running up out of sight to the station
+    const h = astro.homes[cur] || [W*(tall ? 0.66 : 0.37), H*0.32];
+    hx = h[0]; hy = h[1]; ax = hx + u*2.2; ay = -u; alpha = moodMode.a;
+  } else if(view === 2){                                          // under the round window: its middle is the lyrics', so she keeps to its upper left
+    const r = STORMS_CUPOLA.mid*890/STORMS_CUPOLA.R*P.k, cx = X(0), cy = Y(0);
+    ax = cx - r*0.70; ay = cy - r*0.78; hx = cx - r*0.30; hy = cy - r*0.50; reach = r*0.09;
+  } else {
+    const T = (view === 0 && tall && P.tetherTall) || P.tether;
+    if(!T) return;
+    ax = X(T[0]); ay = Y(T[1]);
+    if(view === 0){ hx = ax + u*(tall ? 1.3 : -2.5); hy = ay + u*(tall ? 3.2 : 0.6); }   // beside the station, clear of the words in the middle
+    else { hx = W*(tall ? 0.42 : 0.30); hy = H*0.66; }                                   // in the black below the Earth
+    hx = Math.max(u*1.3, Math.min(W - u*1.3, hx));
+  }
+  if(view < 3) astro.homes[view] = [hx, hy];
+  // In One orbit's dissolve both views are drawn each frame: she floats at the arriving view's place in both.
+  const home = astro.homes[cur] || [hx, hy];
+  try{
+    A.frame(ctx, now, {
+      w: W, h: H, ax, ay, hx: home[0], hy: home[1], reach,
+      bass: smoothBass, treb: smoothTreb, lead: smoothVoice, loud: chorusness, playing: audioLive(),
+      solo: typeof gsolo === 'object' && !!gsolo && gsolo.k > 0.5,   // the song's own found solos, where the studio has them (One orbit's 🎸 Solos)
+      reduce: reduceMotion, show: astroOn && show && gameMode !== 'play', dpr: Math.max(baseScale(), renderScale), es: STORMS_ES, alpha,
+    });
+    astroStoryStep(now, A);
+  }catch(e){                                               // no WebGL here, or its context was lost for good: she bows out, the scene carries on
+    console.warn('Lumina Astronaut:', e);
+    astroOn = false; astro.live = false; astroSync();
+    try{ A.dispose(); }catch(e2){}
+    showNote('Lumina needs 3D graphics (WebGL), which this browser is not giving her.');
+    return;
+  }
+  if(!astroOn && A.state.fade <= 0.003) astroRest();
+}
+// --- The story behind a sad song ---------------------------------------------
+// Where this copy has Mood Mode: with it on and a Storms style chosen, Mood
+// Mode's own picture takes the frame, and Lumina floats on in it. When the
+// mood has stood at sad for a few seconds she offers, once for a song: "Want
+// to know the story behind this song?" A tap, and she says the song's note
+// from song_notes.js: a few plain sentences about what the song means, none
+// of its words. A song with no note: "I don't know this one yet."
+function astroInMood(){ return typeof moodModeOwnsFrame === 'function' && typeof moodMode === 'object' && moodModeOwnsFrame() && moodMode.a > 0 && isStorms(currentShape); }
+function astroMoodLead(){ return typeof moodMode === 'object' && moodMode && moodMode.on && audioLive() ? moodMode.lead || '' : ''; }
+// The note for the song that is playing, or null. By its title (its tags', or
+// its file name's), and by the artist where both the song and the note name one.
+function astroSongNote(){
+  const notes = window.LUMINA_SONG_NOTES || [], f = lastFile;
+  if(!f || micOn || !notes.length) return null;
+  const tags = astro.tagsFile === f && astro.tags ? astro.tags : {};
+  const title = lyricWords(tags.title || songTitleFromName(f.name)), artist = lyricWords(tags.artist || ''), whole = ' ' + lyricWords(f.name) + ' ';
+  for(const n of notes){
+    const nt = lyricWords(n.title), na = lyricWords(n.artist || '');
+    if(!nt) continue;
+    if(title === nt && (!artist || !na || artist.includes(na) || na.includes(artist))) return n;
+    if(!tags.title && na && whole.includes(' ' + nt + ' ') && whole.includes(' ' + na + ' ')) return n;   // no tags: "Artist - Title.mp3"
+  }
+  return null;
+}
+function astroStoryStep(now, A){
+  const f = lastFile;
+  if(f && astro.tagsFile !== f){ astro.tagsFile = f; astro.tags = null; readSongTags(f).then(t => { if(astro.tagsFile === f) astro.tags = t || {}; }); }
+  if(astroMoodLead() !== 'sad' || !astroInMood()){ astro.sadSince = 0; return; }
+  if(!astro.sadSince) astro.sadSince = now;
+  if(now - astro.sadSince < A.ASTRO.STORY_AFTER_S*1000 || astro.storyFile === f || A.asking() || A.state.fade < 0.9) return;
+  const es = STORMS_ES;
+  if(A.offer(es ? '¿Quieres saber la historia de esta canción?' : 'Want to know the story behind this song?', () => {
+    const n = astroSongNote();
+    return n ? (es && n.es) || n.en : es ? 'Esta todavía no la conozco.' : "I don't know this one yet.";
+  })) astro.storyFile = f;
+}
+astroBtn.onclick = ()=>{ setAstro(!astroOn); astroBtn.blur(); };
+astroAskBtn.onclick = ()=>{
+  astroAskBtn.blur();
+  if(!window.LuminaAstro || !astro.live) return;
+  if(narrowPhone.matches) setPanelMin(true);               // on a phone the panel covers half the screen: it folds, so she and her bubbles can be seen
+  if(LuminaAstro.asking()) LuminaAstro.closeAsk(); else LuminaAstro.ask();
+};
+// A tap on her: six questions about space; a tap on her again puts them away.
+canvas.addEventListener('pointerdown', (e)=>{
+  if(!astroOn || !astro.live || !window.LuminaAstro || !isStorms(currentShape) || gameMode === 'play') return;
+  if(!LuminaAstro.hit(e.clientX, e.clientY)) return;
+  if(LuminaAstro.asking()) LuminaAstro.closeAsk(); else LuminaAstro.ask();
+});
+// Her lines in the help (added here rather than in the dialog's one long line).
+(function astroHelp(){
+  const keys = document.querySelector('#hint .keys');
+  if(!keys) return;
+  const p = document.createElement('p');
+  p.textContent = '🧑‍🚀 Lumina (a switch under the styles while Above the Storms is on) floats by the station on a soft glowing tether, in a clear glass helmet with a small white backpack. Her orb pulses with the bass, her wings flutter with the treble, and a big solo sends her round one gentle loop. Tap her and she offers six questions about space; her answers come from a list kept in the studio itself, with nothing looked up or sent. With Reduce Motion she only floats, slowly. Off until you turn her on.';
+  keys.before(p);
+  const k = document.createElement('kbd'), sp = document.createElement('span');
+  k.textContent = '⇧A'; sp.textContent = 'Lumina Astronaut 🧑‍🚀 (Above the Storms)';
+  keys.append(k, sp);
+})();
+if(loadPrefs().astro === true) setAstro(true, true);        // left on last time
+// ============ end Lumina Astronaut ============
 
 // ============ Journey ============
 // (And One orbit, Above the Storms' own journey between its two views: the same
@@ -19806,6 +19983,7 @@ function draw(){
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
+  if(astro.live && astroInMood()) astroPaint(now, 3, null, 0, 0, true);   // Lumina Astronaut, where Mood Mode's own picture has taken the frame from the Storms
   drawLyricStars(now);
   if(gameMode === 'play') drawRhythm(now);
 
