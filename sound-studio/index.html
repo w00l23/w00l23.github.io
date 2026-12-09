@@ -316,6 +316,16 @@
   .ts-count{font-size:11px;color:var(--mute);}
   .ts-prev{font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#9a9fb4;margin-top:8px;min-height:18px;}
   .ts-next{font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#fff;margin-top:4px;min-height:30px;}
+  /* words with no times: a still, quiet sheet in the lower half of the screen, read at your own pace */
+  #lyricsPlain{position:fixed;left:50%;bottom:31%;   /* (above the song's title sign, which has the foot of the screen when a song starts) */
+    transform:translateX(-50%);z-index:6;box-sizing:border-box;
+    width:min(86vw,560px);max-height:30vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 18px 14px;border-radius:16px;
+    border:1px solid rgba(226,190,255,0.22);background:rgba(16,12,28,0.62);color:rgba(255,255,255,0.86);
+    font-size:clamp(14px,1.15vw,18px);line-height:1.6;text-align:center;white-space:pre-line;
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.6s ease, visibility 0s linear 0.6s;}
+  #lyricsPlain.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 0.6s ease;}
+  #lyricsPlain .lp-cap{font-size:10px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:rgba(255,198,234,0.8);margin-bottom:6px;}
+  body.cinema #lyricsPlain{opacity:0;pointer-events:none;}
   #lyricsNudge{position:fixed;left:0;right:0;bottom:18%;z-index:6;text-align:center;pointer-events:none;
     opacity:0;transition:opacity 0.4s ease;font-size:13px;font-weight:600;
     color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.85), 0 0 12px rgba(0,0,0,0.6);}
@@ -740,8 +750,8 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-09T05:50:22Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div id="buildStamp" data-built="2026-12-09T11:53:35Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
@@ -753,6 +763,7 @@
 <div id="dropHint"><span>Drop to play</span></div>
 
 <div id="lyrics" aria-hidden="true"></div>
+<div id="lyricsPlain" aria-label="lyrics, words only"><div class="lp-cap">Words only · not timed</div><div id="lyricsPlainText"></div></div>
 <div id="bgCredit">Image: NASA/ESA</div>
 <div id="trimSheet" hidden role="dialog" aria-modal="true" aria-label="Trim the video, then save it">
   <div class="ts-card">
@@ -6985,8 +6996,8 @@ window.addEventListener('keydown', (e)=>{
     if(k === 'a' && e.shiftKey && isStorms(currentShape)){ e.preventDefault(); setAstro(!astroOn); return; }   // Lumina Astronaut (Above the Storms only)
     if(k === 'w'){ e.preventDefault(); setWater(!waterOn); return; }
     if(k === 'g'){ e.preventDefault(); sdPanelToggle(!sdPanel.el || sdPanel.el.hidden); return; }   // the stardust readout
-    if(k === ']'){ e.preventDefault(); nudgeLyrics(1); return; }
-    if(k === '['){ e.preventDefault(); nudgeLyrics(-1); return; }
+    if(k === ']' || k === '}'){ e.preventDefault(); nudgeLyrics(1, k === '}'); return; }
+    if(k === '[' || k === '{'){ e.preventDefault(); nudgeLyrics(-1, k === '{'); return; }
   }
   if(e.key === '?' || (e.key === '/' && e.shiftKey)){
     e.preventDefault();
@@ -8562,7 +8573,10 @@ const lyricsBtn = document.getElementById('lyricsBtn');
 const lyricsLabel = document.getElementById('lyricsLabel');
 const lyricsToggle = document.getElementById('lyricsToggle');
 const lyrTimeRow = document.getElementById('lyrTime'), lyrShiftEl = document.getElementById('lyrShift');
-const LYR_NUDGE_S = 0.25;               // one press of [ or ]: how far a song's lyrics move earlier or later
+const LYR_NUDGE_S = 0.1;                // one press of [ or ]: how far a song's lyrics move earlier or later
+const LYR_NUDGE_BIG_S = 0.5;            // with Shift held ({ or }), or Shift on the − / + buttons
+const LYR_GUESS_WORDS = false;          // false: words light one by one only where the lyrics carry real times for them; true: spread them across the line (a guess)
+const lyricsPlainEl = document.getElementById('lyricsPlain'), lyricsPlainText = document.getElementById('lyricsPlainText');
 const LYR_LIFT_SCALE = 0.1;             // a line sung in a chorus is this much larger (more and a long line wraps on a phone)
 const LYR_GONE_WIDEN = 1.08;            // a line on its way out widens by this...
 const LYR_DRIFT_UP = 1.1;               // ...and rises this many ems past its place
@@ -8689,7 +8703,7 @@ function lineWordTimes(l){
   if(l.text && l.text.indexOf('\n') < 0){
     const ws = l.text.split(' ');
     if(l.wt && l.wt.length === ws.length) wt = l.wt;
-    else if(l.end && l.end - l.t > 0.4 && ws.length > 1){
+    else if(LYR_GUESS_WORDS && l.end && l.end - l.t > 0.4 && ws.length > 1){
       const weight = ws.map(w => w.length + 2), total = weight.reduce((p, q) => p + q, 0);
       let acc = 0;
       wt = ws.map((w, i) => { const t = l.t + (l.end - l.t)*acc/total; acc += weight[i]; return t; });
@@ -8718,7 +8732,7 @@ function lyricsForSong(song){
   if(!entry){
     const kept = keptLyrics()[stem];
     const lines = kept && parseLrc(kept.text, kept.ends);
-    if(lines){ entry = { label: kept.label, text: kept.text, ends: kept.ends || null, shift: kept.shift || 0, lines }; lyricsBySong.set(song, entry); }
+    if(lines){ entry = { label: kept.label, text: kept.text, ends: kept.ends || null, shift: kept.shift || 0, from: kept.from || null, lines }; lyricsBySong.set(song, entry); }
   }
   return entry || null;
 }
@@ -8735,9 +8749,34 @@ function keptLyrics(){
 function keepLyrics(song, entry){
   try{
     const all = keptLyrics();
-    all[lyricStem(song.name)] = { label: entry.label, text: entry.text, ends: entry.ends || null, shift: entry.shift || 0 };
+    all[lyricStem(song.name)] = { label: entry.label, text: entry.text, ends: entry.ends || null, shift: entry.shift || 0, from: entry.from || null };
     localStorage.setItem(LYRICS_KEY, JSON.stringify(all));
   }catch(e){}
+}
+
+// Words with no times (all the library had for a song): kept the same way, and
+// shown as they are, still, with nothing lit. No timing is made up for them.
+const LYRICS_PLAIN_KEY = 'soundStudio.lyricsPlain';
+function keptPlainLyrics(){
+  try{ return JSON.parse(localStorage.getItem(LYRICS_PLAIN_KEY)) || {}; }catch(e){ return {}; }
+}
+function plainLyricsFor(song){
+  return song ? keptPlainLyrics()[lyricStem(song.name)] || '' : '';
+}
+function keepPlainLyrics(song, text){
+  try{ const all = keptPlainLyrics(); all[lyricStem(song.name)] = String(text || '').trim(); localStorage.setItem(LYRICS_PLAIN_KEY, JSON.stringify(all)); }catch(e){}
+  plainCache.song = null;
+}
+function forgetPlainLyrics(song){
+  try{ const all = keptPlainLyrics(), k = lyricStem(song.name); if(k in all){ delete all[k]; localStorage.setItem(LYRICS_PLAIN_KEY, JSON.stringify(all)); } }catch(e){}
+  plainCache.song = null;
+}
+const plainCache = { song: null, text: '' };                // (read once for a song, not on every sync)
+function plainWordsNow(){
+  const song = lastFile;
+  if(!song) return '';
+  if(plainCache.song !== song){ plainCache.song = song; plainCache.text = plainLyricsFor(song); }
+  return plainCache.text;
 }
 
 async function loadLyricsFiles(list){
@@ -8780,14 +8819,18 @@ function syncLyricsUI(){
   lyricsEl.classList.toggle('on', show);
   if(show && !lyricsRaf) lyricsRaf = requestAnimationFrame(lyricsTick);
   if(!show && lyricsRaf){ cancelAnimationFrame(lyricsRaf); lyricsRaf = 0; }
-  lyricsToggle.hidden = !lyr;
+  const plain = lyr ? '' : plainWordsNow();
+  const showPlain = !!plain && lyricsOn && gameMode !== 'play' && !tap.running && currentShape !== 'Sky';
+  if(showPlain && lyricsPlainEl._text !== plain){ lyricsPlainEl._text = plain; lyricsPlainText.textContent = plain; lyricsPlainEl.scrollTop = 0; }
+  lyricsPlainEl.classList.toggle('on', showPlain);
+  lyricsToggle.hidden = !lyr && !plain;
   lyrTimeRow.hidden = !show;
   syncLyrShift();
   lyricsToggle.classList.toggle('on', lyricsOn);
   lyricsToggle.textContent = lyricsOn ? 'On' : 'Off';
   lyricsToggle.setAttribute('aria-pressed', lyricsOn ? 'true' : 'false');
   if(lyricsLooking) lyricsLabel.textContent = '♫ Looking…';
-  else if(!flashLyricsLabel._t) lyricsLabel.textContent = lyr ? '♫ ' + lyr.label : '♫ Find lyrics';
+  else if(!flashLyricsLabel._t) lyricsLabel.textContent = lyr ? '♫ ' + lyr.label : plain ? '♫ Words only' : '♫ Find lyrics';
   lyricsBtn.classList.toggle('loaded', !!lyr);
 }
 function flashLyricsLabel(msg){
@@ -9168,11 +9211,11 @@ function syncLyrShift(){
   const sh = (lyr && lyr.shift) || 0;
   lyrShiftEl.textContent = (sh > 0 ? '+' : sh < 0 ? '−' : '') + Math.abs(sh).toFixed(2) + ' s';
 }
-document.getElementById('lyrSooner').addEventListener('click', (e)=>{ e.stopPropagation(); nudgeLyrics(-1); });
-document.getElementById('lyrLater').addEventListener('click', (e)=>{ e.stopPropagation(); nudgeLyrics(1); });
-function nudgeLyrics(dir){
+document.getElementById('lyrSooner').addEventListener('click', (e)=>{ e.stopPropagation(); nudgeLyrics(-1, e.shiftKey); });
+document.getElementById('lyrLater').addEventListener('click', (e)=>{ e.stopPropagation(); nudgeLyrics(1, e.shiftKey); });
+function nudgeLyrics(dir, big){
   if(!lyr || !lastFile || !lyricsEl.classList.contains('on')) return;
-  lyr.shift = Math.round(((lyr.shift || 0) + dir*LYR_NUDGE_S)*100)/100;
+  lyr.shift = Math.round(((lyr.shift || 0) + dir*(big ? LYR_NUDGE_BIG_S : LYR_NUDGE_S))*100)/100;
   keepLyrics(lastFile, lyr);
   syncLyrShift();
   const sh = lyr.shift;
@@ -9525,15 +9568,31 @@ async function findLyricsOnline(){
       same = sameSongEntries(found, title, artist);
       pick = closestVersion(same, dur);
     }
+    // A file that does not say who sings it: a title alone can be several artists' songs. With more than one
+    // in reach there is no telling whose this is, so none is taken (words at another singer's times are worse than none).
+    const singers = [];
+    for(const r of nearVersions(same, dur)){ if(artistKey(r.artistName) && !singers.some(n => sameArtist(n, r.artistName))) singers.push(r.artistName); }
+    const unsure = !artist && singers.length > 1;
+    if(unsure) pick = null;
     const ends = pick && lyricsfileEnds(pick.lyricsfile);
     const lines = pick && parseLrc(pick.syncedLyrics, ends);
-    if(lines) giveLyrics(song, { label: title, text: pick.syncedLyrics, ends, lines });
+    const had = lyricsForSong(song);
+    if(lines && had && had.text === pick.syncedLyrics) msg = '♫ Same lyrics';   // looked again, and it is what the song already has: its timing nudge stays
+    else if(lines){
+      giveLyrics(song, { label: title, text: pick.syncedLyrics, ends, lines, from: { lib: 'lrclib', id: pick.id || 0, artist: pick.artistName || '', agreed: pick.agreed || 0 } });
+      forgetPlainLyrics(song);
+      if(!artist && pick.artistName) msg = '♫ By ' + pick.artistName;           // (said, not silent: the file did not name its singer)
+    }
+    else if(unsure) msg = '♫ Not sure whose song';
+    else if(same.some(r => r.otherArtist) && !nearVersions(same, 0).length) msg = '♫ Only by other artists';
     else if(same.length) msg = '♫ Only other versions';
     else if(found.some(r => r.instrumental)) msg = '♫ Instrumental';
-    else if(found.some(r => r.plainLyrics)){
-      msg = '♫ No timed lyrics — tap ✎';
-      const plain = found.find(r => r.plainLyrics);
-      plainLyricsFound.set(lyricStem(song.name), plain.plainLyrics);   // for the tap sheet to start from
+    else if(sameSongEntries(found, title, artist, true).some(r => !r.otherArtist) ){
+      // words with no times, of this song (the same title, and not another artist's): shown as they are, still (and the tap sheet starts from them)
+      const plains = sameSongEntries(found, title, artist, true).filter(r => !r.otherArtist), singersP = [];
+      for(const r of plains){ if(artistKey(r.artistName) && !singersP.some(n => sameArtist(n, r.artistName))) singersP.push(r.artistName); }
+      if(!artist && singersP.length > 1) msg = '♫ Not sure whose song';
+      else { msg = '♫ Words only, not timed'; keepPlainLyrics(song, plains[0].plainLyrics); }
     }
     else msg = '♫ Not found';
   }catch(e){
@@ -9562,29 +9621,86 @@ async function lrclibSearch(params){
 // Timed entries that are this song: their title is the song's title (or the
 // file name holds it), whole words only — a search for "Let It Be" also
 // brings back other songs by the same band.
-function sameSongEntries(list, title, artist){
+// An artist's name for telling two apart: "Simon & Garfunkel" and "Simon and Garfunkel", "AC/DC" and "ACDC",
+// "The Beatles" and "Beatles", "Adele feat. X" and "Adele" are each one artist. "Various Artists" names nobody.
+function artistKey(s){
+  const k = lyricWords(s).replace(/\b(and|the|y|feat|ft|featuring|with|con)\b/g, ' ').replace(/\s+/g, '');
+  return k === 'variousartists' || k === 'variosartistas' ? '' : k;
+}
+function sameArtist(a, b){ const x = artistKey(a), y = artistKey(b); return !x || !y || x.includes(y) || y.includes(x); }
+function sameSongEntries(list, title, artist, untimed){
   const pad = s => ' ' + s + ' ';
   const want = lyricWords(title), all = lyricWords(artist + ' ' + title);
   return list.filter(r => {
     const name = lyricWords(r.trackName);
-    return r.syncedLyrics && name && (pad(all).includes(pad(name)) || pad(name).includes(pad(want)));
+    return (untimed ? r.plainLyrics : r.syncedLyrics) && name && (pad(all).includes(pad(name)) || pad(name).includes(pad(want)));
   }).map(r => {
     // the right artist first, when the file says who it is
-    const who = lyricWords(artist), by = lyricWords(r.artistName);
-    return Object.assign({}, r, { otherArtist: !!(who && by && !pad(by).includes(pad(who)) && !pad(who).includes(pad(by))) });
+    return Object.assign({}, r, { otherArtist: !sameArtist(artist, r.artistName) });
   });
 }
-// Of those, the one closest in length to the song in hand — a radio edit or a
-// live take has its lines at other times. Another artist's entry counts as
-// five seconds further off.
-function closestVersion(entries, dur){
-  let best = null, score = Infinity;
-  for(const r of entries){
-    const gap = dur ? Math.abs((r.duration || 0) - dur) : 0;
-    if(gap > LYR_MATCH_S) continue;
-    const sc = gap + (r.otherArtist ? 5 : 0);
-    if(sc < score){ score = sc; best = r; }
+// Which of those to use. First the ones of this song's own length (a radio
+// edit or a live take has its lines at other times), and never another
+// artist's (the same words, sung at other times). Then, because the library's
+// timings are made by many hands and one entry can be seconds off: where three
+// or more entries put the same lines at the same times, one of those is used
+// (the closest in length among them) and the odd one out is left. With no such
+// agreement, the closest in length, as before.
+const LYR_AGREE_S = 0.6;    // two entries agree when their lines start within this of each other
+const LYR_MASTER_S = 2;     // an entry of exactly the song's length that runs a steady bit apart from the rest (this much at most) is another master's timing, not a mistake: it is kept
+const LYR_AGREE_MIN = 2;    // an entry needs this many others agreeing with it to count as "what most say"
+function nearVersions(entries, dur){
+  return entries.filter(r => !r.otherArtist && (!dur || Math.abs((r.duration || 0) - dur) <= LYR_MATCH_S));
+}
+// When each line starts, by its words (and which time it is sung, for a line that comes back).
+function lrcLineTimes(text){
+  const at = new Map(), seen = new Map();
+  for(const row of String(text || '').split('\n')){
+    const m = /^\s*\[(\d+):(\d+(?:[.:]\d+)?)\]\s*(.*)$/.exec(row);
+    if(!m) continue;
+    const w = lyricWords(m[3]);
+    if(!w) continue;
+    const n = (seen.get(w) || 0) + 1; seen.set(w, n);
+    at.set(w + '#' + n, +m[1]*60 + +m[2].replace(':', '.'));
   }
+  return at;
+}
+// How far apart two entries put the same lines: { off: the usual gap, spread: how much it wanders }, or null when they share too few lines to say.
+function versionsApart(a, b){
+  const d = [];
+  for(const [k, t] of a){ const u = b.get(k); if(u !== undefined) d.push(t - u); }
+  if(d.length < Math.max(5, 0.4*Math.min(a.size, b.size))) return null;
+  const mid = v => { const q = v.slice().sort((x, y) => x - y); return q[q.length >> 1]; };
+  const off = mid(d);
+  return { off, spread: mid(d.map(x => Math.abs(x - off))) };
+}
+function closestVersion(entries, dur){
+  const near = nearVersions(entries, dur);
+  const gap = r => dur ? Math.abs((r.duration || 0) - dur) : 0;
+  let best = null, score = Infinity;
+  if(near.length > LYR_AGREE_MIN){
+    const at = near.map(r => lrcLineTimes(r.syncedLyrics));
+    const agree = near.map((r, i) => {
+      let n = 0;
+      for(let j = 0; j < near.length; j++){
+        if(j === i) continue;
+        const ap = versionsApart(at[i], at[j]);
+        if(ap && Math.abs(ap.off) <= LYR_AGREE_S && ap.spread <= LYR_AGREE_S) n++;
+      }
+      return n;
+    });
+    const most = Math.max.apply(null, agree);
+    if(most >= LYR_AGREE_MIN){                                // of those that stand with most of the others, the closest in length
+      let bi = -1, ci = 0;
+      near.forEach((r, i) => { if(agree[i] >= Math.max(LYR_AGREE_MIN, most*0.5) && gap(r) < score){ score = gap(r); bi = i; } if(gap(r) < gap(near[ci])) ci = i; });
+      if(ci !== bi && gap(near[ci]) <= 1 && gap(near[bi]) > gap(near[ci]) + 1){
+        const ap = versionsApart(at[ci], at[bi]);
+        if(ap && Math.abs(ap.off) <= LYR_MASTER_S && ap.spread <= LYR_AGREE_S) return near[ci];
+      }
+      return Object.assign({}, near[bi], { agreed: agree[bi] });
+    }
+  }
+  for(const r of near){ if(gap(r) < score){ score = gap(r); best = r; } }
   return best;
 }
 // Lower case, no accents, no "(Remastered 2009)" or "- Live" tails, words
@@ -9743,7 +9859,6 @@ lyricsBtn.addEventListener('click', (e)=>{ e.stopPropagation(); findLyricsOnline
 // lyrics from then on (kept like any others; [ ] still nudges them). A tap is
 // moved TAP_REACTION earlier — a finger lands a little after the ear hears.
 const TAP_REACTION = 0.15;
-const plainLyricsFound = new Map();   // untimed words the library had, by song, to start from
 const tapSheet = document.getElementById('tapSheet');
 const tsPrep = document.getElementById('tsPrep'), tsRun = document.getElementById('tsRun');
 const tsText = document.getElementById('tsText'), tsNote = document.getElementById('tsNote');
@@ -9755,7 +9870,7 @@ function tapOpen(){
   // Start from the words already there: these lyrics, or untimed ones the library had.
   const have = lyricsForSong(lastFile);
   const fromLyr = have ? have.lines.filter(l => l.text).map(l => l.text.replace(/\n/g, ' / ')) : [];
-  tsText.value = fromLyr.length ? fromLyr.join('\n') : (plainLyricsFound.get(lyricStem(lastFile.name)) || '');
+  tsText.value = fromLyr.length ? fromLyr.join('\n') : plainLyricsFor(lastFile);
   tsNote.textContent = '';
   tsPrep.hidden = false; tsRun.hidden = true;
   tapSheet.hidden = false;
@@ -19723,6 +19838,7 @@ function astroPaint(now, view, P, sx, sy, show){
       bass: smoothBass, treb: smoothTreb, lead: smoothVoice, loud: chorusness, playing: audioLive(),
       solo: typeof gsolo === 'object' && !!gsolo && gsolo.k > 0.5,   // the song's own found solos, where the studio has them (One orbit's 🎸 Solos)
       reduce: reduceMotion, show: astroOn && show && gameMode !== 'play', dpr: Math.max(baseScale(), renderScale), es: STORMS_ES, alpha,
+      song: astroSong(),
     });
     astroStoryStep(now, A);
   }catch(e){                                               // no WebGL here, or its context was lost for good: she bows out, the scene carries on
@@ -19733,6 +19849,22 @@ function astroPaint(now, view, P, sx, sy, show){
     return;
   }
   if(!astroOn && A.state.fade <= 0.003) astroRest();
+}
+// What her small "now playing" card shows: the song's name (its tags', or its file
+// name's), who it is by where the file says, and the song's own wave from the
+// studio's analyser. Null with no song, or while the room's microphone is the sound.
+const astroNowSong = { key: null, tags: null, title: '', artist: '', playing: false, wave: () => (viz && viz.getWaveform ? viz.getWaveform() : null) };
+function astroSong(){
+  const f = lastFile;
+  if(!f || micOn || !audioEl || !audioEl.src) return null;
+  const tags = astro.tagsFile === f && astro.tags ? astro.tags : null;
+  if(astroNowSong.key !== f || astroNowSong.tags !== tags){   // (worked out once for a song, and again when its tags have been read)
+    astroNowSong.key = f; astroNowSong.tags = tags;
+    astroNowSong.title = (tags && tags.title) || songTitleFromName(f.name);
+    astroNowSong.artist = (tags && tags.artist) || '';
+  }
+  astroNowSong.playing = audioLive();
+  return astroNowSong;
 }
 // --- The story behind a sad song ---------------------------------------------
 // Where this copy has Mood Mode: with it on and a Storms style chosen, Mood
@@ -19788,7 +19920,7 @@ canvas.addEventListener('pointerdown', (e)=>{
   const keys = document.querySelector('#hint .keys');
   if(!keys) return;
   const p = document.createElement('p');
-  p.textContent = '🧑‍🚀 Lumina (a switch under the styles while Above the Storms is on) floats by the station on a soft glowing tether, in a clear glass helmet with a small white backpack. Her orb pulses with the bass, her wings flutter with the treble, and a big solo sends her round one gentle loop. Tap her and she offers six questions about space; her answers come from a list kept in the studio itself, with nothing looked up or sent. With Reduce Motion she only floats, slowly. Off until you turn her on.';
+  p.textContent = '🧑‍🚀 Lumina (a switch under the styles while Above the Storms is on) floats by the station on a soft glowing tether, in a clear glass helmet with a small white backpack. Her orb pulses with the bass, her wings flutter with the treble, and a big solo sends her round one gentle loop. Tap her and she offers six questions about space; her answer comes out of her in a glass bubble, word by word, and stays while you read (a tap, or a little while left alone, and it fades). Under her answer she offers more on the same subject, does not offer a question twice, and says so when that is all she knows about it. Her answers come from a list kept in the studio itself, with nothing looked up or sent. While she is out, a small card in the corner names the song and shows its sound as a moving line. With Reduce Motion she only floats, slowly, and her words appear all at once. Off until you turn her on.';
   keys.before(p);
   const k = document.createElement('kbd'), sp = document.createElement('span');
   k.textContent = '⇧A'; sp.textContent = 'Lumina Astronaut 🧑‍🚀 (Above the Storms)';
