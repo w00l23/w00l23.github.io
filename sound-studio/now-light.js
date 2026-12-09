@@ -1,0 +1,2876 @@
+// Now Light 🎞️ — a film strip in the dark, and the light that is "now".
+//
+// A long strip of film curves through dark space, a frame for each card:
+// twenty-one. Five are small scenes painted here, each on a loop (stars, a
+// bee, the ocean, a butterfly, a guitar's silhouette); the others are the
+// picture cards (the sixteen paintings in now-light-frames/). Each song is
+// dealt its own film: the cards in a new order (createDealer). (A strip is
+// never shorter than NOWLIGHT.FRAMES: with fewer cards than that, some are on
+// it twice, in other colours.) One warm light travels along the strip: with a
+// song playing, once, from the first frame to the last (ONE JOURNEY A SONG:
+// journeyPlan, and createLight). The frame it stands
+// behind is in full colour and alive: it is the only one that moves. The
+// frames it has passed are the past: sepia and still, with a soft film grain
+// and a gentle flicker, like an old film; after a while they are forgotten and
+// go dark again. The frames ahead are the future: dark film with the scene's
+// outline only, still.
+//
+// COMING ALIVE. Each card has a small story of its own, told once while the
+// light is on it: the hourglass turns over and its star-sand runs, the paper
+// boat sails, the balloon rises, the fireflies leave their jar, a shooting
+// star crosses the Milky Way, the bee goes from flower to flower, the
+// butterfly opens its wings... (ALIVE below, and the five painted scenes.)
+//   only the light's card moves. A card comes alive as the light arrives
+//               (it fades in, then its story begins), and as the light moves
+//               on everything in it slows to a stop: it is left as its story
+//               ended, in sepia. When it has gone dark again it is put back
+//               as it began, for the light's next visit.
+//   the story   goes with the light's place on the strip, so with the song's
+//               tempo (STORY); what loops in a card (waves, a flame, a sway)
+//               goes round once in LOOP_S, slower as the card is less lit.
+//   the music   the bass is in each card as it is in the light (a moon's
+//               halo, a lamp, a flame swell with it), each turn of the bass
+//               upward plucks the next of four strings (the guitar's, the
+//               violin's), and a solo makes the moment bigger.
+//   layers      a card whose thing moves bodily (boat, balloon, hourglass,
+//               the dancers, the flame) is cut in two when its picture
+//               arrives: the thing, and the picture without it (the hole
+//               filled from what is round it). No other pictures are needed.
+//   no story    a card with none of its own (a photo of yours, a card added
+//               later) draws slowly nearer and a soft light comes up in it.
+// With Reduce Motion nothing in a card moves: it only fades in.
+//
+// SILK WATER (a switch, off unless the page asks for it: o.silk). Water over
+// the pictures, inside each picture's own frame and nowhere else: dark teal,
+// glossy like silk, its long folds flowing slowly, and the picture under it
+// bent a very little by them.
+//   the light's card   the water flows; a gold beam comes down through it, its
+//                      reflection lies on the water in short gold squiggles,
+//                      and a few gold specks are adrift in it
+//   a passed card      keeps a very faint ripple, in sepia, held still where
+//                      it stopped as the light moved on
+//   a card to come     none
+//   the bass           the light's card's ripples swell with it, softly
+//                      (SILK.SWELL): with how much bass a passage has, over
+//                      seconds; never with a beat
+// It is part of the frame's own shader (no second picture, nothing to lay
+// over), so it is clipped to the picture by what it is. A card a solo's bloom
+// lights is not the light's card: it has no water. Every wave in it
+// takes twenty seconds or more to come round, so nothing in it comes near
+// three changes a second. With Reduce Motion it is a still sheen.
+//
+// THE DANCE. The strip itself moves with the music: it is a smooth curve
+// through 49 places along its length, and those places move.
+//   its shapes  the arc it has at rest (a quiet part: it only breathes), and
+//               the big curves of a loud part, a new one each time: an S-wave
+//               along its length, a helix (its middle winds round where it
+//               would lie), a ribbon twist. A solo is a spiral, opening wider
+//               the farther from the light. One shape becomes another over
+//               two to four seconds, and a shape stays a while (DANCE, SHAPES).
+//               A loud part or a solo counts once it has lasted a moment; a
+//               new song begins quiet.
+//   the bass    is the size of its waves (a passage's bass, as in Silk Water)
+//   the tempo   is how fast they travel: once round in sixteen beats
+//   the light   still travels it, and round the light's card the strip is
+//               calm, so the card can be read; no part of the strip turns
+//               more than 35 degrees from how it lies at rest; its two ends,
+//               where the light goes out and comes up, do not dance
+//   the eye     stands where it stood, and goes with the strip's movement
+//               only in part, and slowly: it never turns for the dance
+//   the ending  it eases back into its arc before the eye draws back
+// With Reduce Motion the strip holds its arc and does not dance.
+//
+// THE GHOST SIDE (a switch, on at first). Now and then a ghost train passes
+// just behind the film: its wheels and rails sharp lines, its body smoke. It
+// runs along the strip and breaks into dust that drifts off. Sometimes two
+// race: a second train on a far track, one catching the other up and passing
+// it. One comes at a big moment of the song (a loud part beginning: a train;
+// a solo: a race), never sooner than twenty seconds after the last (a moment
+// that falls sooner is kept in mind while its part of the song lasts), and
+// with no big moment for forty seconds one comes anyway. A ghost goes along
+// with the eye, so it stays in view. They are drawn before the film and the
+// frames, so they are never over a picture; where the strip has turned in its
+// dance, more of a ghost shows. Nothing of a ghost turns brighter or dimmer
+// more than three times a second. With Reduce Motion a ghost is one train,
+// standing still, with half its puffs, and only fades in and out, slowly.
+//
+// THE MUSIC.
+//   the tempo   sets how fast the light travels: NOWLIGHT.BEATS beats of the
+//               song for each frame (a 62 BPM ballad: about eight seconds a
+//               frame). A change of tempo eases in over a few seconds.
+//   the bass    is the light's glow: it swells with the bass against the
+//               song's own level, and a little more on a kick.
+//   a big solo  blooms the light wider: the frames either side of it come up
+//               in colour too, and its halo grows.
+// The page gives this file its numbers (the studio's own bass, tempo and
+// solo read); nothing here listens to anything by itself.
+//
+// CALM. Nothing here may flicker more than three times a second:
+//   the glow    may change direction only once in NOWLIGHT.TURN_MS
+//   the flicker (the old frames' brightness) glides to a new level once in
+//               FLICKER_MS at the soonest, all the old frames together
+//   the grain   is two grain patterns cross-faded, a new one every GRAIN_MS
+//   a card     nothing in one blinks faster than once in two seconds, and
+//               what follows the bass follows the glow, with its limit
+// With Reduce Motion the light travels at REDUCE_PACE of its pace and evenly
+// (no lingering), no card moves (each fades in as the light arrives, and that
+// is all), the old frames have a still grain and no flicker, the stars do not
+// twinkle and the eye has no drift of its own (it still goes along the strip
+// with the light, at the light's slow pace).
+//
+// THE PICTURE CARDS are named in PICTURES below. Their pixels come from
+// now-light-frames.js (the same pictures as data URLs, made by
+// tools/now_light_frames.py), read once the strip is up, so the painted frames
+// never wait for it; each card eases in as its picture is ready, the ones the
+// light will reach first to begin with. A card is a frame like any other:
+// ahead of the light its outline (found in the picture: where its light
+// changes most), under the light full colour and alive, and sepia once
+// passed. If the pack is missing, painted scenes take the cards' places.
+//
+// YOUR OWN PHOTOS. setPhotos(list) puts pictures of your own on the strip, as
+// frames among the painted ones (photoPlan says which frames: a few photos
+// take turns, with a painted scene between any two; a strip's worth, and every
+// frame is a photo). A photo is a frame like any other: ahead of the light it
+// is its outline only (found in the picture itself: where its light changes
+// most), under the light it is in full colour, drawing slowly nearer with a
+// soft light in it, and once passed it is sepia.
+//
+// THE ENDING. The page says how far into its last half minute the song is
+// (0..1, the same read as Above the Storms' ending). Through it every frame
+// comes up in colour, one after another, outward from where the light stood
+// when the ending began, and the eye draws back until the whole film is in
+// view: on the last note all of it is lit. With Reduce Motion the frames
+// light the same way and the eye stays where it is.
+//
+// THE EYE stands in front of the film, at a place on the strip that follows
+// the light's, so the light's frame is always near and facing us and the
+// strip runs away into the dark on both sides. At the strip's end the light
+// goes out, the picture dips to dark, and it comes up again at the beginning.
+//
+// HOW IT IS DRAWN. three.js (the copy in vendor/, no outside address), in a
+// WebGL picture of its own that the page lays into its frame. The strip is one
+// ribbon along a curve (dark celluloid, sprocket holes you can see the stars
+// through), placed by its vertex shader on the curve the dance has made for
+// this moment; each frame is a small bent patch of it with two small pictures:
+// its scene, painted on a 2D canvas (only the light's own frame is painted
+// again each time; every other is painted once and kept), and its outline,
+// painted once. A
+// frame's look (outline, sepia or colour) is mixed in its shader from how far
+// along the strip the light is. The light itself is a soft warm sprite behind
+// the film, so it shows round the frame and through the sprocket holes.
+// Under the light a frame's colours are a little richer than its paint, and
+// its own lights bloom with the glow (VIVID, SHINE).
+//
+// This file is only read when the style is first chosen (sound_studio.html,
+// "Now Light"), after vendor/three-r128.min.js. The part that needs neither a
+// browser nor three.js (the light's travel, its limits, a frame's look, which
+// frames are photos, a photo's outline, the ending's order, each card's story,
+// Silk Water, the strip's dance) is checked by: node tools/now_light_check.js
+(function(root){
+'use strict';
+// Where this file was read from: the picture cards' pack is beside it.
+const ASKED = (function(){ try{ const sc = root.document && root.document.currentScript; return (sc && sc.src) || ''; }catch(e){ return ''; } })();
+
+// ← the numbers to turn
+const NOWLIGHT = {
+  FRAMES: 20,            // frames on the strip (more, if there are more cards than that: every card is on it once at least)
+  // the light's pace
+  BEATS: 8,              // ← beats of the song the light spends on one frame (4: twice as fast)
+  BPM_RANGE: [40, 200],  // a tempo outside this is not believed
+  NO_TEMPO_S: 7.5,       // seconds a frame while a song plays and no tempo is read yet
+  REST_S: 14,            // ...and with nothing playing: a slow drift
+  PACE_TAU: 3,           // seconds for a change of pace to ease in
+  DWELL: 0.55,           // how much the light lingers on each frame before moving on (0: an even glide)
+  REDUCE_PACE: 0.4,      // Reduce Motion: this share of the pace, and no lingering
+  // one journey a song: with a song of a known length the light crosses the film once, first frame to last, and never goes back
+  JOURNEY: {
+    FASTEST_S: [4, 8],   // ← it never spends less than this long on a frame (the second: with Reduce Motion); a song too short for the whole film begins part of the way along it
+    LAST_S: 8,           // a song with no ending of its own: the light is on the last frame this long before the last note
+    LEAP: 1.2,           // the song's place is this many frames from the light's (you skipped): the light goes out, and comes up where the song is
+    OUT_S: 0.7, IN_S: 0.9,   // seconds for it to go out, and to come up
+    NEW_S: 6,            // a skip back to within this long of the song's beginning is the song begun again: a new film
+    FOLLOW_S: 0.6,       // how closely the light keeps to the song's place
+    HOLD_E: 0.1,         // while the ending's film is still lit (this far into the ending, or more) the light does not leap: it waits for the film to go dark again
+  },
+  // which frames the light brings up
+  LIT_CORE: 0.3,         // within this far of the light (in frames) a frame is fully in colour...
+  REACH: 0.9,            // ...and by this far it is not lit at all
+  BLOOM_REACH: 1.7,      // ← a big solo adds this much to the reach: the neighbours come up too
+  MEMORY: 6,             // frames behind the light that stay sepia...
+  FORGET: 4,             // ...and over this many more they fade back to the dark
+  // the glow, with the bass
+  GLOW_REST: 0.32,       // the light's glow with no bass
+  GLOW_GAIN: 2.4,        // how much a swell of bass (against its own last few seconds) lifts it
+  GLOW_KICK: 0.35,       // ...and what a kick adds
+  GLOW_UP: 0.14, GLOW_DOWN: 0.55,   // seconds: how quickly it rises, and settles
+  GLOW_REDUCE: 0.3,      // Reduce Motion: this share of the swell
+  TURN_MS: 340,          // the glow may change direction only this often: under three times a second
+  // the bloom, with a solo
+  BLOOM_UP: 1.5, BLOOM_DOWN: 3.5,   // seconds to open, and to close
+  // the old frames
+  FLICKER: 0.09,         // how far their brightness dips (0: no flicker)
+  FLICKER_MS: [380, 900],   // a new level this often, glided to: under three times a second
+  GRAIN: 0.06,           // the grain's strength (0: none)
+  GRAIN_MS: 420,         // a new grain pattern this often, cross-faded
+  SEPIA: [1.0, 0.80, 0.56],   // the old frames' tone
+  SEPIA_LEVEL: 0.8,      // ...and how bright they sit (the light's frame is 1)
+  // the look
+  LIGHT: [1.0, 0.66, 0.30],   // the light: warm orange
+  LINE: [0.42, 0.56, 0.92],   // the outlines of the frames to come: soft blue
+  LINE_LEVEL: 0.5,       // how bright those outlines are
+  LOOP_S: 8,             // seconds for what loops in the light's card to come round (slower as the card is less lit)
+  // coming alive: the light's own card
+  STORY: 1.24,           // ← a card's story runs while the light crosses this many frames, the card in the middle (at 62 BPM: about ten seconds)
+  ALIVE_MIN: 0.004,      // a card less alive than this is not painted again: it holds still
+  END_ALIVE: 0.5,        // the ending's frames are this much alive (what loops in them; their stories are not told again)
+  PLUCK_S: [0.18, 0.8],  // a string the bass has plucked: seconds to take the light, and to let it go (it is at its brightest a third of a second after: no sooner than the glow itself may turn)
+  QUIET_S: [1.5, 4],     // with no turn of the bass for this long, the strings play by themselves, softly
+  VIVID: 0.3,            // ← under the light a painted frame's colours are this much richer than its paint (0: as painted)
+  VIVID_PHOTO: 0.1,      // ...and a photo's, this much: faces stay faces
+  SHINE: 0.34,           // under the light a frame's own lights bloom this much, more with the glow (0: not at all)
+  SHINE_PHOTO: 0.1,      // ...and a photo's, this much: a bright sky stays a sky
+  VIVID_PICTURE: 0.14, SHINE_PICTURE: 0.22,   // a picture card under the light: between the two (it is a painting already)
+  CARD_IN_S: 0.7,        // a card whose picture has just arrived eases in over about this long
+  // your own photos
+  PHOTO_TIMES: 1,        // ← how many times a photo may be on one film (1: never twice; 3: a few photos take turns along it)...
+  PHOTO_SHARE: 0.5,      // ...and together they take no more than this share of the frames, until there are more photos than that
+  PHOTO_ZOOM: 0.06,      // how far a photo under the light draws nearer (0: it holds still); so does a card with no story of its own
+  PHOTO_GLOW: 0.14,      // ...the soft light that comes up in its middle, more with the bass (0: none)
+  PHOTO_SWEEP: 0.1,      // ...and the one that crosses it once each time round (0: none)
+  PHOTO_EDGE: 256,       // its outline is found in a small copy this many pixels each way
+  PHOTO_LINE: 0.055,     // ...and is this share of the picture: its strongest edges, drawn thin
+  PHOTO_SOFT: 3,         // the small copy is softened this many times first, so specks (stars, grain) are not drawn: the shapes are
+  PHOTO_W: 800,          // a photo is kept this wide (and 4:3)
+  PHOTO_KEEP: 42,        // ← how many photos are kept (the latest): two films' worth, so each song's film can be of different ones
+  STARS: 260,            // far stars behind the strip
+  PIC: 512, PIC_SMALL: 256,   // a frame's picture, in pixels each way (the second on a small screen)
+  SMALL_SIDE: 620,       // the screen's short side, in points, under which it is "small"
+  MAX_DPR: 2,            // the scene is never drawn finer than this...
+  PIXELS: 3.2e6, PIXELS_SMALL: 2.0e6,   // ...nor with more pixels than this
+  // the camera
+  FOV: 38,               // degrees, top to bottom, on a wide screen
+  FOV_ACROSS_MIN: 36,    // an upright phone opens the view until it is this wide, in degrees
+  // The eye goes along the strip with the light, slowly: it stands in front of
+  // a place on the strip that follows the light's, a little behind it, and
+  // never hurries. So the light is seen to move from frame to frame, and the
+  // frame it is on is always near and facing us. At the strip's end the light
+  // goes out, the picture dips to dark (END_DARK), and both are at the
+  // strip's beginning when it comes up again.
+  EYE_DIST: 12,          // how far in front of the film the eye stands
+  EYE_UP: 1.1,           // ...and how far above the strip's middle
+  AIM_UP: 1.7,           // it looks this far above the strip, so the strip sits under the middle of the screen (where the words are)
+  FOLLOW_TAU: 6,         // seconds for the eye to catch the light up
+  FOLLOW_MAX: 1.2,       // ...and the most it travels, in frames a second
+  END_DARK: 0.92,        // how dark the picture goes while the light is out at the strip's end (0: not at all)
+  DRIFT: [0.35, 0.2], DRIFT_S: [46, 61],   // the eye's own slow drift: how far (along the strip, up), and how long each takes to come round
+  // the ending (the song's last half minute; the page says how far into it the song is)
+  END_FIRST: 0.03,       // the first frame begins to come up this far into the ending...
+  END_RISE: 0.14,        // ...each takes this share of it to come up...
+  END_BY: 0.85,          // ...and the last is up this far through it: what is left (four and a half seconds of thirty) is the last note's wave
+  END_WIDE: [0.04, 0.8], // the eye draws back between these, until the whole film is in view
+  END_FIT: 0.86,         // ...filling this share of the screen
+  END_DIST: [26, 84],    // the nearest and the farthest it stands for that
+  END_AIM_UP: 0.085,     // it looks this far above the film (a share of its distance), so the film sits under the words
+  END_FOG: [170, 240],   // the dark lifts: the film can be seen this far
+  END_FILM: 0.7,         // how much of the light's warmth the whole strip takes at the end
+  // the last note: with the whole film lit (END_BY), one wave of light runs along it from its first frame and reaches the light on the last note, where the light swells
+  FINALE: {
+    WIDTH: 2.2,          // how wide the wave is, in frames
+    GLOW: 0.85,          // ← how much brighter the frames it passes are (as much as a strong beat's glow; 0: no wave)
+    FILM: 0.5,           // ...and the film itself, under it
+    TOP: 0.98,           // the wave is at the light this far through the ending: the last note (the page's reading of the ending trails the song by about this)
+    CALM: 0.45,          // while the wave runs the frames do not take the beat's glow, but this steady one: each brightens once, as the wave passes
+    SWELL: 0.9,          // ← how much larger the light grows as the wave reaches it (0: it does not)
+    SWELL_S: 1.6,        // seconds for it to swell, and to settle after
+  },
+  END_PAINTS: 4,         // frames lit by the ending that are painted again each time (they take turns)
+  FOG: [22, 40],         // the strip fades into the dark between these distances from the eye
+  // The dance: the strip's own movement with the music (none with Reduce Motion)
+  DANCE: {
+    AMOUNT: 1,            // ← how much it dances (0: it holds its arc, as it did before it could move)
+    SIZE: [0.5, 0.3, 0.2],   // its size while a song plays: this much always, this much more with a passage's bass, and this much with the song's size
+    REST: 0.4,            // ...and with nothing playing
+    AMOUNT_S: 1.5,        // seconds for its size to follow
+    STILL_S: 0.6,         // ...and to settle into its arc when Reduce Motion is switched on
+    TRAVEL: 0.5,          // ← the tempo: its waves come round once while the light crosses this many... 1/TRAVEL frames (0.5: once in sixteen beats)
+    LEN: { WAVE: 9, DEPTH: 13, HELIX: 7, TWIST: 10 },   // how long each wave is, in frames
+    LOUD: [0.47, 0.64],   // the song's size: under the first it is quiet (the arc), over the second it is loud (big curves)
+    LOUD_HOLD_S: [1.5, 5],   // ...held this long before it counts: loud, and quiet again
+    LOUD_TURN_S: 24,      // a loud part longer than this goes on to the next big curve
+    LOUD_SHAPES: ['swave', 'helix', 'twist'],   // the big curves, in turn
+    SOLO: [0.25, 0.5],    // a solo: the spiral from the second of these, until under the first
+    SOLO_HOLD_S: 1,       // ...held this long before it counts
+    STAY_S: [4, 6],       // a shape stays at least this long: before or after a solo's spiral, and otherwise
+    MORPH_S: [2, 4],      // seconds one shape takes to become another
+    CALM: 0.75, CALM_W: 2.4,   // round the light's card the strip moves this much less, over about this many frames either side: the card can be read
+    SPIRAL_GROW: 7,       // the spiral is at its widest this many frames from the light
+    ENDS: [0.3, 5],       // the strip's two ends do not dance: still within the first of these (in frames) of either end, the whole dance from the second on
+    END: [0.02, 0.3],     // through this part of the ending it eases back into its arc
+    EYE: 0.5, EYE_S: 2.5, // the eye goes with the strip's movement where it stands by this share, and this slowly
+  },
+  // The ghost side: apparitions just behind the film (a switch: the page says o.ghost; none without it)
+  GHOST: {
+    OPACITY: 0.5,         // ← how bright they are at the most (ghostly)
+    GAP_S: [20, 40],      // one comes at a big moment of the song, no sooner than the first of these after the last began; with no big moment by the second, one comes anyway
+    FIRST_S: 8,           // a new song's first: this far in, at the soonest
+    END: [0.02, 0.15],    // none begins in the song's ending, and one that is there fades out through this part of it
+    FADE_S: 0.8,          // the switch eases them out, and in, over about this long
+    REST: 0.6, LEAN: 0.3, // where the strip lies as at rest this much of a ghost shows; all of it where the strip has turned this far (radians: about 17 degrees)
+    REVEAL_S: 1,          // ...followed over about this long
+    BEHIND: 0.18,         // how far behind the film they are (in the scene's units)
+    LEFT: 2,              // when the eye goes back along the strip by more than this many frames (to its beginning, for the light's next pass), a ghost that is there is over
+    POOL: 384,            // puffs of smoke and specks of dust, at the most: one pool, used again
+    DUST_S: [3, 5],       // a speck of dust fades out over this long
+    DUST_GROW: 0.5,       // ...growing this much wider as it goes
+    DRAG_S: 0.5,          // what it was moving with leaves it over about this long: then it only drifts
+    STILL: { IN_S: 3, HOLD_S: 5, OUT_S: 4, SHARE: 0.5 },   // Reduce Motion: a ghost stands still, fades in, stays and fades out over these, with this share of its puffs
+    TRAIN: {
+      SIZE: 0.9,          // the engine's length, in film heights
+      ACROSS: 0.43,       // its rails: this far up the film from its middle (0.5: its top edge), behind the sprocket holes
+      RUN_S: 8.5,         // it crosses what of the strip is in view in about this long...
+      SHORT_VIEW: 4.5, SHORT_CARS: 2,   // where fewer frames than this are in view (an upright phone), it is the engine and one car
+      PACE: [0.45, 1.1],  // ...but no slower and no faster than these (frames a second)
+      TO: 0.8,            // it breaks up this far from the eye's place toward the right edge of the view
+      IN_S: 1,            // it fades in over this long, already running
+      BREAK_S: 0.9,       // it breaks up from its front back, over this long
+      CARRY: 0.35,        // its dust keeps this share of its speed, for a moment
+      RISE: 0.14,         // ...and then drifts up this fast (units a second)
+      GOLD: 0.35,         // how gold its dust turns (0: pale as its smoke)
+      SMOKE: 9,           // puffs a second from its chimney
+      WHEELS: 0.9, RAILS: 0.8,   // how bright its wheels and its rails are
+      RAIL_PAST: 1, RAIL_AHEAD: 1.5, RAIL_SEGS: 10,   // its rails are lit this far behind it and ahead of it (frames), drawn in this many pieces
+      BEND_SEGS: 8,                                   // it bends as the strip does: this many pieces, tail to nose
+      SHORT_RUN: 0.5,                                 // near the strip's beginning it cannot come in from out of view: it still runs this share of its usual way (as far as the view lets it), and slower
+    },
+    RACE: {               // now and then two trains race: the second on a far track, a little higher and farther behind the film
+      UP: 0.11,           // the far track: this much higher up the film (film heights)...
+      BACK: 0.5,          // ...and this much farther behind it (the scene's units)
+      SIZE: 0.82, BRIGHT: 0.75, SHARE: 0.75,   // the far train: this size, this bright, with this share of the puffs
+      LEAD: 0.13,         // one of the two (either) begins this far behind the other, as a share of the way they run...
+      FASTER: 1.2,        // ...and is this much the faster: it catches the other up, passes it,
+      AHEAD: 0.08,        // ...and breaks up this much farther on (a share of the way)
+    },
+  },
+  // Silk Water (a switch: the page says o.silk; off without it)
+  SILK: {
+    FADE_S: 1.2,          // the switch eases the water in, and out, over about this long
+    FLOW: 1,              // ← how fast it flows (2: twice as fast)
+    HZ: [0.050, 0.036, 0.043, 0.029],   // its four slow waves: times round in a second (20 to 35 seconds each)
+    BODY: 0.42,           // how much of the picture's colour the water takes for its dark teal (0: none)
+    SHEEN: 0.18,          // its gloss: the bright side of each fold...
+    SHADE: 0.32,          // ...and the dark side
+    WARP: 0.0022,         // how far a fold bends the picture under it (about 1% of the picture at most)
+    SWELL: 0.5,           // ← the bass: the ripples are this much bigger at its fullest
+    SWELL_BASS: [0.1, 0.6],   // ...from no swell at this much bass to all of it at this much
+    SWELL_S: [1.0, 1.2],  // the bass is smoothed over this long, twice: the swell follows a passage, never a beat
+    SWELL_SLACK: 0.04,    // ...and it moves only once the smoothed bass has left it by this much
+    PAST: 0.3,            // a passed card keeps this much of it: still, in sepia
+    BEAM: 0.26,           // the light's card: a gold beam from above...
+    SQUIG: 0.5,           // ...its reflection on the water, in short gold squiggles...
+    DUST: 0.5,            // ...and a few gold specks, adrift
+    END_GOLD: 0.45,       // the ending's frames have this much of the gold
+  },
+};
+// The water's shape: the numbers its shader and silkWater/silkGold below share.
+const SILK_F = { K1: 4.2, W1: 1.5, Q1: 1.1, A1: 0.5,          // the long folds
+                 K2: 7.3, S2: 1.9, W2: 1.1, Q2: 2.3, A2: 0.32,   // the finer ones across them
+                 K3X: 2.6, K3Y: 1.9, A3: 0.18,                   // a slow swell under both
+                 LX: 0.6, LY: 0.8, GN: 3, S0: 0.2, S1: 0.95,     // the gloss: where the light is, and how narrow its bands
+                 BEAM_X: 0.6, BEAM_LEAN: 0.16, BEAM_W0: 0.05, BEAM_W1: 0.1,   // the beam: where it comes in at the top, how it leans and widens going down
+                 SQ_W0: 0.06, SQ_W1: 0.13, SQ_K: 88, SQ_WOB: 1.8, SQ_Q: 3.3, SQ_H: 1.9, SQ_T0: 0.8, SQ_T1: 0.97, SQ_Y: [0.36, 0.62], SQ_FAR: [16, 28],   // its reflection: thin wavy lines, in the picture's lower part, not drawn far off
+                 DUST_N: 5, DUST_R: 0.013 };                     // the specks
+
+function clamp01(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+function sstep(a, b, x){ const u = clamp01((x - a)/(b - a)); return u*u*(3 - 2*u); }
+// A small seeded random source, so a frame's stars are the same stars every time.
+function rng(seed){
+  let a = seed >>> 0;
+  return function(){ a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; };
+}
+
+// ---- The light: where it is, how it glows (no browser needed) ----------------
+// Frames a second for a tempo: BEATS beats a frame.
+function paceFor(bpm, playing, reduce){
+  const N = NOWLIGHT;
+  let fps = !playing ? 1/N.REST_S : (bpm >= N.BPM_RANGE[0] && bpm <= N.BPM_RANGE[1]) ? bpm/60/N.BEATS : 1/N.NO_TEMPO_S;
+  if(reduce) fps *= N.REDUCE_PACE;
+  return fps;
+}
+// How one frame looks with the light at pos (both in frames; the strip is read
+// as a ring, so the far past and the far future meet in the dark):
+//   lit   0..1  in full colour, alive
+//   past  0..1  sepia (it fades out again MEMORY..MEMORY+FORGET frames behind)
+//   line  0..1  dark, its outline only
+function frameLook(i, pos, bloom, n, straight){
+  const N = NOWLIGHT;
+  n = n || N.FRAMES;
+  let d = straight ? i - pos : (i - pos) % n;             // (straight: the strip is not a ring; what is ahead of the light has not been seen, however far)
+  if(!straight){ if(d < -n/2) d += n; else if(d >= n/2) d -= n; }   // d > 0: still to come; d < 0: passed
+  const reach = N.REACH + N.BLOOM_REACH*clamp01(bloom || 0);
+  const lit = 1 - sstep(N.LIT_CORE, reach, Math.abs(d));
+  const age = -d;
+  const past = age > 0 ? sstep(0.15, 0.85, age)*(1 - sstep(N.MEMORY, Math.min(straight ? n : n/2, N.MEMORY + N.FORGET), age)) : 0;
+  return { d: d, lit: lit, past: past, line: (1 - lit)*(1 - past) };
+}
+// One journey a song. A song len seconds long, whose ending (the whole film
+// coming up) is its last `ending` seconds (0: it has none): the light sets out
+// from frame `from`, crosses `count` frames at an even `pace` (frames a
+// second), and is on the last frame from `to` seconds in. A long song crosses
+// the whole film; one too short to give every frame FASTEST_S begins part of
+// the way along, so the last frame is always where it ends.
+// at0: the song was already this far in when the light set out (the film
+// before it was still lit): it crosses what frames there is time for in the
+// time that is left.
+function journeyPlan(len, ending, n, reduce, at0){
+  const J = NOWLIGHT.JOURNEY;
+  n = n || NOWLIGHT.FRAMES;
+  len = Math.max(0.001, +len || 0);
+  const to = Math.max(len*0.5, len - Math.max(+ending || 0, J.LAST_S));
+  at0 = Math.max(0, Math.min(to*0.5, +at0 || 0));
+  const count = Math.max(0, Math.min(n - 1, Math.floor((to - at0)/J.FASTEST_S[reduce ? 1 : 0])));
+  return { from: n - 1 - count, count: count, at0: at0, to: to, pace: count/(to - at0) };
+}
+// ...and where the light is `at` seconds into it (its even travel, in frames:
+// a frame's middle at a whole number).
+function journeyAt(plan, at){ return plan.from + plan.count*clamp01(((+at || 0) - plan.at0)/(plan.to - plan.at0)); }
+// Where the frames' stories are read from: the light's even travel, but the
+// first frame's story is told whole as the light sets out from it (twice as
+// quickly: the light begins on its middle), and the last frame's goes on to
+// its end once the light has arrived (`since` seconds ago, at the pace it came).
+function journeyStory(plan, u, since){
+  const h = NOWLIGHT.STORY/2;
+  if(!plan.count) return plan.from;                        // (a song of a few seconds: the light is on the last frame all along, its story at its middle)
+  if(since > 0) return plan.from + plan.count + Math.min(h, since*plan.pace);
+  const d = u - plan.from;
+  return d < h ? plan.from - h + 2*Math.max(0, d) : u;
+}
+
+// The light itself. step(dt, o) once a frame; o: { bpm, bass, solo, playing, reduce, song, ending }.
+// song: { at, len, ending } (seconds; the song's place, its length, and how
+// long its ending is) while a song of a known length is the music: the light
+// then goes by the song's place (one journey a song). Without one (the
+// microphone, nothing loaded) it goes by the tempo, round and round. `out` is
+// how far it has gone out for a leap (you skipped; a new song), and `deals`
+// counts the times the film is to be dealt new pictures: each is counted with
+// the light fully out.
+function createLight(random){
+  const N = NOWLIGHT, rnd = random || Math.random;
+  const S = { u: 0, pos: 0, speed: 1/N.REST_S, t: 0,
+              avg: 0, kick: 0, glow: N.GLOW_REST, dir: 0, turnAt: -1e9, turns: 0,
+              beats: 0, beatAt: -1e9, hits: [0, 0, 0, 0], strings: [0, 0, 0, 0], quiet: 1,   // each turn of the glow upward plucks the next of four strings
+              bloom: 0,
+              journey: false, out: 0, leap: false, again: false, deals: 0, at: 0, len: 0, at0: 0, su: 0, id: undefined,
+              low: 0, even: 0, swell: 0, swellDir: 0, swellAt: -1e9,   // Silk Water: the bass in its ripples
+              flick: 1, flickFrom: 1, flickTo: 1, flickAt: 0, flickLen: 0.5,
+              grainA: rnd()*97, grainB: rnd()*97, grainMix: 0, grainAt: 0 };
+  function kick(ratio){ S.kick = Math.max(S.kick, Math.min(1, 0.45 + 0.15*(ratio || 1))); }
+  function step(dt, o){
+    dt = Math.max(0, Math.min(0.1, dt || 0));
+    o = o || {};
+    const reduce = !!o.reduce, playing = !!o.playing, lerp = tau => 1 - Math.exp(-dt/tau);
+    const first = S.t === 0, fresh = first || !!o.fresh, J = N.JOURNEY, song = o.song && o.song.len > 0 && isFinite(o.song.len) ? o.song : null;
+    S.t += dt;
+    // where it is
+    if(song){                                              // a song: wherever the song is
+      // another song (the page says which song it is, `id`), or this one from its beginning (its place has gone back to the start), or the first after none
+      if(!first && (!S.journey || (song.id !== undefined && S.id !== undefined && song.id !== S.id) || (song.at < S.at - 1 && song.at < J.NEW_S))) S.again = true;
+      S.journey = true; S.at = +song.at || 0; S.len = song.len; S.id = song.id;
+      if(fresh){                                           // the scene has just come on (or come back): the light is where the song is, with no going out; a song that began meanwhile has its new film at once
+        if(S.again){ S.again = false; S.deals++; }
+        S.at0 = 0; S.leap = false; S.out = 0;
+      }
+      const held = S.again && (o.ending || 0) > J.HOLD_E;  // a new song waits for the last one's lit film to go dark (a skip does not wait)
+      if(S.again && S.out >= 1 - dt/J.OUT_S) S.at0 = +song.at || 0;   // a new song's light sets out now, from the film's first frame
+      const P = journeyPlan(song.len, song.ending, N.FRAMES, reduce, S.at0), to = journeyAt(P, song.at);
+      if(fresh) S.u = to;
+      const gap = to - S.u;
+      if(!S.leap && !held && (S.again || Math.abs(gap) > J.LEAP)) S.leap = true;
+      if(S.leap){
+        S.out = Math.min(1, S.out + dt/J.OUT_S);
+        if(S.out >= 1){ S.u = to; S.leap = false; if(S.again){ S.again = false; S.deals++; } }
+      } else {
+        S.out = Math.max(0, S.out - dt/J.IN_S);
+        if(Math.abs(gap) <= J.LEAP) S.u += gap*lerp(J.FOLLOW_S);
+      }
+      S.speed += ((playing ? P.pace : 0) - S.speed)*lerp(N.PACE_TAU);
+      S.su = journeyStory(P, S.u, S.leap || S.again ? 0 : song.at - P.to);
+    } else {                                               // no song: by the tempo, round and round
+      S.journey = false; S.leap = S.again = false; S.id = undefined; S.out = Math.max(0, S.out - dt/J.IN_S);
+      S.speed += (paceFor(o.bpm || 0, playing, reduce) - S.speed)*lerp(N.PACE_TAU);
+      const was = S.u, turn = N.FRAMES - 0.5;              // (the light is out as it passes the strip's end: there the next round's pictures are dealt)
+      S.u += S.speed*dt;
+      if(was < turn && S.u >= turn) S.deals++;
+      if(S.u >= N.FRAMES) S.u -= N.FRAMES;
+      S.su = S.u;
+    }
+    const dwell = reduce ? 0 : N.DWELL;
+    S.pos = S.u - dwell*Math.sin(2*Math.PI*S.u)/(2*Math.PI);   // slow over a frame's middle, quicker between two
+    if(S.pos < 0) S.pos += N.FRAMES;
+    // its glow
+    const bass = clamp01(o.bass || 0);
+    S.avg += (bass - S.avg)*lerp(4);
+    S.kick *= Math.exp(-dt/0.35);
+    const swell = playing ? clamp01((bass - S.avg*0.9)*N.GLOW_GAIN + S.kick*N.GLOW_KICK) : 0;
+    const want = N.GLOW_REST + (1 - N.GLOW_REST)*swell*(reduce ? N.GLOW_REDUCE : 1);
+    let dir = want > S.glow + 0.002 ? 1 : want < S.glow - 0.002 ? -1 : 0;
+    if(dir && dir !== S.dir){
+      if((S.t - S.turnAt)*1000 >= N.TURN_MS){
+        S.dir = dir; S.turnAt = S.t; S.turns++;
+        if(dir > 0 && playing){ S.beats++; S.beatAt = S.t; S.hits[S.beats % 4] = 1; }
+      }
+      else dir = 0;                                        // too soon to turn: it holds where it is
+    }
+    if(dir) S.glow += (want - S.glow)*lerp(dir > 0 ? N.GLOW_UP : N.GLOW_DOWN);
+    // what the bass plays: a plucked string takes the light quickly and lets it go slowly
+    S.quiet = playing ? sstep(N.QUIET_S[0], N.QUIET_S[1], S.t - S.beatAt) : 1;
+    for(let j = 0; j < 4; j++){
+      S.strings[j] += (S.hits[j] - S.strings[j])*lerp(S.hits[j] > S.strings[j] ? N.PLUCK_S[0] : 0.2);
+      S.hits[j] *= Math.exp(-dt/N.PLUCK_S[1]);
+    }
+    // its bloom
+    const solo = playing ? clamp01(o.solo || 0) : 0;
+    S.bloom += (solo - S.bloom)*lerp(solo > S.bloom ? N.BLOOM_UP*(reduce ? 2 : 1) : N.BLOOM_DOWN);
+    // Silk Water's swell: how much bass there is, not each beat of it. The bass
+    // is smoothed twice over, so a kick does not show in it at all: the ripples
+    // are bigger through a passage with a lot of bass and settle after it.
+    // (With Reduce Motion, or nothing playing: none.)
+    // What is left of the beat after that is taken out by slack: the swell
+    // only moves once the smoothed bass has left it by SWELL_SLACK, and, like
+    // the glow, it may change direction only once in TURN_MS.
+    const K = N.SILK, calm = reduce || !playing;
+    S.low += (bass - S.low)*lerp(K.SWELL_S[0]);
+    S.even += ((calm ? 0 : sstep(K.SWELL_BASS[0], K.SWELL_BASS[1], S.low)) - S.even)*lerp(K.SWELL_S[1]);
+    const slack = calm ? 0 : K.SWELL_SLACK, gap = S.even - S.swell;
+    let sdir = gap > slack ? 1 : gap < -slack ? -1 : 0;
+    if(calm && sdir > 0) sdir = 0;                         // at rest it only settles
+    if(sdir && sdir !== S.swellDir){
+      if((S.t - S.swellAt)*1000 >= N.TURN_MS){ S.swellDir = sdir; S.swellAt = S.t; }
+      else sdir = 0;
+    }
+    if(sdir) S.swell += Math.max(-2*dt, Math.min(2*dt, S.even - sdir*slack - S.swell));
+    if(calm && S.swell < 1e-4) S.swell = 0;
+    // the old frames: their brightness, and their grain
+    if(reduce){
+      S.flick = S.flickFrom = S.flickTo = 1 - N.FLICKER*0.5; S.flickAt = S.t; S.grainMix = 0; S.grainAt = S.t;
+    } else {
+      let k = (S.t - S.flickAt)/S.flickLen;
+      if(k >= 1){
+        S.flickFrom = S.flickTo; S.flickTo = 1 - N.FLICKER*rnd();
+        S.flickAt = S.t; S.flickLen = (N.FLICKER_MS[0] + (N.FLICKER_MS[1] - N.FLICKER_MS[0])*rnd())/1000; k = 0;
+      }
+      S.flick = S.flickFrom + (S.flickTo - S.flickFrom)*k*k*(3 - 2*k);
+      let g = (S.t - S.grainAt)*1000/N.GRAIN_MS;
+      if(g >= 1){ S.grainA = S.grainB; S.grainB = rnd()*97; S.grainAt = S.t; g = 0; }
+      S.grainMix = g*g*(3 - 2*g);
+    }
+    return S;
+  }
+  return { state: S, step: step, kick: kick };
+}
+// How far through its story frame i is, with the light at u (the light's even
+// travel, before its lingering): 0 until the light is STORY/2 short of the
+// frame's middle, 1 once it is that far past. The strip is read as a ring.
+function storyAt(i, u, n){
+  n = n || NOWLIGHT.FRAMES;
+  let d = (u - i) % n;
+  if(d < -n/2) d += n; else if(d >= n/2) d -= n;
+  return clamp01(d/NOWLIGHT.STORY + 0.5);
+}
+// Where the light stands on the strip (0..FRAMES, a frame's middle at i + 0.5)
+// and how much of it is there: at the strip's end it goes out, and it comes
+// up again at the beginning.
+function lightOnStrip(pos, n){
+  n = n || NOWLIGHT.FRAMES;
+  let U = pos + 0.5;
+  if(U >= n) U -= n;
+  return { U: U, here: sstep(0, 0.45, U)*(1 - sstep(n - 0.45, n, U)) };
+}
+
+// Which frames are your photos. Returns, for each frame, a photo's place in
+// the list, or -1: a painted scene. A few photos take turns (each PHOTO_TIMES
+// times at most, PHOTO_SHARE of the strip at most, spread evenly, so a painted
+// scene stands between any two); more than that, and each is on the strip
+// once; a strip's worth, and every frame is a photo.
+function photoPlan(count, n){
+  const N = NOWLIGHT;
+  n = n || N.FRAMES;
+  const plan = new Array(n).fill(-1);
+  count = Math.max(0, Math.min(n, Math.floor(count || 0)));
+  if(!count) return plan;
+  const slots = Math.max(count, Math.min(Math.floor(n*N.PHOTO_SHARE), count*N.PHOTO_TIMES));
+  for(let k = 0; k < slots; k++) plan[Math.floor((k + 0.5)*n/slots)] = k % count;
+  return plan;
+}
+// A bag of `count` things (0 … count-1), drawn from without looking: draw(k)
+// gives k of them, no two the same while there are enough, and every one of
+// them comes out once before any comes out again.
+function createBag(count, random){
+  const rnd = random || Math.random;
+  count = Math.max(0, Math.floor(count || 0));
+  let left = [];
+  function fill(taken){
+    left = [];
+    for(let i = 0; i < count; i++) left.push(i);
+    for(let i = count - 1; i > 0; i--){ const j = Math.floor(rnd()*(i + 1)), t = left[i]; left[i] = left[j]; left[j] = t; }
+    if(taken.length < count) left = left.filter(x => taken.indexOf(x) >= 0).concat(left.filter(x => taken.indexOf(x) < 0));   // (the ones this draw already holds come out last)
+  }
+  function draw(k){
+    const out = [];
+    if(!count) return out;
+    while(out.length < k){ if(!left.length) fill(out.length < count ? out : []); out.push(left.pop()); }
+    return out;
+  }
+  return { draw: draw, count: count };
+}
+// Who deals a film its pictures. scenes(n): which of the `sceneCount` scenes
+// each of n frames shows ({ s, v }: the scene, and which of its four colourings
+// when it is on the film more than once), a new order each time, and never
+// beginning with the scene the last film began with. photos(n, count): which
+// frames are photos (photoPlan), and which of the `count` photos each is, or
+// -1: with more photos than places, each film has different ones, and all are
+// seen before any is seen again.
+function createDealer(sceneCount, random){
+  const rnd = random || Math.random, sb = createBag(sceneCount, rnd);
+  let pb = createBag(0, rnd), first = -1;
+  function scenes(n){
+    const got = sb.draw(n);
+    if(got[0] === first){ const j = got.findIndex(x => x !== first); if(j > 0){ got[0] = got[j]; got[j] = first; } }
+    first = got[0];
+    const seen = {};
+    return got.map(s => { seen[s] = (seen[s] || 0) + 1; return { s: s, v: (seen[s] - 1) % 4 }; });
+  }
+  function photos(n, count){
+    count = Math.max(0, Math.floor(count || 0));
+    if(pb.count !== count) pb = createBag(count, rnd);
+    const plan = photoPlan(Math.min(count, n), n), got = pb.draw(plan.filter(x => x >= 0).length);
+    let k = 0;
+    return plan.map(x => x < 0 ? -1 : got[k++]);
+  }
+  return { scenes: scenes, photos: photos };
+}
+// The biggest 4:3 piece of a w x h picture: its middle across, a little above
+// its middle down (where the faces are).
+function coverRect(w, h, aspect){
+  aspect = aspect || 4/3;
+  let cw = w, ch = w/aspect;
+  if(ch > h){ ch = h; cw = h*aspect; }
+  return { x: (w - cw)/2, y: (h - ch)*0.4, w: cw, h: ch };
+}
+// A photo's outline: where its light changes most. lum: w*h brightnesses
+// (0..255); keep: the share of the picture that may be line. Returns w*h
+// levels (0..255). The picture is softened first, so its grain is not drawn;
+// an edge is kept only along its ridge, so it is a line and not a band; and
+// a flat picture has no outline at all.
+function photoEdges(lum, w, h, keep, passes){
+  const count = w*h, raw = new Float32Array(count), mag = new Float32Array(count), dir = new Uint8Array(count), out = new Uint8ClampedArray(count);
+  let soft = new Float32Array(count), from = lum;
+  for(let pass = 0, most = Math.max(1, passes === undefined ? NOWLIGHT.PHOTO_SOFT : passes); pass < most; pass++){
+    const to = pass ? new Float32Array(count) : soft;
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+      let sum = 0;
+      for(let j = -1; j <= 1; j++){
+        const yy = y + j < 0 ? 0 : y + j >= h ? h - 1 : y + j;
+        for(let i = -1; i <= 1; i++){ const xx = x + i < 0 ? 0 : x + i >= w ? w - 1 : x + i; sum += from[yy*w + xx]; }
+      }
+      to[y*w + x] = sum/9;
+    }
+    from = soft = to;
+  }
+  let max = 0;
+  for(let y = 1; y < h - 1; y++) for(let x = 1; x < w - 1; x++){
+    const i = y*w + x;
+    const gx = soft[i - w + 1] + 2*soft[i + 1] + soft[i + w + 1] - soft[i - w - 1] - 2*soft[i - 1] - soft[i + w - 1];
+    const gy = soft[i + w - 1] + 2*soft[i + w] + soft[i + w + 1] - soft[i - w - 1] - 2*soft[i - w] - soft[i - w + 1];
+    const m = Math.sqrt(gx*gx + gy*gy), ax = Math.abs(gx), ay = Math.abs(gy);
+    raw[i] = m; if(m > max) max = m;
+    dir[i] = ax > 2.414*ay ? 0 : ay > 2.414*ax ? 1 : (gx > 0) === (gy > 0) ? 2 : 3;   // which way its light changes: across, down, or along one of the two diagonals
+  }
+  if(max < 24) return out;
+  const STEP = [1, w, w + 1, w - 1];
+  for(let y = 1; y < h - 1; y++) for(let x = 1; x < w - 1; x++){   // the ridge only: a place that is not weaker than its two neighbours across the edge
+    const i = y*w + x, st = STEP[dir[i]];
+    mag[i] = raw[i] >= raw[i - st] && raw[i] >= raw[i + st] ? raw[i] : 0;
+  }
+  const bins = new Uint32Array(256);
+  for(let i = 0; i < count; i++) bins[Math.min(255, Math.floor(mag[i]/max*255))]++;
+  let b = 255, seen = 0;
+  const want = clamp01(keep === undefined ? NOWLIGHT.PHOTO_LINE : keep)*count;
+  while(b > 1 && seen + bins[b] < want){ seen += bins[b]; b--; }
+  const t = Math.max(16, 0.1*max, b/255*max);              // (a plain picture has few edges: its faint grain is not drawn to make up the share)
+  for(let y = 1; y < h - 1; y++) for(let x = 1; x < w - 1; x++){   // the line, and a soft half-step of it either side
+    const i = y*w + x;
+    const near = Math.max(mag[i - 1], mag[i + 1], mag[i - w], mag[i + w]);
+    out[i] = Math.round(255*Math.max(sstep(t*0.7, t*1.5, mag[i]), 0.5*sstep(t*0.7, t*1.5, near)));
+  }
+  return out;
+}
+// The ending. Each frame's turn to come up in colour (0: first), outward from
+// where the light stands (U0, in frames: a frame's middle is at i + 0.5): the
+// frame it is on, then the nearest on either side, and so on to the strip's
+// two ends.
+function endingOrder(U0, n){
+  n = n || NOWLIGHT.FRAMES;
+  const order = [];
+  for(let i = 0; i < n; i++) order.push(i);
+  order.sort((a, b) => Math.abs(a + 0.5 - U0) - Math.abs(b + 0.5 - U0) || a - b);
+  const turn = new Array(n);
+  order.forEach((i, r) => { turn[i] = r; });
+  return turn;
+}
+// How far up a frame is, 0..1, e of the way through the ending (0..1), for
+// its turn: one after another, and at e = 1 all of them.
+function endingLit(turn, e, n){
+  const N = NOWLIGHT;
+  n = n || N.FRAMES;
+  if(!(e > 0)) return 0;
+  const start = N.END_FIRST + (N.END_BY - N.END_FIRST - N.END_RISE)*(n > 1 ? turn/(n - 1) : 0);
+  return sstep(start, start + N.END_RISE, e);
+}
+// The last note. step(dt, e, U, glow) once a frame: e of the way through the
+// ending, the light at U (in frames) and glowing `glow`. It gives
+//   U, wave  where the wave of light is (in frames: it sets out from before
+//            the film's first frame once every frame is up, at END_BY, and
+//            is at the light at FINALE.TOP: the last note, since the page's
+//            reading of the ending trails the song a little) and how strong
+//            (0..1). It runs once, and only forward: if the ending is left
+//            (you skip back, or the next song), it is gone, not run backward.
+//   swell    whether the light is to swell (0 or 1): from the wave's last
+//            fifth on, while the film is held.
+//   glow     the glow the frames and the film take: the light's own until
+//            the wave is near, then a steady one (CALM), so that a frame the
+//            wave passes brightens once and dims once, whatever the beat is
+//            doing. It may change direction only once in TURN_MS, like the
+//            light's own.
+function createFinale(){
+  const N = NOWLIGHT, F = N.FINALE;
+  const S = { k: 0, U: -9, wave: 0, swell: 0, waved: false, last: 0, glow: N.GLOW_REST, dir: 0, at: -1e9, t: 0, calm: 0 };
+  function step(dt, e, U, glow){
+    dt = Math.max(0, dt || 0); S.t += dt;
+    const span = Math.max(1e-6, F.TOP - N.END_BY);
+    S.k = clamp01((e - N.END_BY)/span);
+    if(S.k >= 0.999 || e < S.last - 1e-4) S.waved = true;  // it has run, or the ending is being left
+    if(e < N.END_BY*0.5) S.waved = false;                  // (well out of the ending: the next one has its own)
+    S.last = e;
+    S.U = -2*F.WIDTH + (U + 2*F.WIDTH)*S.k;
+    S.wave = S.waved || !(F.GLOW > 0) ? 0 : sstep(0, 0.08, S.k)*(1 - sstep(0.88, 1, S.k));
+    S.swell = S.k >= 0.8 && e >= N.END_BY ? 1 : 0;
+    S.calm = S.waved ? 0 : sstep(N.END_BY - 0.06, N.END_BY - 0.01, e);
+    if(!(e > N.END_BY - 0.07)){ S.glow = glow; S.dir = 0; return S; }   // far from the last note: the light's own glow, as it is
+    const want = glow + (F.CALM - glow)*S.calm;
+    let dir = want > S.glow + 0.002 ? 1 : want < S.glow - 0.002 ? -1 : 0;
+    if(dir && dir !== S.dir){ if((S.t - S.at)*1000 >= N.TURN_MS){ S.dir = dir; S.at = S.t; } else dir = 0; }
+    if(dir) S.glow += (want - S.glow)*(1 - Math.exp(-dt/0.06));
+    return S;
+  }
+  return { state: S, step: step };
+}
+
+// ---- Silk Water (no browser needed: the shader below draws by these same numbers) ----
+// Where a card's four slow waves are, st seconds into its own flowing (a
+// card's water only flows while the light is on it): four angles, 0..2π.
+// Each card begins somewhere of its own.
+function silkPhases(st, seed, out){
+  const HZ = NOWLIGHT.SILK.HZ;
+  out = out || [0, 0, 0, 0];
+  for(let j = 0; j < 4; j++){ const x = st*HZ[j] + (seed + 1)*0.618034*(j + 1) + 0.13*j; out[j] = 2*Math.PI*(x - Math.floor(x)); }
+  return out;
+}
+// How much water a card has: out = [under the light, passed, gold, flow].
+//   on      0..1  the switch, eased
+//   under   0..1  the light itself on this card (not a solo's bloom: a card
+//                 the bloom lights is not the light's card, and has no water)
+//   past    0..1  how far it is a passed card (sepia)
+//   ended   0..1  how far the ending has lit it
+//   alive   0..1  how alive the card is (0 with Reduce Motion, and once passed)
+// A card to come has none. The water flows only as the card is alive: a passed
+// card's is left as it stopped, and with Reduce Motion it never moves.
+function silkLevels(on, under, past, ended, alive, out){
+  const S = NOWLIGHT.SILK, here = Math.max(under, ended);
+  out = out || [0, 0, 0, 0];
+  out[0] = on*here;
+  out[1] = on*past*(1 - here)*S.PAST;
+  out[2] = on*Math.max(under, ended*S.END_GOLD);
+  out[3] = out[0] > 0 ? alive*S.FLOW : 0;
+  return out;
+}
+// The water at a place of the picture (x, y: 0..1 across and up it), its waves
+// at ph: its height, its slope each way, the bright side of a fold (sheen,
+// 0..1) and the dark side (shade, 0..1).
+function silkWater(x, y, ph){
+  const F = SILK_F, px = (x - 0.5)*4, py = (y - 0.5)*3;
+  const i1 = px*F.Q1 + ph[0], i2 = px*F.Q2 - ph[2];
+  const a1 = py*F.K1 + F.W1*Math.sin(i1) + ph[1], a2 = py*F.K2 - px*F.S2 + F.W2*Math.sin(i2) + ph[3], a3 = px*F.K3X + py*F.K3Y + ph[0] + ph[2];
+  const c1 = Math.cos(a1), c2 = Math.cos(a2), c3 = Math.cos(a3);
+  const h = F.A1*Math.sin(a1) + F.A2*Math.sin(a2) + F.A3*Math.sin(a3);
+  const hx = F.A1*c1*F.W1*F.Q1*Math.cos(i1) + F.A2*c2*(F.W2*F.Q2*Math.cos(i2) - F.S2) + F.A3*F.K3X*c3;
+  const hy = F.A1*F.K1*c1 + F.A2*F.K2*c2 + F.A3*F.K3Y*c3;
+  const g = (hy*F.LY - hx*F.LX)/F.GN, s = sstep(F.S0, F.S1, g);
+  return { h: h, hx: hx, hy: hy, c1: c1, sheen: s*s, shade: sstep(F.S0, F.S1, -g) };
+}
+// The gold on the light's card at that place: the beam from above, its
+// reflection in short squiggles lower down (none far from the eye: dist), and
+// the specks (dust: a list of [x, y, brightness]). w: silkWater's answer there.
+function silkGold(x, y, ph, w, dist, dust){
+  const F = SILK_F, S = NOWLIGHT.SILK, px = (x - 0.5)*4, down = 1 - y, mid = F.BEAM_X - F.BEAM_LEAN*down;
+  const bx = (x + w.hx*0.003 - mid)/(F.BEAM_W0 + F.BEAM_W1*down);
+  let gold = Math.exp(-bx*bx)*(0.25 + 0.75*y)*S.BEAM;
+  const sx = (x - mid)/(F.SQ_W0 + F.SQ_W1*down);
+  const line = sstep(F.SQ_T0, F.SQ_T1, Math.sin(y*F.SQ_K + F.SQ_WOB*Math.sin(px*F.SQ_Q + ph[0]) + F.SQ_H*w.h));
+  const dash = sstep(0.15, 0.8, Math.sin(px*5.3 + 1.7*w.c1));
+  gold += line*dash*Math.exp(-sx*sx)*(1 - sstep(F.SQ_Y[0], F.SQ_Y[1], y))*(1 - sstep(F.SQ_FAR[0], F.SQ_FAR[1], dist || 0))*S.SQUIG;
+  for(const d of (dust || [])){ const dx = (x - d[0])*4/3, dy = y - d[1]; gold += d[2]*Math.exp(-(dx*dx + dy*dy)/(F.DUST_R*F.DUST_R)); }
+  return gold;
+}
+// A card's gold specks: where each begins, and how it goes (settled once).
+function silkSpecks(seed){
+  const r = rng(7919*(seed + 1)), list = [];
+  for(let k = 0; k < SILK_F.DUST_N; k++) list.push({ x: (r() - 0.5)*0.56, u: r(), rise: 0.006 + 0.008*r(), wob: r(), sway: 0.02 + 0.03*r(), breath: r() });
+  return list;
+}
+// One of them, st seconds into the card's flowing: out = [x, y, brightness].
+// It rises slowly through the beam's light, swaying, and breathes; it comes
+// and goes at the two ends of its way, so it never appears from nowhere.
+function silkDustAt(speck, st, out){
+  const F = SILK_F, u0 = speck.u + st*speck.rise, u = u0 - Math.floor(u0), y = 0.1 + 0.8*u;
+  out = out || [0, 0, 0];
+  out[0] = F.BEAM_X - F.BEAM_LEAN*(1 - y) + speck.x + speck.sway*Math.sin(2*Math.PI*(st*0.031 + speck.wob));
+  out[1] = y;
+  out[2] = NOWLIGHT.SILK.DUST*Math.sin(Math.PI*u)*(0.65 + 0.35*Math.sin(2*Math.PI*(st*0.11 + speck.breath)));
+  return out;
+}
+
+// ---- The frames' little scenes (2D canvas) -------------------------------------
+// Each is painted in a 400 x 300 space. paint(g, ph, v, m): the scene at phase
+// ph (0..1, and 1 is 0 again: every motion in it goes round a whole number of
+// times), in its variation v (0..3: its colours, which way it faces), at the
+// moment m (below). line(g, v): the same scene as an outline, in white,
+// painted once: the scene as it is before the light comes (ph 0, w 0).
+const TAU = Math.PI*2;
+// The moment a card is painted at:
+//   a        0..1  how alive it is (the light on it); what is only there while it is alive fades with this
+//   w        0..1  how far through its story (storyAt)
+//   pulse    0..1  the bass, as the light's glow has it (so with the glow's limit: under three turns a second)
+//   bloom    0..1  a solo
+//   strings  four strings' light, each plucked in turn by the bass; quiet 0..1: no bass lately, they play by themselves
+// STILL: nothing is happening (a card as it is before the light comes).
+const STILL = { a: 0, w: 0, pulse: 0, bloom: 0, strings: [0, 0, 0, 0], quiet: 1 };
+function sky(g, top, bottom){
+  const gr = g.createLinearGradient(0, 0, 0, 300);
+  gr.addColorStop(0, top); gr.addColorStop(1, bottom);
+  g.fillStyle = gr; g.fillRect(0, 0, 400, 300);
+}
+function flipFor(g, v){ if(v % 2){ g.translate(400, 0); g.scale(-1, 1); } }
+// The small things that make a scene alive. All of them are soft and slow: a
+// swell that comes once each time round, a mote that wanders a few pixels.
+function swell(x){ x = 0.5 + 0.5*Math.sin(TAU*x); return x*x*x*x; }      // quiet most of the time, up once a turn (about two seconds of the eight)
+function glint(g, x, y, r, a){                                           // a four-rayed sparkle
+  if(a <= 0.01) return;
+  g.strokeStyle = g.fillStyle = 'rgba(255,250,236,' + a.toFixed(3) + ')'; g.lineWidth = 1; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
+  g.beginPath(); g.arc(x, y, Math.max(0.7, r*0.17), 0, TAU); g.fill();
+}
+function moteList(seed, count, x0, x1, y0, y1){
+  const r = rng(seed), list = [];
+  for(let i = 0; i < count; i++) list.push({ x: x0 + (x1 - x0)*r(), y: y0 + (y1 - y0)*r(), p: r(), q: r(), s: 1.3 + 2*r()*r(), k: 1 + Math.floor(r()*2) });
+  return list;
+}
+function motes(g, list, ph, rgb, level){                                 // motes in the air: each wanders round a small loop and breathes
+  for(const m of list){
+    const a = level*(0.3 + 0.7*(0.5 + 0.5*Math.sin(TAU*(ph + m.p + m.q))));
+    g.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+    g.beginPath(); g.arc(m.x + 11*Math.sin(TAU*(ph + m.p)), m.y + 7*Math.cos(TAU*(ph + m.q)), m.s, 0, TAU); g.fill();
+  }
+}
+function softLight(g, x, y, r, rgb, a){                                       // a soft round light
+  if(a <= 0.004) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, 'rgba(' + rgb + ',' + Math.min(1, a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2);
+}
+// A place along a smooth line through the points P, u 0..1 from its first to its last.
+function along(P, u){
+  const n = P.length - 1, t = clamp01(u)*n, i = Math.min(n - 1, Math.floor(t)), f = t - i;
+  const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)];
+  const at = k => 0.5*(2*b[k] + (c[k] - a[k])*f + (2*a[k] - 5*b[k] + 4*c[k] - d[k])*f*f + (3*b[k] - a[k] - 3*c[k] + d[k])*f*f*f);
+  return [at(0), at(1)];
+}
+// Dust that travels a line, a grain after another: each fades in, goes its way and fades out.
+function dust(g, P, count, ph, rgb, a, size, spread){
+  if(a <= 0.01) return;
+  size = size || 1; spread = spread === undefined ? 3 : spread;
+  for(let j = 0; j < count; j++){
+    const u = (ph + j/count + 0.37*(j % 3)) % 1, p = along(P, u);
+    const al = a*Math.sin(Math.PI*u)*(0.45 + 0.55*(0.5 + 0.5*Math.sin(TAU*(ph + j*0.618))));
+    g.fillStyle = 'rgba(' + rgb + ',' + al.toFixed(3) + ')';
+    g.beginPath(); g.arc(p[0] + spread*Math.sin(TAU*(ph + j*0.29)), p[1] + spread*Math.cos(TAU*(ph + j*0.43)), size*(0.7 + 0.9*((j*0.37) % 1)), 0, TAU); g.fill();
+  }
+}
+// Stars that sparkle one after another. pts: [[x, y], ...]
+function twinkles(g, pts, ph, a, size){
+  if(a <= 0.01) return;
+  size = size || 1;
+  for(let j = 0; j < pts.length; j++){ const s = swell(ph + j/pts.length); glint(g, pts[j][0], pts[j][1], size*(2.5 + 4.5*s), 0.9*s*a); }
+}
+// A shooting star: u 0..1 along its way from (x0, y0) to (x1, y1), its tail behind it.
+function shoot(g, x0, y0, x1, y1, u, a, tail){
+  if(!(u > 0 && u < 1) || a <= 0.01) return;
+  const x = x0 + (x1 - x0)*u, y = y0 + (y1 - y0)*u, L = Math.hypot(x1 - x0, y1 - y0) || 1, tx = (x1 - x0)/L*tail, ty = (y1 - y0)/L*tail, al = a*Math.sin(Math.PI*u);
+  const tr = g.createLinearGradient(x - tx, y - ty, x, y);
+  tr.addColorStop(0, 'rgba(255,255,255,0)'); tr.addColorStop(1, 'rgba(255,250,235,' + (0.95*al).toFixed(3) + ')');
+  g.strokeStyle = tr; g.lineWidth = 2; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - tx, y - ty); g.lineTo(x, y); g.stroke();
+  glint(g, x, y, 5, 0.9*al);
+}
+
+// -- stars
+const STAR_SKIES = [['#060a26', '#1c2c66'], ['#0a0a2c', '#2c2670'], ['#05102c', '#153c66'], ['#0c0828', '#3a2866']];
+function hillsPath(g, v){
+  g.beginPath(); g.moveTo(0, 300); g.lineTo(0, 262);
+  g.bezierCurveTo(60, 232 - v*4, 120, 250, 180, 258);
+  g.bezierCurveTo(250, 268, 300, 236 + v*5, 400, 252);
+  g.lineTo(400, 300); g.closePath();
+}
+function starList(v){
+  const r = rng(101 + v*17), list = [];
+  for(let i = 0; i < 46; i++) list.push({ x: r()*400, y: r()*236, s: 0.7 + r()*r()*2.2, k: 1 + Math.floor(r()*2), p: r(), gold: r() < 0.22 });
+  return list;
+}
+const STARS_OF = [0, 1, 2, 3].map(starList);
+const GLINTS_OF = STARS_OF.map(l => l.slice().sort((a, b) => b.s - a.s).slice(7, 12));   // the stars that sparkle, one after another
+const CONSTELLATION = [[92, 70], [150, 54], [196, 92], [262, 80], [286, 132], [214, 150], [196, 92]];
+function moonPath(g){ g.beginPath(); g.arc(296, 74, 27, 0, TAU); }
+function paintStars(g, ph, v, m){
+  m = m || STILL;
+  sky(g, STAR_SKIES[v][0], STAR_SKIES[v][1]);
+  if(v === 3){                                             // a pale band of the Milky Way
+    g.save(); g.translate(200, 130); g.rotate(-0.5);
+    const b = g.createLinearGradient(0, -70, 0, 70);
+    b.addColorStop(0, 'rgba(150,140,255,0)'); b.addColorStop(0.5, 'rgba(170,160,255,' + (0.2 + 0.05*Math.sin(TAU*ph)).toFixed(3) + ')'); b.addColorStop(1, 'rgba(150,140,255,0)');
+    g.fillStyle = b; g.fillRect(-300, -70, 600, 140); g.restore();
+  }
+  for(const s of STARS_OF[v]){
+    const a = 0.4 + 0.6*(0.5 + 0.5*Math.sin(TAU*(s.k*ph + s.p)));
+    g.fillStyle = s.gold ? 'rgba(255,226,170,' + a.toFixed(3) + ')' : 'rgba(214,226,255,' + a.toFixed(3) + ')';
+    g.beginPath(); g.arc(s.x, s.y, s.s, 0, TAU); g.fill();
+    if(s.s > 2){                                           // a bright one has four fine rays
+      g.strokeStyle = g.fillStyle; g.lineWidth = 0.8;
+      const L = s.s*3.4*a;
+      g.beginPath(); g.moveTo(s.x - L, s.y); g.lineTo(s.x + L, s.y); g.moveTo(s.x, s.y - L); g.lineTo(s.x, s.y + L); g.stroke();
+    }
+  }
+  GLINTS_OF[v].forEach((s, j) => { const a = swell(ph + j/5); glint(g, s.x, s.y, 5 + 7*a + 3*m.pulse, 0.85*a); });   // a sparkle on one star, then on another (larger with the bass)
+  if(v === 1){                                             // a crescent Moon, its halo breathing, and swelling with the bass
+    softLight(g, 296, 74, 76 + 14*m.pulse, '244,236,208', 0.16 + 0.06*Math.sin(TAU*ph) + 0.12*m.pulse);
+    g.fillStyle = '#f4ecd0'; moonPath(g); g.fill();
+    g.fillStyle = STAR_SKIES[1][0]; g.beginPath(); g.arc(285, 67, 24, 0, TAU); g.fill();
+  }
+  if(v === 2){                                             // a constellation, its lines breathing
+    g.strokeStyle = 'rgba(190,206,255,' + (0.3 + 0.2*Math.sin(TAU*ph)).toFixed(3) + ')'; g.lineWidth = 1.2;
+    g.beginPath(); CONSTELLATION.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+    g.fillStyle = '#eef2ff';
+    for(const p of CONSTELLATION){ g.beginPath(); g.arc(p[0], p[1], 2.6, 0, TAU); g.fill(); }
+  }
+  // its story: one shooting star, half way through; in a solo a second one follows it
+  shoot(g, 70 + v*14, 36, 260 + v*14, 120, (m.w - 0.4)/0.12, 1, 62 + 20*m.bloom);
+  shoot(g, 196 - v*10, 22, 330 - v*10, 96, (m.w - 0.6)/0.1, m.bloom, 50);
+  for(let j = 0; j < 2; j++){                              // a low mist over the hills, swaying
+    const mx = 110 + j*190 + 30*Math.sin(TAU*(ph + j*0.4)), my = 238 - j*10;
+    g.save(); g.translate(0, my); g.scale(1, 0.28); g.translate(0, -my);
+    softLight(g, mx, my, 124, '170,186,255', 0.14);
+    g.restore();
+  }
+  g.fillStyle = '#05061a'; hillsPath(g, v); g.fill();
+}
+function starGlyph(g, x, y, r){
+  g.beginPath();
+  for(let i = 0; i < 8; i++){ const a = i*Math.PI/4 - Math.PI/2, rr = i % 2 ? r*0.36 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*rr, y + Math.sin(a)*rr); }
+  g.closePath(); g.stroke();
+}
+function lineStars(g, v){
+  const big = STARS_OF[v].slice().sort((a, b) => b.s - a.s).slice(0, 7);
+  for(const s of big) starGlyph(g, s.x, s.y, 5 + s.s*2.4);
+  if(v === 1){ moonPath(g); g.stroke(); }
+  if(v === 2){ g.beginPath(); CONSTELLATION.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  hillsPath(g, v); g.stroke();
+}
+
+// -- a bee, from flower to flower
+const BEE_SKIES = [['#27627e', '#4f9a76'], ['#3a5a8a', '#7a8fb8'], ['#1f6a6e', '#6aa884'], ['#4a5486', '#9a86b4']];
+const PETALS = ['#d77ad0', '#f0a04e', '#e86f9a', '#8f8cf0'];
+// Its story: it waits on the tall flower, flies over to the small one, sits
+// there and turns, and flies home again (lower), where it turns back.
+const BEE_ON = [[110, 166], [318, 213]];                   // where it sits: over the tall flower, over the small one
+function beeLeg(back, t){                                  // a place on one of its two flights, t 0..1
+  const A = BEE_ON[back ? 1 : 0], B = BEE_ON[back ? 0 : 1], arc = back ? 34 : 62, fly = Math.sin(Math.PI*t);
+  return { x: A[0] + (B[0] - A[0])*t, y: A[1] + (B[1] - A[1])*t - arc*fly, fly: fly,
+           lean: 0.7*Math.min(1, fly*3)*Math.atan2((B[1] - A[1]) - arc*Math.PI*Math.cos(Math.PI*t), Math.abs(B[0] - A[0])) };
+}
+function beeAt(w){
+  const back = w >= 0.52, b = beeLeg(back, back ? sstep(0.6, 0.93, w) : sstep(0.1, 0.44, w));
+  b.face = 1 - 2*sstep(0.46, 0.58, w) + 2*sstep(0.93, 0.995, w);   // which way it looks: 1 right, -1 left; it turns round on each flower
+  return b;
+}
+function flower(g, x, base, top, r, petal, line, sway){   // sway: how far its head leans just now (its foot stays)
+  sway = sway || 0;
+  const hx = x + sway;
+  g.lineWidth = line ? g.lineWidth : Math.max(1.8, r*0.16); g.lineCap = 'round';
+  if(!line) g.strokeStyle = '#1f4f3a';
+  g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + 10 + sway*0.3, (base + top)/2, hx, top + r*0.4); g.stroke();
+  for(let i = 0; i < 6; i++){
+    const a = i*TAU/6 + 0.3 + sway*0.012;
+    g.beginPath(); g.ellipse(hx + Math.cos(a)*r, top + Math.sin(a)*r, r*0.62, r*0.4, a, 0, TAU);
+    if(line) g.stroke(); else { g.fillStyle = petal; g.fill(); }
+  }
+  g.beginPath(); g.arc(hx, top, r*0.5, 0, TAU);
+  if(line) g.stroke(); else { g.fillStyle = '#f6cf5a'; g.fill(); }
+}
+function beeShape(g, b, wingA, line){
+  g.save(); g.translate(b.x, b.y); g.scale(Math.abs(b.face) < 0.12 ? (b.face < 0 ? -0.12 : 0.12) : b.face, 1); g.rotate(b.lean);
+  // wings: a soft blur that breathes (they are not flapped)
+  for(const s of [-1, 1]){
+    g.beginPath(); g.ellipse(-3 + s*4, -15, 13, 7.5, s*0.5 - 0.2, 0, TAU);
+    if(line) g.stroke(); else { g.fillStyle = 'rgba(236,246,255,' + wingA.toFixed(3) + ')'; g.fill(); }
+  }
+  g.beginPath(); g.ellipse(0, 0, 18, 12.5, 0, 0, TAU);
+  if(line) g.stroke();
+  else {
+    g.fillStyle = '#f2b632'; g.fill();
+    g.save(); g.clip(); g.fillStyle = '#2a1c10'; g.fillRect(-9, -14, 6, 28); g.fillRect(3, -14, 6, 28); g.restore();
+  }
+  g.beginPath(); g.arc(17, -1.5, 7.5, 0, TAU);
+  if(line) g.stroke(); else { g.fillStyle = '#2a1c10'; g.fill(); }
+  g.beginPath(); g.moveTo(-18, 0); g.lineTo(-25, 1.5);
+  if(!line){ g.strokeStyle = '#2a1c10'; g.lineWidth = 2; }
+  g.stroke();
+  g.restore();
+}
+function paintBee(g, ph, v, m){
+  m = m || STILL;
+  const w = m.w, b = beeAt(w);
+  sky(g, BEE_SKIES[v][0], BEE_SKIES[v][1]);
+  g.save(); flipFor(g, v);
+  g.fillStyle = 'rgba(20,60,44,0.55)';                     // the meadow's edge
+  g.beginPath(); g.moveTo(0, 300); g.lineTo(0, 268); g.quadraticCurveTo(200, 244, 400, 272); g.lineTo(400, 300); g.closePath(); g.fill();
+  softLight(g, 66, 44, 176 + 20*m.pulse, '255,244,206', 0.17 + 0.05*Math.sin(TAU*ph) + 0.08*m.pulse);   // the day's light, breathing (and with the bass)
+  // the flowers sway; the small one leans under the bee while it sits there, and the tall one nods as it comes home
+  flower(g, 104, 300, 196, 21, PETALS[v], false, 6*Math.sin(TAU*ph) + 4*sstep(0.9, 0.95, w)*(1 - sstep(0.95, 1, w)));
+  flower(g, 322, 300, 236, 13, PETALS[(v + 2) % 4], false, 4*Math.sin(TAU*ph + 2) - 4*Math.sin(2) - 5*sstep(0.42, 0.46, w)*(1 - sstep(0.58, 0.64, w)));
+  for(let j = 0; j < 7; j++){                              // pollen rising from them, a grain at a time
+    const u = (ph + j/7) % 1, far = j % 3 === 2, fx = far ? 322 : 104, top = far ? 236 : 196;
+    g.fillStyle = 'rgba(255,232,150,' + (0.6*Math.sin(Math.PI*u)).toFixed(3) + ')';
+    g.beginPath(); g.arc(fx - 22 + (j*17) % 44 + 8*Math.sin(TAU*(u + j*0.31)), top - 6 - 64*u, 1.3 + 0.9*((j*0.37) % 1), 0, TAU); g.fill();
+  }
+  // where it has just been: a dotted line, fading (only while it flies)
+  if(b.fly > 0.02) for(let k = 1; k <= 9; k++){
+    const p = beeAt(w - k*0.011);
+    g.fillStyle = 'rgba(255,244,214,' + (0.5*(1 - k/10)*Math.min(1, b.fly*2)*Math.min(1, p.fly*4)).toFixed(3) + ')';
+    g.beginPath(); g.arc(p.x, p.y + 4, 1.6, 0, TAU); g.fill();
+  }
+  b.y += 2.2*Math.sin(TAU*3*ph);                           // it is never quite still in the air
+  beeShape(g, b, 0.5 + 0.2*Math.sin(TAU*4*ph));
+  g.restore();
+}
+function lineBee(g, v){
+  g.save(); flipFor(g, v);
+  flower(g, 104, 300, 196, 21, '', true);
+  flower(g, 322, 300, 236, 13, '', true);
+  g.save(); g.setLineDash([3, 9]);                         // its two flights, dotted
+  for(const back of [false, true]){ g.beginPath(); for(let k = 0; k <= 40; k++){ const p = beeLeg(back, k/40); g[k ? 'lineTo' : 'moveTo'](p.x, p.y + 4); } g.stroke(); }
+  g.restore();
+  beeShape(g, beeAt(0), 0, true);
+  g.restore();
+}
+
+// -- the ocean
+const OCEAN_SKIES = [['#0a1238', '#2a4a86'], ['#3a2a66', '#e08a5a'], ['#16305e', '#7ab0c8'], ['#0c1c44', '#3a6a9a']];
+const OCEAN_DISC = ['#f2ecd4', '#ffc878', '#fff0c8', '#dfe8ff'];
+const OCEAN_WATER = [['#254f86', '#1b3d70', '#132c58', '#0c1e42'], ['#7a4a78', '#5a3a70', '#3c2a5e', '#241a46'],
+                     ['#3a7a9a', '#2a6088', '#1c4670', '#122e54'], ['#2a5a94', '#1e467e', '#143262', '#0c2046']];
+const OCEAN_STARS = moteList(77, 11, 8, 392, 8, 118), OCEAN_GLINTS = moteList(91, 9, 24, 376, 176, 288);
+const WAVES = [{ y: 156, amp: 5, len: 130, n: 1 }, { y: 186, amp: 7, len: 170, n: -1 }, { y: 220, amp: 9, len: 210, n: 2 }, { y: 258, amp: 11, len: 260, n: -1 }];
+function wavePath(g, w, ph, close){
+  g.beginPath();
+  for(let x = 0; x <= 400; x += 10){
+    const y = w.y + w.amp*Math.sin(TAU*(x/w.len + w.n*ph)) + w.amp*0.35*Math.sin(TAU*(x/(w.len*0.37) - w.n*2*ph));
+    if(x) g.lineTo(x, y); else g.moveTo(x, y);
+  }
+  if(close){ g.lineTo(400, 300); g.lineTo(0, 300); g.closePath(); }
+}
+function paintOcean(g, ph, v, m){
+  m = m || STILL;
+  sky(g, OCEAN_SKIES[v][0], OCEAN_SKIES[v][1]);
+  g.save(); flipFor(g, v);
+  const dx = 272, dy = v === 1 ? 128 : 92;
+  if(v === 0 || v === 3) for(const s of OCEAN_STARS){      // by night: a few stars, twinkling
+    g.fillStyle = 'rgba(224,234,255,' + (0.3 + 0.55*(0.5 + 0.5*Math.sin(TAU*(s.k*ph + s.p)))).toFixed(3) + ')';
+    g.beginPath(); g.arc(s.x, s.y, s.s*0.55, 0, TAU); g.fill();
+  }
+  const hb = 0.5 + 0.5*Math.sin(TAU*ph) + 0.9*m.pulse;     // the disc's halo breathes, and swells with the bass
+  softLight(g, dx, dy, 90 + 12*hb, '255,236,200', 0.32 + 0.1*hb);
+  g.fillStyle = OCEAN_DISC[v]; g.beginPath(); g.arc(dx, dy, 24, 0, TAU); g.fill();
+  WAVES.forEach((w, i) => {
+    g.fillStyle = OCEAN_WATER[v][i]; wavePath(g, w, ph, true); g.fill();
+    g.strokeStyle = 'rgba(220,236,255,0.28)'; g.lineWidth = 1.4; wavePath(g, w, ph, false); g.stroke();
+    if(i === 0) for(let j = 0; j < 9; j++){                // the light's path on the water: it shimmers, wider and brighter with the bass
+      const wd = (10 + j*4.5)*(0.55 + 0.45*Math.sin(TAU*(2*ph + j*0.17)))*(1 + 0.4*m.pulse);
+      g.fillStyle = 'rgba(255,238,200,' + Math.min(1, 0.5 - j*0.04 + 0.3*m.pulse).toFixed(3) + ')';
+      g.fillRect(dx - wd, 166 + j*14, wd*2, 2.4);
+    }
+  });
+  for(const s of OCEAN_GLINTS){ const a = swell(s.k*ph + s.p); glint(g, s.x, s.y, (2.5 + 4.5*a)*(1 + 0.6*m.bloom), Math.min(1, 0.75*a*(1 + m.bloom))); }   // sparkles on the water, here and there (more in a solo)
+  g.restore();
+}
+function lineOcean(g, v){
+  g.save(); flipFor(g, v);
+  g.beginPath(); g.arc(272, v === 1 ? 128 : 92, 24, 0, TAU); g.stroke();
+  for(const w of WAVES){ wavePath(g, w, 0, false); g.stroke(); }
+  g.restore();
+}
+
+// -- a butterfly
+const FLY_SKIES = [['#3a2a6a', '#8a6ab0'], ['#1e3a6e', '#5a8ac0'], ['#2a4a5e', '#6ab09a'], ['#4a2a5e', '#c07a9a']];
+const WING = [['#c66ae0', '#7a3ac0'], ['#5aa0f0', '#2a58c8'], ['#4ac8b0', '#1f8a8a'], ['#f09a5a', '#c85a7a']];
+function wingPath(g){
+  g.beginPath();
+  g.moveTo(0, -5); g.bezierCurveTo(30, -56, 82, -50, 72, -9); g.bezierCurveTo(68, 10, 26, 10, 0, 3); g.closePath();
+  g.moveTo(0, 3); g.bezierCurveTo(34, 9, 58, 34, 41, 53); g.bezierCurveTo(27, 63, 6, 36, 0, 13); g.closePath();
+}
+function flyAt(ph){ return { x: 200 + 78*Math.sin(TAU*ph), y: 138 + 30*Math.sin(TAU*(2*ph + 0.2)), tilt: 0.22*Math.sin(TAU*(ph + 0.25)) }; }
+const FLY_REST = flyAt(0.06);                              // where it is before the light comes, and where it comes back to
+function butterfly(g, p, open, v, line){
+  g.save(); g.translate(p.x, p.y); g.rotate(p.tilt);
+  for(const s of [-1, 1]){
+    g.save(); g.scale(s*open, 1); wingPath(g);
+    if(line) g.stroke();
+    else {
+      const wg = g.createLinearGradient(0, -50, 70, 50);
+      wg.addColorStop(0, WING[v][0]); wg.addColorStop(1, WING[v][1]);
+      g.fillStyle = wg; g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.5)';
+      g.beginPath(); g.arc(50, -27, 6, 0, TAU); g.arc(33, 34, 4, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+  g.beginPath(); g.ellipse(0, 4, 3.4, 21, 0, 0, TAU);
+  if(line) g.stroke(); else { g.fillStyle = '#1c1230'; g.fill(); g.strokeStyle = '#1c1230'; g.lineWidth = 1.6; }
+  g.beginPath(); g.moveTo(-1, -15); g.quadraticCurveTo(-10, -32, -15, -36); g.moveTo(1, -15); g.quadraticCurveTo(10, -32, 15, -36); g.stroke();
+  g.restore();
+}
+const FLY_MOTES = moteList(55, 8, 30, 370, 40, 226);
+function grass(g, line, ph){
+  for(const [x, h, lean0] of [[40, 70, 14], [58, 52, -8], [352, 78, -16], [334, 46, 10], [372, 56, 6]]){
+    const lean = lean0 + (line ? 0 : 5*(Math.sin(TAU*(ph + x*0.013)) - Math.sin(TAU*x*0.013)));   // the blades sway, not together
+    g.beginPath(); g.moveTo(x, 300); g.quadraticCurveTo(x + lean*0.3, 300 - h*0.6, x + lean, 300 - h);
+    if(!line){ g.strokeStyle = 'rgba(16,30,48,0.7)'; g.lineWidth = 4; g.lineCap = 'round'; }
+    g.stroke();
+  }
+}
+function paintButterfly(g, ph, v, m){
+  m = m || STILL;
+  const w = m.w;
+  sky(g, FLY_SKIES[v][0], FLY_SKIES[v][1]);
+  softLight(g, 110, 80, 150 + 10*Math.sin(TAU*ph) + 18*m.pulse, '255,236,210', 0.3 + 0.08*Math.sin(TAU*ph) + 0.1*m.pulse);   // the sun's light, breathing (and with the bass)
+  motes(g, FLY_MOTES, ph, '255,244,220', 0.4);             // seeds on the air
+  grass(g, false, ph);
+  flower(g, 92, 300, 264, 8, PETALS[(v + 1) % 4], false, 3.5*(Math.sin(TAU*(ph + 0.15)) - Math.sin(TAU*0.15)));   // two small flowers, swaying
+  flower(g, 300, 300, 272, 6.5, PETALS[(v + 3) % 4], false, 3*(Math.sin(TAU*(ph + 0.6)) - Math.sin(TAU*0.6)));
+  g.save(); flipFor(g, v);
+  // its story: it folds its wings, slowly, opens them wide, and then they beat (five slow beats each time
+  // round) and carry it off round its figure; toward the end it comes back and rests, wings open
+  const fold = sstep(0, 0.07, w)*(1 - sstep(0.07, 0.16, w)), beat = sstep(0.16, 0.26, w)*(1 - sstep(0.88, 1, w));
+  const away = sstep(0.16, 0.32, w)*(1 - sstep(0.8, 0.98, w)), p = flyAt(ph), R = FLY_REST;
+  butterfly(g, { x: R.x + (p.x - R.x)*away, y: R.y + (p.y - R.y)*away, tilt: R.tilt + (p.tilt - R.tilt)*away },
+            (0.95 - 0.73*fold)*(1 - beat) + beat*(0.3 + 0.7*(0.5 + 0.5*Math.cos(TAU*5*ph))), v);
+  g.restore();
+}
+function lineButterfly(g, v){
+  grass(g, true, 0);
+  flower(g, 92, 300, 264, 8, '', true);
+  flower(g, 300, 300, 272, 6.5, '', true);
+  g.save(); flipFor(g, v);
+  butterfly(g, FLY_REST, 0.95, v, true);
+  g.restore();
+}
+
+// -- a guitar's silhouette
+const DUSK = [['#3a2a6e', '#e88a5a', '#f6c878'], ['#22306e', '#b06aa0', '#f0a880'], ['#4a2a66', '#e0708a', '#f8c090'], ['#1e3466', '#6a8ac8', '#e8c8a0']];
+function guitarBody(g){
+  g.beginPath(); g.moveTo(0, 74);
+  g.bezierCurveTo(60, 74, 66, 10, 34, -4); g.bezierCurveTo(52, -22, 44, -66, 0, -66);
+  g.bezierCurveTo(-44, -66, -52, -22, -34, -4); g.bezierCurveTo(-66, 10, -60, 74, 0, 74); g.closePath();
+}
+function guitarNeck(g){
+  g.beginPath(); g.moveTo(-7, -62); g.lineTo(-7, -170); g.lineTo(-12, -176); g.lineTo(-10, -204); g.lineTo(10, -204); g.lineTo(12, -176); g.lineTo(7, -170); g.lineTo(7, -62); g.closePath();
+}
+const STRINGS = [-4.5, -1.5, 1.5, 4.5];
+const DUSK_MOTES = moteList(33, 7, 150, 384, 28, 150);
+function guitarPlace(g, v){ g.translate(214, 186); g.rotate(-0.34 + 0.05*v); g.scale(0.78, 0.78); }
+function note(g, x, y, s, line){
+  g.beginPath(); g.ellipse(x, y, 5*s, 3.6*s, -0.4, 0, TAU);
+  if(line) g.stroke(); else g.fill();
+  g.beginPath(); g.moveTo(x + 4.4*s, y - 1); g.lineTo(x + 4.4*s, y - 20*s); g.quadraticCurveTo(x + 12*s, y - 17*s, x + 11*s, y - 9*s); g.stroke();
+}
+function paintGuitar(g, ph, v, m){
+  m = m || STILL;
+  const gr = g.createLinearGradient(0, 0, 0, 300);
+  gr.addColorStop(0, DUSK[v][0]); gr.addColorStop(0.62, DUSK[v][1]); gr.addColorStop(1, DUSK[v][2]);
+  g.fillStyle = gr; g.fillRect(0, 0, 400, 300);
+  g.save(); flipFor(g, v);
+  const lx = 96, ly = 208;                                 // the low sun behind it
+  softLight(g, lx, ly, 124 + 10*Math.sin(TAU*ph) + 16*m.pulse, '255,238,196', Math.min(1, 0.56 + 0.1*Math.sin(TAU*ph) + 0.14*m.pulse));   // ...its halo breathing, and swelling with the bass
+  motes(g, DUSK_MOTES, ph, '255,226,170', 0.5);            // fireflies in the dusk
+  g.fillStyle = 'rgba(255,244,214,0.95)'; g.beginPath(); g.arc(lx, ly, 26, 0, TAU); g.fill();
+  g.fillStyle = '#140c20';                                 // the ground
+  g.beginPath(); g.moveTo(0, 300); g.lineTo(0, 262); g.quadraticCurveTo(200, 246, 400, 266); g.lineTo(400, 300); g.closePath(); g.fill();
+  g.save(); guitarPlace(g, v);
+  g.fillStyle = '#140c20'; guitarBody(g); g.fill(); guitarNeck(g); g.fill();
+  for(const s of [-1, 1]) for(let k = 0; k < 2; k++){ g.beginPath(); g.arc(s*13, -183 - k*13, 3, 0, TAU); g.fill(); }   // the pegs
+  // each turn of the bass upward plays the next string; with no bass they are played in turn anyway, softly
+  const pluck = STRINGS.map((x, i) => clamp01(m.strings[i] + (0.2 + 0.6*m.quiet)*Math.pow(0.5 + 0.5*Math.cos(TAU*(ph - i/4)), 6)));
+  g.fillStyle = 'rgba(255,214,160,' + (0.2 + 0.22*Math.max(m.pulse, m.quiet*Math.max.apply(null, pluck))).toFixed(3) + ')'; g.beginPath(); g.arc(0, -8, 14, 0, TAU); g.fill();   // the sound hole, warmer with the bass (or, with none, as a string sounds)
+  STRINGS.forEach((x, i) => {                              // the strings: the one that sounds takes the light, and swings (a soft blur of where it goes, not a wobble)
+    const p = pluck[i], a = 0.22 + 0.5*p, w = 0.5 + 2.6*p;
+    g.fillStyle = 'rgba(255,232,190,' + (0.22*p).toFixed(3) + ')';
+    g.beginPath(); g.moveTo(x, 36); g.quadraticCurveTo(x*0.9 + w, -67, x*0.8, -170); g.quadraticCurveTo(x*0.9 - w, -67, x, 36); g.fill();
+    g.strokeStyle = 'rgba(255,232,190,' + a.toFixed(3) + ')'; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(x, 36); g.lineTo(x*0.8, -170); g.stroke();
+  });
+  g.restore();
+  for(let k = 0; k < 3; k++){                              // three notes rising, one after another
+    const u = (ph + k/3) % 1, a = Math.sin(Math.PI*u);
+    g.fillStyle = g.strokeStyle = 'rgba(255,240,214,' + (0.8*a).toFixed(3) + ')'; g.lineWidth = 1.8;
+    note(g, 276 + k*26 + 10*Math.sin(TAU*(u + k/3)), 170 - 120*u, 1.15 + 0.4*m.bloom);   // (larger in a solo)
+  }
+  g.restore();
+}
+function lineGuitar(g, v){
+  g.save(); flipFor(g, v);
+  g.beginPath(); g.arc(96, 208, 26, 0, TAU); g.stroke();
+  g.save(); guitarPlace(g, v);
+  g.lineWidth /= 0.78;
+  guitarBody(g); g.stroke(); guitarNeck(g); g.stroke();
+  g.beginPath(); g.arc(0, -8, 14, 0, TAU); g.stroke();
+  g.restore();
+  note(g, 290, 110, 1.15, true); note(g, 322, 70, 1.15, true);
+  g.restore();
+}
+
+// -- a photo of your own (and any card with no story of its own)
+// Before the light comes it is the picture as it is. Under the light it draws
+// slowly nearer (through its moment, and it stays there), a soft light comes
+// up in its middle, more with the bass, and another crosses it once each time
+// round. (Its sepia, like every frame's, is in the shader.)
+function paintPhoto(g, img, ph, m){
+  m = m || STILL;
+  const N = NOWLIGHT, iw = img.naturalWidth || img.videoWidth || img.width, ih = img.naturalHeight || img.videoHeight || img.height;
+  if(!iw || !ih){ g.fillStyle = '#0a0c18'; g.fillRect(0, 0, 400, 300); return; }
+  const c = coverRect(iw, ih), near = sstep(0, 1, m.w);
+  const z = 1 + N.PHOTO_ZOOM*(0.85*near + 0.15*m.a*(0.5 - 0.5*Math.cos(TAU*ph))), w = 400*z, h = 300*z, mx = (w - 400)/2, my = (h - 300)/2;
+  g.drawImage(img, c.x, c.y, c.w, c.h, -mx + mx*0.6*Math.sin(TAU*ph), -my + my*0.6*Math.sin(TAU*ph + 1.1), w, h);
+  if(m.a <= 0.004) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  softLight(g, 200, 150, 190 + 30*m.pulse, '255,226,180', m.a*N.PHOTO_GLOW*(0.5 + 0.5*m.pulse + 0.3*m.bloom));
+  if(N.PHOTO_SWEEP > 0){
+    const x = -150 + 700*((ph + 0.2) % 1), gr = g.createLinearGradient(x - 90, 0, x + 90, 60);
+    gr.addColorStop(0, 'rgba(255,240,214,0)'); gr.addColorStop(0.5, 'rgba(255,240,214,' + (N.PHOTO_SWEEP*m.a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,240,214,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 400, 300);
+  }
+  g.restore();
+}
+// A picture of any shape made ready to be a frame: 4:3, PHOTO_W wide. One that
+// lies on its side is cut to it; an upright one is kept whole, between soft
+// wings of itself.
+function fitPhoto(src, doc, width){
+  doc = doc || root.document;
+  const W = width || NOWLIGHT.PHOTO_W, H = Math.round(W*0.75);
+  const sw = src.naturalWidth || src.videoWidth || src.width, sh = src.naturalHeight || src.videoHeight || src.height;
+  if(!sw || !sh) throw new Error('Now Light: not a picture');
+  const c = doc.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), r = coverRect(sw, sh);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if(sw >= sh){ g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, W, H); return c; }
+  const tiny = doc.createElement('canvas'); tiny.width = 16; tiny.height = 12;
+  tiny.getContext('2d').drawImage(src, r.x, r.y, r.w, r.h, 0, 0, 16, 12);
+  const mid = doc.createElement('canvas'); mid.width = 96; mid.height = 72;
+  const mg = mid.getContext('2d'); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = 'high'; mg.drawImage(tiny, 0, 0, 96, 72);
+  g.drawImage(mid, 0, 0, W, H);
+  g.fillStyle = 'rgba(4,5,14,0.5)'; g.fillRect(0, 0, W, H);
+  const w = H*sw/sh;
+  g.drawImage(src, (W - w)/2, 0, w, H);
+  return c;
+}
+
+// ---- The picture cards, alive ---------------------------------------------------
+// What moves in each picture card while the light is on it: ALIVE[name].
+//   paint(g, ph, m, c)  draws over the picture (already drawn), in its own
+//                       400 x 300 space, at the moment m (see STILL). With
+//                       m = STILL and ph = 0 it adds nothing and moves
+//                       nothing: the card is its picture, as its outline has it.
+//   cut                 a card whose thing moves bodily names it here, and the
+//                       card is cut in two when its picture arrives (cutOut):
+//                       c.fg, the thing (thing() draws it, wherever the story
+//                       has it), and c.bg, the picture without it (already
+//                       drawn in the picture's place).
+//                         box   [x0, y0, x1, y1] round the thing
+//                         draw(g) fills what is cut out (how solid: opacity)
+//                         dark  [lo, hi]: of that, only what is darker than this (a silhouette)
+//                         grow  the hole is this much wider than the thing
+//   zoom, rise          the whole picture draws this much nearer, and this far up, through its story
+// ← to give a new card a story: an entry here under its name. Without one it
+//   draws nearer and a soft light comes up in it (paintPhoto).
+function lighter(g){ g.globalCompositeOperation = 'lighter'; }
+function plain(g){ g.globalCompositeOperation = 'source-over'; }
+function poly(g, pts){ g.moveTo(pts[0][0], pts[0][1]); for(let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); }
+// The thing cut out of a card, moved by (dx, dy) and turned about (px, py).
+function thing(g, c, dx, dy, turn, px, py, alpha){
+  if(!c.fg) return;
+  const b = c.box;
+  g.save();
+  if(alpha !== undefined) g.globalAlpha = alpha;
+  g.translate(px + dx, py + dy); if(Math.abs(turn) > 1e-9) g.rotate(turn); g.translate(-px, -py);
+  g.drawImage(c.fg, b[0], b[1], b[2] - b[0], b[3] - b[1]);
+  g.restore();
+}
+// Notes that rise along a line, one after another.
+function notesAlong(g, P, count, ph, a, s){
+  for(let k = 0; k < count; k++){
+    const u = (ph + k/count) % 1, al = a*Math.sin(Math.PI*u);
+    if(al <= 0.01) continue;
+    const p = along(P, u);
+    g.fillStyle = g.strokeStyle = 'rgba(255,232,170,' + (0.95*al).toFixed(3) + ')'; g.lineWidth = 1.4*s;
+    note(g, p[0] + 5*Math.sin(TAU*(2*u + k/count)), p[1], s);
+  }
+}
+// Rings that spread on water from (x, y), one after another.
+function ripples(g, x, y, turns, ph, a, count, r0, r1, flat){
+  g.lineWidth = 1;
+  for(let k = 0; k < count; k++){
+    const u = (turns*ph + k/count) % 1, al = a*(1 - u)*Math.min(1, u*5), r = r0 + (r1 - r0)*u;
+    if(al <= 0.01) continue;
+    g.strokeStyle = 'rgba(214,226,255,' + (0.5*al).toFixed(3) + ')';
+    g.beginPath(); g.ellipse(x, y, r, r*flat, 0, 0, TAU); g.stroke();
+  }
+}
+// A light's path on water, under (x): short bright lines that widen and narrow.
+function waterLight(g, x, y, count, step, wide, ph, a, pulse){
+  for(let j = 0; j < count; j++){
+    const wd = (wide + j*wide*0.34)*(0.5 + 0.5*Math.sin(TAU*(2*ph + j*0.21)))*(1 + 0.4*pulse);
+    g.fillStyle = 'rgba(255,240,206,' + Math.max(0, a*(0.32 - j*0.028)).toFixed(3) + ')'; g.fillRect(x - wd, y + j*step, wd*2, 1.5);
+  }
+}
+const MOON = '255,240,200', GOLD = '255,226,160';
+// a string's light: what the bass plucked, or (with no bass) its own soft turn
+function stringLight(m, ph, i){ return clamp01(m.strings[i] + (0.2 + 0.6*m.quiet)*Math.pow(0.5 + 0.5*Math.cos(TAU*(ph - i/4)), 6)); }
+
+const PIANO_DUST = [[250, 136], [264, 122], [282, 110], [300, 96], [314, 76]], PIANO_NOTES = [[256, 118], [246, 96], [254, 72], [244, 50], [252, 30]];
+const CANDLE_SPARKS = [[201, 92], [204, 80], [215, 72], [234, 62], [258, 50], [286, 40]];
+const DANCE_MOTES = moteList(303, 9, 110, 290, 150, 226);
+const RAIN_LIGHTS = [[311, 56, 24, '255,226,170'], [33, 107, 15, '130,220,226'], [288, 92, 13, '130,220,226'], [188, 92, 11, '255,214,150'], [176, 192, 15, '255,214,150'], [138, 205, 14, '250,190,230'],
+                     [151, 234, 14, '130,220,226'], [76, 220, 12, '255,214,150'], [356, 212, 14, '130,220,226'], [306, 180, 11, '255,214,150'], [346, 247, 14, '250,190,230'], [78, 160, 12, '250,190,230']];
+const RAIN_DROPS = (function(){
+  const r = rng(404), list = [];
+  for(let j = 0; j < 10; j++){ const low = j % 4 > 1; list.push({ x: (j % 2 ? 214 : 20) + r()*168, y0: (low ? 150 : 16) + r()*26, y1: (low ? 270 : 130) - r()*10, p: r(), k: j % 3 ? 1 : 2 }); }
+  return list;
+})();
+const RECORD_TRAIL = [[190, 172], [180, 152], [168, 128], [154, 102], [141, 78]];
+const LAKE_BOAT = [[200, 173.5], [224, 219.5], [248, 219.5], [233, 241.5], [167, 241.5], [152, 219.5], [176, 219.5]];
+const CLOUD_WAKE = [[92, 205, 20, '226,200,226', 0.2], [116, 196, 22, '236,210,230', 0.22], [140, 206, 19, '226,200,226', 0.2], [104, 182, 15, '150,130,170', 0.16], [130, 186, 16, '236,210,230', 0.14], [80, 190, 14, '150,130,170', 0.14]];
+const MILKY = [[112, 200], [150, 168], [182, 140], [212, 118], [246, 92], [276, 70], [304, 50], [330, 28]];
+const FLIES = (function(){                                 // the fireflies: where each begins in the jar, and where it goes
+  const r = rng(1010), list = [];
+  for(let j = 0; j < 10; j++) list.push({ sx: 176 + 50*r(), sy: 158 + 70*r(), mx: 190 + 22*r(), ex: 36 + 328*r(), ey: 28 + 112*r(), d: 0.04 + 0.05*j, p: r(), q: r(), k: 1 + (j % 2) });
+  return list;
+})();
+const VIOLIN_NOTES = [[125.5, 100], [280, 97], [111, 140], [301, 149.5]], VIOLIN_RISE = [[214, 168], [232, 146], [226, 120], [242, 96], [236, 70]];
+const PEAK_TRAIL = [[301, 36], [272, 51], [238, 68], [196, 90]];
+const TAPE_SWIRL = [[212, 212], [250, 222], [285, 205], [302, 172], [288, 146], [256, 122], [238, 96], [246, 72], [272, 58], [300, 60]];
+// the hourglass: its outline, and the two places beside its neck where the sky shows between glass and post
+const HOURGLASS = [[131, 88], [134, 80.5], [144.5, 72.5], [163.5, 64], [186.5, 58], [210, 56.5], [227.5, 58], [234, 62.5], [235.2, 69], [232.5, 74.5], [232, 79], [234.5, 90], [238.5, 109], [242.5, 128], [247, 139], [248, 147],
+                   [250, 162], [253.5, 181], [257.5, 200], [260.5, 208.5], [266.5, 212.5], [268, 216], [266.5, 224], [258.5, 232], [243, 240], [220, 246.5], [196.5, 249.5], [177, 248.5], [167, 243.5], [165, 237],
+                   [167.5, 231], [168.5, 223.5], [164.5, 208.5], [159.5, 189], [155.8, 174], [152.8, 162], [149, 147], [145.3, 128], [141.8, 109], [139, 97.5], [138.5, 93], [132.5, 91.5]];
+const HOURGLASS_GAPS = [[[153.8, 118], [157.1, 130], [159.8, 140], [164.2, 150], [166.8, 160], [168.3, 170], [169.6, 180], [171.3, 190], [172.4, 196], [173.8, 190], [176.5, 180], [182.2, 170], [190.5, 160], [193.2, 155], [191.5, 150], [179, 140], [166, 130], [157.6, 121]],
+                        [[226.3, 114], [223.8, 120], [217.3, 130], [210.1, 140], [205.8, 150], [205.5, 155], [211.6, 160], [228.8, 170], [238.5, 178.5], [240.5, 172], [237.2, 160], [234.8, 150], [233.8, 140], [231.7, 130], [230, 120], [227.6, 112]]];
+const HOURGLASS_WAVE = [[[56, 197], [98, 192], [134, 186], [160, 173], [186, 158]], [[214, 146], [234, 129], [262, 118], [298, 119], [336, 107], [352, 92]]];
+const CLOUD_BOAT = [[73, 157], [129, 167.5], [152.5, 131], [176.5, 161], [225.5, 145], [199.5, 208], [178, 214.5], [154, 216.5], [127, 218.5], [110, 218.5]];
+const BOAT_SWIRL = [[196, 150], [222, 128], [256, 132], [288, 127], [320, 117], [346, 94]];
+const BALLOONS = [[71, 236, 30, '255,226,150'], [36.5, 193, 19, '236,180,236'], [126, 190, 19, '255,196,200'], [145, 242, 20, '150,230,226'], [196, 172, 14, '150,230,226'], [138.5, 133, 11.5, '150,226,230'], [242.3, 139.2, 12, '255,226,150'],
+                  [175, 87, 7.5, '255,226,150'], [234.6, 86.2, 9.5, '150,226,230'], [348, 43.8, 10, '255,190,200'], [355.8, 75.8, 7, '200,170,240'], [325, 90.4, 8, '255,226,150'], [214.6, 120.8, 7.5, '240,180,220'], [278.8, 132.3, 7, '200,170,240'], [213, 220, 10, '255,226,150']];
+const BOKEH = moteList(1616, 8, 30, 370, 60, 280);
+const SKY13 = [[140, 50.5], [353, 39], [240.5, 33.5], [79.5, 35], [45, 53.5], [111, 80.5]];   // the stars the last four cards share
+
+const ALIVE = {
+  // a piano on a cloud: a light runs along its keys, gold dust and notes rise from its strings toward the Moon
+  '01-piano-on-cloud': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, k = 0.5 - 0.5*Math.cos(TAU*2*ph);
+    lighter(g);
+    softLight(g, 320, 62, 52 + 16*p, MOON, a*(0.1 + 0.22*p));                          // the Moon's halo, with the bass
+    softLight(g, 121 + 63*k, 160.5 + 14.5*k, 13 + 5*p, '255,236,196', a*(0.3 + 0.4*p));   // along the keys, there and back
+    softLight(g, 262, 122, 34 + 12*p, '255,206,140', a*(0.12 + 0.22*p));               // the warmth under the lid
+    plain(g);
+    dust(g, PIANO_DUST, 9, ph, GOLD, a);
+    notesAlong(g, PIANO_NOTES, 3, ph, a, 0.8 + 0.3*m.bloom);                           // (larger in a solo)
+    twinkles(g, [[45, 54.5], [140, 50.5], [240.5, 33.5], [92, 88], [357, 87.5], [241.5, 107]], ph, a);
+  } },
+  // a candle on a cloud: its flame leans this way and that, its light swells with the bass, sparks rise along its smoke
+  '02-candle-on-cloud': {
+    cut: { box: [184, 84, 216, 134], draw: function(g){
+      g.save(); g.translate(200, 110); g.scale(1, 2.1);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 10.5); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(-11, -11, 22, 22); g.restore();
+    } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, lean = 0.075*Math.sin(TAU*3*ph) + 0.04*Math.sin(TAU*5*ph), tall = 1 + 0.05*Math.sin(TAU*2*ph) + 0.06*p*a;
+      if(c.fg){ const b = c.box; g.save(); g.translate(200, 126); g.transform(1, 0, -lean, tall, 0, 0); g.translate(-200, -126); g.drawImage(c.fg, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.restore(); }   // the flame, leaning from its foot
+      lighter(g);
+      softLight(g, 200 + 16*lean, 110, 42 + 20*p, '255,206,140', a*(0.14 + 0.3*p));    // its light, with the bass
+      softLight(g, 200, 198, 70, '255,214,160', a*(0.05 + 0.1*p));                     // ...on the cloud under it
+      softLight(g, 321, 57, 44 + 10*p, MOON, a*(0.07 + 0.12*p));
+      plain(g);
+      dust(g, CANDLE_SPARKS, 10, ph, '255,236,196', a);
+      twinkles(g, [[56.5, 23.5], [201, 44.5], [298, 22.5], [95, 117.5], [352.5, 17], [228.5, 57]], ph, a);
+    } },
+  // a dance in the moonlight: the two sway, a slow waltz (one sway in four seconds); the Moon swells with the bass
+  '03-moonlight-dance': {
+    cut: { box: [166, 134, 250, 226], dark: [60, 130], grow: 1.5, draw: function(g){
+      const gr = g.createLinearGradient(0, 219, 0, 225.5); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(166, 134, 84, 92);                                  // (their feet stay on the hill)
+    } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse;
+      lighter(g);
+      softLight(g, 200, 122, 96 + 12*p, MOON, a*(0.08 + 0.16*p + 0.1*m.bloom));
+      plain(g);
+      thing(g, c, 0, 0, 0.028*Math.sin(TAU*2*ph), 204, 228);
+      motes(g, DANCE_MOTES, ph, '255,240,206', 0.55*a);                                // fireflies about them
+      twinkles(g, [[132, 62.5], [32, 82.5], [236.5, 60.5], [373, 79.5], [58.5, 104]], ph, a);
+    } },
+  // rain on a window: drops run down the glass, the lights beyond it swell one after another, and with the bass
+  '04-rain-on-window': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    RAIN_LIGHTS.forEach((b, j) => softLight(g, b[0], b[1], b[2]*(1.5 + 0.3*p), b[3], a*(0.07 + 0.2*swell(ph + j/RAIN_LIGHTS.length) + 0.16*m.strings[j % 4] + 0.1*p)));
+    plain(g);
+    for(const d of RAIN_DROPS){
+      const u = (d.k*ph + d.p) % 1, y = d.y0 + (d.y1 - d.y0)*(0.25*u + 0.75*u*u), x = d.x + 0.8*Math.sin(TAU*(3*u + d.p)), al = a*Math.min(1, u*6)*Math.min(1, (1 - u)*4);
+      if(al <= 0.01) continue;
+      const tr = g.createLinearGradient(d.x, y - 14, d.x, y);
+      tr.addColorStop(0, 'rgba(220,232,255,0)'); tr.addColorStop(1, 'rgba(220,232,255,' + (0.5*al).toFixed(3) + ')');
+      g.strokeStyle = tr; g.lineWidth = 1.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(d.x, y - 14); g.lineTo(x, y); g.stroke();
+      g.fillStyle = 'rgba(240,246,255,' + (0.85*al).toFixed(3) + ')'; g.beginPath(); g.arc(x, y, 1.5, 0, TAU); g.fill();
+    }
+  } },
+  // a record player in the sky: the record turns (two soft glints go round on it), notes and gold dust rise from it
+  '05-record-player-in-the-sky': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 67, 52, 44 + 10*p, MOON, a*(0.07 + 0.12*p));
+    softLight(g, 200, 240, 84, '226,206,255', a*(0.04 + 0.12*p));                      // the cloud under it, with the bass
+    g.save(); g.translate(194.5, 187); g.scale(1, 11.2/52);
+    g.beginPath(); g.arc(0, 0, 51, 0, TAU); g.arc(0, 0, 10.5, 0, TAU, true); g.clip('evenodd');
+    g.rotate(TAU*((2*ph) % 1));
+    for(const s of [0, Math.PI]) for(const [half, al] of [[0.3, 0.13], [0.09, 0.16]]){
+      g.fillStyle = 'rgba(255,244,224,' + (al*a).toFixed(3) + ')'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 52, s - half, s + half); g.closePath(); g.fill();
+    }
+    g.restore();
+    plain(g);
+    dust(g, RECORD_TRAIL, 8, ph, GOLD, a);
+    notesAlong(g, RECORD_TRAIL, 3, ph, a, 0.85 + 0.3*m.bloom);
+    twinkles(g, [[293, 95], [82, 15.5], [186.5, 100], [38.5, 37], [285.5, 39.5], [120, 58.5]], ph, a);
+  } },
+  // a lighthouse: its beam swings a little about where it is painted, lamp and beam brighter with the bass; the Moon's path on the sea shimmers
+  '06-lighthouse-night': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    const ang = Math.PI + 0.27 + 0.085*Math.sin(TAU*ph), ex = 301.5 + 300*Math.cos(ang), ey = 99 + 300*Math.sin(ang), sx = -Math.sin(ang)*24, sy = Math.cos(ang)*24;
+    const gr = g.createLinearGradient(301.5, 99, ex, ey);
+    gr.addColorStop(0, 'rgba(255,236,180,' + (a*(0.1 + 0.22*p)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,236,180,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(301.5, 96); g.lineTo(ex + sx, ey + sy); g.lineTo(ex - sx, ey - sy); g.lineTo(301.5, 102); g.closePath(); g.fill();
+    softLight(g, 301.5, 100, 24 + 16*p, '255,232,160', a*(0.3 + 0.4*p));               // the lamp
+    softLight(g, 68, 50, 44 + 8*p, MOON, a*(0.06 + 0.1*p));
+    waterLight(g, 75, 228, 8, 7.4, 5, ph, a, p);
+    plain(g);
+    twinkles(g, [[304, 46], [374.5, 92], [36.5, 94.5], [24, 47.5], [348.5, 68], [139.5, 15]], ph, a);
+  } },
+  // a paper boat on a moonlit lake: it sails across, rings spread from it, the Moon's path on the water shimmers
+  '07-paper-boat-moon-lake': {
+    cut: { box: [149, 170, 251, 245], grow: 4, rows: true, draw: function(g){ g.beginPath(); poly(g, LAKE_BOAT); g.fill(); } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, go = c.fg ? sstep(0.06, 0.96, m.w) : 0, x = 66*go;
+      lighter(g);
+      softLight(g, 200, 82, 60 + 14*p, MOON, a*(0.08 + 0.18*p));
+      waterLight(g, 200, 246, 7, 6.5, 9, ph, a, p);
+      for(let j = 0; j < 6; j++){                                                       // ...and where the boat lay, once it has sailed on (so the water it leaves is water)
+        const wd = (4 + j*1.6)*(0.55 + 0.45*Math.sin(TAU*(2*ph + j*0.27)));
+        g.fillStyle = 'rgba(255,240,206,' + (0.2*Math.min(1, go*5)).toFixed(3) + ')'; g.fillRect(200 + 5*Math.sin(j*2.3) - wd, 187 + j*9.5, wd*2, 1.4);
+      }
+      plain(g);
+      ripples(g, 200 + x, 242, 2, ph, a, 3, 30, 78, 0.11);
+      for(let k = 0; k < 5; k++){                                                       // its wake: short lines on the water behind it, while it is under way
+        const u = (2*ph + k/5) % 1;
+        g.fillStyle = 'rgba(214,226,255,' + (1.6*a*go*(1 - go)*(1 - u)).toFixed(3) + ')'; g.fillRect(153 + x - 34*u - k*5, 238 + (k % 3)*3, 14, 1.1);
+      }
+      thing(g, c, x, 1.3*Math.sin(TAU*2*ph), 0.02*Math.sin(TAU*3*ph), 200, 232);       // the boat, bobbing
+      twinkles(g, [[191, 24], [73, 96.5], [294, 100.5], [317, 54.5], [95.5, 214], [275.5, 228]], ph, a);
+    } },
+  // a hot-air balloon at dusk: it rises, gently, and sways; its burner glows with the bass
+  '08-hot-air-balloon-dusk': {
+    cut: { box: [127, 39, 247, 209], grow: 5, rows: true, draw: function(g){
+      g.beginPath(); g.moveTo(187, 41); g.bezierCurveTo(220, 41, 244, 68, 244, 102); g.bezierCurveTo(244, 135, 216, 160, 205, 176); g.lineTo(198.5, 190); g.lineTo(198.5, 207); g.lineTo(175, 207); g.lineTo(175, 190); g.lineTo(169.5, 176);
+      g.bezierCurveTo(158, 160, 129.5, 137, 129.5, 104); g.bezierCurveTo(129.5, 68, 154, 41, 187, 41); g.closePath(); g.fill();
+    } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, x = c.fg ? 4.5*Math.sin(TAU*ph) : 0, y = c.fg ? -30*sstep(0.05, 0.97, m.w) : 0, turn = c.fg ? 0.04*Math.sin(TAU*ph) : 0;
+      thing(g, c, x, y, turn, 187, 104);
+      lighter(g);
+      softLight(g, 187 + x - 79*turn, 181 + y, 15 + 10*p, '255,196,120', a*(0.25 + 0.5*p));   // the burner
+      softLight(g, 187 + x, 108 + y, 62, '255,226,180', a*(0.04 + 0.14*p));            // ...lights it from inside
+      plain(g);
+      twinkles(g, [[199, 26.5], [111, 83], [351, 83.5], [258.5, 58], [43, 78.5], [252, 141], [334.5, 193.5]], ph, a);
+    } },
+  // a telescope under the Milky Way: a shooting star crosses it, half way through (in a solo, a second); its stars sparkle
+  '09-telescope-milky-way': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, k = along(MILKY, 0.5 - 0.5*Math.cos(TAU*ph));
+    lighter(g);
+    softLight(g, k[0], k[1], 60 + 14*p, '206,190,255', a*(0.1 + 0.14*p));              // a soft light travels up the Milky Way and back
+    plain(g);
+    MILKY.forEach((q, j) => { const s = swell(ph + 0.5 + j/MILKY.length); glint(g, q[0] + 9*Math.sin(j*2.4), q[1] + 7*Math.cos(j*1.7), 2 + 4*s, 0.7*s*a); });
+    shoot(g, 118, 34, 322, 128, (m.w - 0.4)/0.12, a, 54 + 22*m.bloom);
+    shoot(g, 176, 18, 356, 92, (m.w - 0.62)/0.1, a*m.bloom, 44);
+    glint(g, 291.5, 150.5, 3 + 5*p, a*(0.25 + 0.6*p));                                 // the telescope's glass catches the light
+    twinkles(g, [[87.5, 138], [209, 33.5], [373, 145], [342, 80], [360, 32.5], [99.5, 40]], ph, a);
+  } },
+  // fireflies in a jar: one after another they leave it and wander off, each blinking slowly; the jar's light swells with the bass
+  '10-fireflies-in-a-jar': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 201, 190, 58 + 12*p, '255,232,160', a*(0.08 + 0.2*p));
+    softLight(g, 323, 47, 40, MOON, a*0.07);
+    for(const f of FLIES){
+      const t = sstep(f.d, f.d + 0.42, m.w), q = along([[f.sx, f.sy], [f.mx, 150], [f.mx, 118], [f.ex, f.ey]], t);
+      const b = a*(0.3 + 0.7*(0.5 + 0.5*Math.sin(TAU*(f.k*ph + f.p)))), x = q[0] + (2 + 4*t)*Math.sin(TAU*(ph + f.q)), y = q[1] + (2 + 3*t)*Math.cos(TAU*(ph + f.p));
+      softLight(g, x, y, 7 + 3*m.bloom, '255,236,150', 0.55*b);
+      g.fillStyle = 'rgba(255,250,214,' + b.toFixed(3) + ')'; g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill();
+    }
+    plain(g);
+    twinkles(g, [[135.5, 18.5], [168, 55], [337.5, 133.5], [28, 134]], ph, a);
+  } },
+  // a violin on a cloud: each turn of the bass sounds its next string, its notes glow one after another, new ones rise from it
+  '11-violin-on-cloud': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 60, 50, 44 + 10*p, MOON, a*(0.07 + 0.12*p));
+    softLight(g, 207, 178, 50 + 12*p, '255,196,130', a*(0.05 + 0.16*p));               // its own warmth, with the bass
+    VIOLIN_NOTES.forEach((q, j) => softLight(g, q[0], q[1], 13, '255,226,150', a*(0.5*swell(ph + j/4) + 0.3*m.strings[j])));
+    g.lineCap = 'round';
+    for(let i = 0; i < 4; i++){
+      const s = stringLight(m, ph, i), o = i - 1.5;
+      g.strokeStyle = 'rgba(255,226,170,' + (a*(0.1 + 0.6*s)).toFixed(3) + ')'; g.lineWidth = 0.5 + 0.7*s;
+      g.beginPath(); g.moveTo(131 - 0.544*o, 125 + 0.84*o); g.lineTo(236 - 0.544*o, 193 + 0.84*o); g.stroke();
+    }
+    plain(g);
+    notesAlong(g, VIOLIN_RISE, 3, ph, a, 0.8 + 0.3*m.bloom);
+    twinkles(g, [[175.5, 110.5], [271.5, 120.5], [266.5, 33], [15, 54.5]], ph, a);
+  } },
+  // a shooting star over mountains: mist drifts between the ranges, sparks fall back along the star's tail, and a second star crosses beside it
+  '12-shooting-star-mountains': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    g.save(); g.translate(0, 190); g.scale(1, 0.3); g.translate(0, -190);
+    softLight(g, 210, 190, 170, '255,170,190', a*(0.06 + 0.14*p));                     // the last light on the horizon, with the bass
+    g.restore();
+    plain(g);
+    for(let j = 0; j < 3; j++){
+      const my = 206 + j*22, mx = 70 + j*130 + 40*Math.sin(TAU*(ph + j*0.37));
+      g.save(); g.translate(0, my); g.scale(1, 0.2); g.translate(0, -my); softLight(g, mx, my, 130, '226,210,255', 0.16*a); g.restore();
+    }
+    dust(g, PEAK_TRAIL, 8, ph, '255,250,235', a, 0.9, 1.5);
+    glint(g, 300, 36.5, 5 + 6*p, a*(0.35 + 0.55*p));                                   // its head flares with the bass
+    shoot(g, 30, 98, 136, 44, (m.w - 0.42)/0.12, a, 46 + 24*m.bloom);                  // (longer in a solo)
+    twinkles(g, [[119.5, 44], [53, 42.5], [169, 17], [386, 15.5], [328, 93]], ph, a);
+  } },
+  // a cassette: its reels turn, gold dust travels its ribbon of sound toward the Moon
+  '13-cassette-ribbon': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 315, 62, 46 + 10*p, MOON, a*(0.07 + 0.14*p));
+    for(const [cx, cy, r] of [[125.4, 153.1, 23], [178.3, 137.7, 18]]){
+      g.save(); g.translate(cx, cy); g.rotate(TAU*(ph % 1));
+      g.strokeStyle = 'rgba(255,226,180,' + (0.2*a).toFixed(3) + ')'; g.lineWidth = r - 12.5;
+      for(const s of [0, Math.PI]){ g.beginPath(); g.arc(0, 0, (r + 12.5)/2, s - 0.4, s + 0.4); g.stroke(); }   // light going round on the spool
+      g.fillStyle = 'rgba(255,244,220,' + (0.5*a).toFixed(3) + ')';
+      for(let k = 0; k < 6; k++){ g.rotate(TAU/6); g.fillRect(6.4, -0.9, 3.4, 1.8); }                            // ...and the hub's teeth
+      g.restore();
+    }
+    softLight(g, 152, 146, 40, '255,220,170', a*0.14*p);                               // its window, with the bass
+    plain(g);
+    dust(g, TAPE_SWIRL, 14, ph, GOLD, a, 1.1, 2.5);
+    twinkles(g, SKY13.concat([[271, 190], [312, 142.5]]), ph, a);
+  } },
+  // an hourglass among the stars: its sand runs; it turns over, slowly; the sand finds its place and runs again
+  '14-hourglass-stars': {
+    cut: { box: [128, 53, 271, 252], grow: 2, draw: function(g){ g.beginPath(); poly(g, HOURGLASS); poly(g, HOURGLASS_GAPS[0]); poly(g, HOURGLASS_GAPS[1]); g.fill('evenodd'); } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, w = m.w;
+      const turn = c.fg ? Math.PI*sstep(0.1, 0.44, w) : 0, settle = sstep(0.44, 0.6, w);   // half a turn about its neck; then, as it is the same shape either way up, the picture itself fades back in: the sand is where it belongs
+      const up = c.fg ? 1 - sstep(0.07, 0.12, w) + sstep(0.44, 0.52, w) : 1;               // it stands upright: the sand can run
+      const more = sstep(0.44, 0.5, w)*(1 - sstep(0.6, 0.78, w));                          // just turned: it pours
+      lighter(g); softLight(g, 318, 62, 46 + 10*p, MOON, a*(0.07 + 0.14*p)); plain(g);
+      for(const P of HOURGLASS_WAVE) dust(g, P, 7, ph, GOLD, a, 1, 2.5);               // gold dust along the wave of sound behind it
+      if(settle < 1) thing(g, c, 0, 0, turn, 200, 152);
+      if(settle > 0) thing(g, c, 0, 0, 0, 200, 152, settle);
+      for(let j = 0; j < 11; j++){                                                      // star-sand: grains fall from the neck to the pile
+        if(j > 5 && more < 0.05) break;
+        const u = (3*ph + j/11 + 0.31*(j % 2)) % 1, fall = 0.35*u + 0.65*u*u, al = a*up*(j > 5 ? more : 1)*Math.min(1, u*8)*(1 - 0.6*u);
+        g.fillStyle = (j % 3 ? 'rgba(255,236,180,' : 'rgba(255,255,255,') + al.toFixed(3) + ')';
+        g.beginPath(); g.arc(200.6 + 7.6*fall + 1.1*Math.sin(TAU*(2*u + j*0.3)), 156 + 36*fall, 0.6 + 0.5*((j*0.37) % 1), 0, TAU); g.fill();
+      }
+      twinkles(g, [[205, 196], [215, 200], [197, 202], [224, 204], [209, 207]], ph, a*up*(0.7 + 0.3*more), 0.55);   // the pile glitters
+      twinkles(g, [[178, 122], [197, 129], [212, 120]], ph + 0.5, a*up*0.6, 0.55);                           // ...and the sand still to run
+      lighter(g); softLight(g, 207, 104, 30, '255,244,214', a*0.16*p); softLight(g, 224, 180, 26, '255,244,214', a*0.14*p); plain(g);   // the glass, with the bass
+      twinkles(g, SKY13.concat([[284.5, 144], [67, 96]]), ph, a);
+    } },
+  // a paper boat on the clouds: it sails on, over a swell of cloud; gold dust travels the music it trails
+  '15-paper-boat-clouds': {
+    cut: { box: [70, 128, 229, 222], grow: 4, rows: 9, draw: function(g){
+      g.beginPath(); poly(g, CLOUD_BOAT); g.fill();
+      const gr = g.createLinearGradient(110 - 0.1165*8, 218.5 - 0.993*8, 110, 218.5); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, '#000');   // its foot fades, so it sits in the cloud wherever it sails
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(60, 120, 180, 110); g.globalCompositeOperation = 'source-over';
+    } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, go = c.fg ? sstep(0.06, 0.96, m.w) : 0, x = 50*go, y = -5*Math.sin(Math.PI*go) + (c.fg ? 1.5*Math.sin(TAU*2*ph) : 0);
+      lighter(g); softLight(g, 315, 64, 46 + 10*p, MOON, a*(0.07 + 0.14*p)); plain(g);
+      dust(g, BOAT_SWIRL, 12, ph, GOLD, a, 1.1, 2.5);
+      if(go > 0) for(const q of CLOUD_WAKE) softLight(g, q[0], q[1], q[2], q[3], q[4]*Math.min(1, go*4));   // the cloud closes where it lay
+      thing(g, c, x, y, 0.026*Math.sin(TAU*2*ph), 150, 200);
+      for(let k = 0; k < 5; k++)                                                        // the cloud at its foot, rolling, once it is under way
+        softLight(g, 116 + x + k*19 + 3*Math.sin(TAU*(2*ph + k*0.23)), 218.5 - k*2.4 + y*0.4 + 1.2*Math.cos(TAU*(2*ph + k*0.31)), 12, '238,214,236', 0.3*Math.min(1, go*6));
+      lighter(g); softLight(g, 150 + x, 180 + y, 60, '255,214,150', a*(0.04 + 0.14*p)); plain(g);   // its own gold, with the bass
+      twinkles(g, SKY13.concat([[270.5, 150.5], [284.5, 118]]), ph, a);
+    } },
+  // glowing balloons: they glow one after another, a few together with each turn of the bass, all of them in a solo; the picture rises a little
+  '16-glowing-balloons': { zoom: 0.05, rise: 5, paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 252, 49, 34 + 10*p, '255,244,206', a*(0.1 + 0.2*p));
+    BALLOONS.forEach((b, j) => softLight(g, b[0], b[1], b[2]*1.8, b[3], a*(0.08 + 0.26*swell(ph + j/BALLOONS.length) + 0.3*m.strings[j % 4] + 0.25*m.bloom)));
+    plain(g);
+    motes(g, BOKEH, ph, '255,236,214', 0.3*a);                                          // small lights adrift among them
+    twinkles(g, SKY13, ph, a);
+  } },
+};
+const NO_CUT = {};
+// A picture card at the moment m. pic: its picture (4:3); alive: its entry in
+// ALIVE, or none; cut: its layers (cutOut), or none.
+function paintCard(g, pic, alive, cut, ph, m){
+  m = m || STILL;
+  if(!alive) return paintPhoto(g, pic, ph, m);
+  const c = cut || NO_CUT;
+  g.save();
+  if(alive.zoom){ const near = sstep(0, 1, m.w), z = 1 + alive.zoom*near; g.translate(200, 150 - (alive.rise || 0)*near); g.scale(z, z); g.translate(-200, -150); }
+  g.drawImage(c.bg || pic, 0, 0, 400, 300);
+  alive.paint(g, ph, m, c);
+  g.restore();
+}
+// A card cut in two for its story. pic: its picture, a canvas. Returns
+// { fg, bg, box }: the thing (cropped to its box, see-through round it), and
+// the picture without it (where it was, filled from what is beside it: row by
+// row if cut.rows, else from all round). Browser only.
+function cutOut(doc, pic, cut){
+  const W = pic.width, H = pic.height, s = W/400, sy = H/300;
+  const mk = (w, h, read) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', read ? { willReadFrequently: true } : undefined)]; };
+  const b = cut.box, bx = Math.max(0, Math.floor(b[0]*s)), by = Math.max(0, Math.floor(b[1]*sy)), bw = Math.min(W, Math.ceil(b[2]*s)) - bx, bh = Math.min(H, Math.ceil(b[3]*sy)) - by;
+  // the matte: what is cut out, as opacity
+  const [mc, mg] = mk(W, H, !!cut.dark);
+  mg.save(); mg.setTransform(s, 0, 0, sy, 0, 0); mg.fillStyle = '#fff'; cut.draw(mg); mg.restore();
+  if(cut.dark){                                            // ...of that, only what is dark
+    const [, rg] = mk(bw, bh, true);
+    rg.drawImage(pic, bx, by, bw, bh, 0, 0, bw, bh);
+    const src = rg.getImageData(0, 0, bw, bh).data, im = mg.getImageData(bx, by, bw, bh), d = im.data;
+    for(let k = 0; k < d.length; k += 4) d[k + 3] = Math.round(d[k + 3]*(1 - sstep(cut.dark[0], cut.dark[1], 0.299*src[k] + 0.587*src[k + 1] + 0.114*src[k + 2])));
+    mg.putImageData(im, bx, by);
+  }
+  const [fg, fgc] = mk(bw, bh);
+  fgc.drawImage(pic, bx, by, bw, bh, 0, 0, bw, bh);
+  fgc.globalCompositeOperation = 'destination-in'; fgc.drawImage(mc, bx, by, bw, bh, 0, 0, bw, bh);
+  const [bg, bgc] = mk(W, H);
+  bgc.drawImage(pic, 0, 0);
+  bgc.globalCompositeOperation = 'destination-out';
+  bgc.drawImage(mc, 0, 0);
+  const grow = (cut.grow || 0)*s;
+  if(grow) for(let k = 0; k < 8; k++) bgc.drawImage(mc, Math.cos(k*Math.PI/4)*grow, Math.sin(k*Math.PI/4)*grow);
+  // ...filled from what is next to it (a patch a little larger than the hole is healed by itself, so the far parts of the picture do not tint it)
+  const pad = Math.ceil(grow + 7*s), hx = Math.max(0, bx - pad), hy = Math.max(0, by - pad), hw = Math.min(W, bx + bw + pad) - hx, hh = Math.min(H, by + bh + pad) - hy;
+  const [patch, pc] = mk(hw, hh, !!cut.rows);
+  pc.drawImage(bg, hx, hy, hw, hh, 0, 0, hw, hh);
+  if(cut.rows) fillRows(pc, hw, hh, Math.max(2, Math.round(3*s)), Math.max(2, Math.round((cut.rows === true ? 3 : cut.rows)*sy)));
+  heal(doc, patch);
+  bgc.globalCompositeOperation = 'destination-over'; bgc.drawImage(patch, hx, hy);
+  mc.width = mc.height = patch.width = patch.height = 0;
+  return { fg: fg, bg: bg, box: [bx/s, by/sy, (bx + bw)/s, (by + bh)/sy] };
+}
+// Fills what is see-through in a canvas row by row: across each row, from the
+// colour at the hole's left to the colour at its right. For a thing that lay on
+// water or in a sky, whose colours run level: the horizon stays a line, the
+// water under it stays dark (healing from all round would grey them together,
+// and leave the thing's ghost). k: how many pixels each side is read from;
+// soft: how far up and down the fill is then smoothed (more for a bank of
+// cloud, which has no level lines to keep: it becomes a mist). What has no
+// side to read from is left for heal().
+function fillRows(g, w, h, k, soft){
+  const im = g.getImageData(0, 0, w, h), d = im.data, filled = new Uint8Array(w*h);
+  const side = (y, x, step) => {                           // the mean of the k whole pixels from x on, going step
+    let r = 0, gr = 0, b = 0, c = 0;
+    for(let j = 0; j < k; j++){ const xx = x + j*step; if(xx < 0 || xx >= w) break; const o = (y*w + xx)*4; if(d[o + 3] < 250) break; r += d[o]; gr += d[o + 1]; b += d[o + 2]; c++; }
+    return c ? [r/c, gr/c, b/c] : null;
+  };
+  for(let y = 0; y < h; y++){
+    let x = 0;
+    while(x < w){
+      if(d[(y*w + x)*4 + 3] >= 250){ x++; continue; }
+      let x1 = x; while(x1 < w && d[(y*w + x1)*4 + 3] < 250) x1++;
+      const A = side(y, x - 1, -1), B = side(y, x1, 1), L = A || B, R = B || A;
+      if(L) for(let xx = x; xx < x1; xx++){
+        const o = (y*w + xx)*4, t = (xx - x + 0.5)/(x1 - x), a = d[o + 3]/255;
+        for(let c = 0; c < 3; c++) d[o + c] = d[o + c]*a + (L[c] + (R[c] - L[c])*t)*(1 - a);
+        d[o + 3] = 255; filled[y*w + xx] = 1;
+      }
+      x = x1;
+    }
+  }
+  const src = new Uint8ClampedArray(d);                    // ...then smoothed up and down, so no row stands out as a streak
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    if(!filled[y*w + x]) continue;
+    let r = 0, gr = 0, b = 0, c = 0;
+    for(let j = -soft; j <= soft; j++){ const yy = y + j; if(yy < 0 || yy >= h || !filled[yy*w + x]) continue; const o = (yy*w + x)*4; r += src[o]; gr += src[o + 1]; b += src[o + 2]; c++; }
+    const o = (y*w + x)*4; d[o] = r/c; d[o + 1] = gr/c; d[o + 2] = b/c;
+  }
+  g.putImageData(im, 0, 0);
+}
+// Fills what is see-through in a canvas from what is round it: the picture is
+// made smaller and smaller (each time a hole's edge creeps inward), and the
+// small ones are laid back under the large, the smallest first. Soft, and
+// right at a hole's edge, which is what shows when the thing over it moves.
+function heal(doc, c){
+  const levels = [c];
+  let w = c.width, h = c.height;
+  while(w > 1 || h > 1){
+    w = Math.max(1, Math.ceil(w/2)); h = Math.max(1, Math.ceil(h/2));
+    const d = doc.createElement('canvas'); d.width = w; d.height = h;
+    const g = d.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(levels[levels.length - 1], 0, 0, w, h);
+    levels.push(d);
+  }
+  for(let i = levels.length - 2; i >= 0; i--){
+    const g = levels[i].getContext('2d');
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = true;
+    g.drawImage(levels[i + 1], 0, 0, levels[i].width, levels[i].height);
+    g.restore();
+  }
+  const g = c.getContext('2d');                            // what is still a little see-through is closed with itself
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over';
+  for(let k = 0; k < 3; k++) g.drawImage(c, 0, 0);
+  g.restore();
+  for(let i = 1; i < levels.length; i++) levels[i].width = levels[i].height = 0;
+}
+
+// The cards. First the five painted here...
+const PAINTED = [
+  { name: 'stars',     paint: paintStars,     line: lineStars },
+  { name: 'bee',       paint: paintBee,       line: lineBee },
+  { name: 'ocean',     paint: paintOcean,     line: lineOcean },
+  { name: 'butterfly', paint: paintButterfly, line: lineButterfly },
+  { name: 'guitar',    paint: paintGuitar,    line: lineGuitar },
+];
+// ...then the picture cards: the paintings in now-light-frames/ (name.webp),
+// in their numbers' order.
+// ← to add one: its picture in that folder, its name here, then python3 tools/now_light_frames.py
+const PICTURES = [
+  '01-piano-on-cloud',
+  '02-candle-on-cloud',
+  '03-moonlight-dance',
+  '04-rain-on-window',
+  '05-record-player-in-the-sky',
+  '06-lighthouse-night',
+  '07-paper-boat-moon-lake',
+  '08-hot-air-balloon-dusk',
+  '09-telescope-milky-way',
+  '10-fireflies-in-a-jar',
+  '11-violin-on-cloud',
+  '12-shooting-star-mountains',
+  '13-cassette-ribbon',
+  '14-hourglass-stars',
+  '15-paper-boat-clouds',
+  '16-glowing-balloons',
+];
+const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
+const SCENES = PAINTED.concat(PICTURES.map(name => ({ name: name, picture: name, alive: ALIVE[name] || null })));
+NOWLIGHT.FRAMES = Math.max(NOWLIGHT.FRAMES, SCENES.length);
+// The strip's frames: the cards in turn, and round again in the painted scenes' next colours.
+function sceneOf(i){ return { scene: SCENES[i % SCENES.length], v: Math.floor(i/SCENES.length) % 4 }; }
+
+// ---- The strip's shape, and its dance (no browser needed) -------------------------
+// Where the strip runs at rest: in from far away on the left, across in front
+// of the eye, and away again on the right, a little higher. It never turns its
+// edge to the eye, so the light's frame can be read wherever the light is.
+const PATH = [[-22, 4.4, -18], [-14, 2.0, -9], [-6.2, 0.5, -2.8], [1.4, 0.2, 0], [9, 1.1, -3.6], [16.2, 3.0, -10.4], [22.5, 5.8, -20]];
+const FRAME_W = 0.9, WIN_V = 0.735;       // a frame's picture: this share of its step along the strip, and of the film's height
+const TAIL = 1.5;                         // the strip runs this many frames past its frames at both ends, into the dark
+const STRIP_M = 49;                       // the strip is known at this many places along it (two to a frame); between them it is a smooth curve
+// The curve through PATH (a centripetal Catmull-Rom spline, read by its length:
+// the same curve, to the same numbers, as three.js's CatmullRomCurve3, which
+// drew the strip before it could move).
+function pathCurve(){
+  const P = PATH, l = P.length, DIV = 200, len = [0];
+  const d2 = (a, b) => (a[0] - b[0])*(a[0] - b[0]) + (a[1] - b[1])*(a[1] - b[1]) + (a[2] - b[2])*(a[2] - b[2]);
+  const before = [0, 1, 2].map(k => 2*P[0][k] - P[1][k]), after = [0, 1, 2].map(k => 2*P[l - 1][k] - P[l - 2][k]);
+  function point(t, out){
+    const p = (l - 1)*t; let i = Math.floor(p), w = p - i;
+    if(w === 0 && i === l - 1){ i = l - 2; w = 1; }
+    const p0 = i > 0 ? P[i - 1] : before, p1 = P[i], p2 = P[i + 1], p3 = i + 2 < l ? P[i + 2] : after;
+    let dt0 = Math.pow(d2(p0, p1), 0.25), dt1 = Math.pow(d2(p1, p2), 0.25), dt2 = Math.pow(d2(p2, p3), 0.25);
+    if(dt1 < 1e-4) dt1 = 1; if(dt0 < 1e-4) dt0 = dt1; if(dt2 < 1e-4) dt2 = dt1;
+    for(let k = 0; k < 3; k++){
+      const x0 = p0[k], x1 = p1[k], x2 = p2[k], x3 = p3[k];
+      const t1 = ((x1 - x0)/dt0 - (x2 - x0)/(dt0 + dt1) + (x2 - x1)/dt1)*dt1, t2 = ((x2 - x1)/dt1 - (x3 - x1)/(dt1 + dt2) + (x3 - x2)/dt2)*dt1;
+      out[k] = x1 + w*(t1 + w*(-3*x1 + 3*x2 - 2*t1 - t2 + w*(2*x1 - 2*x2 + t1 + t2)));
+    }
+    return out;
+  }
+  { let a = point(0, [0, 0, 0]), sum = 0; for(let d = 1; d <= DIV; d++){ const b = point(d/DIV, [0, 0, 0]); sum += Math.sqrt(d2(a, b)); len.push(sum); a = b; } }
+  function tOf(u){                                         // how far along the spline a share u of its length is
+    const target = u*len[DIV]; let low = 0, high = DIV;
+    while(low <= high){ const i = Math.floor(low + (high - low)/2), c = len[i] - target; if(c < 0) low = i + 1; else if(c > 0) high = i - 1; else { high = i; break; } }
+    const i = high; if(len[i] === target || i >= DIV) return i/DIV;
+    return (i + (target - len[i])/(len[i + 1] - len[i]))/DIV;
+  }
+  const a = [0, 0, 0], b = [0, 0, 0];
+  return { LEN: len[DIV],
+    pointAt: (u, out) => point(tOf(u), out),
+    tangentAt: (u, out) => { const t = tOf(u); point(Math.max(0, t - 1e-4), a); point(Math.min(1, t + 1e-4), b); const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], m = Math.sqrt(x*x + y*y + z*z) || 1; out[0] = x/m; out[1] = y/m; out[2] = z/m; return out; } };
+}
+// A smooth curve through evenly spaced values (three numbers each, in arr), x
+// places along them: the vertex shader's own sum, so the film is drawn where
+// this says it is.
+function crAt(arr, M, x, out){
+  x = x < 0 ? 0 : x > M - 1 ? M - 1 : x;
+  const i = Math.min(Math.floor(x), M - 2), f = x - i;
+  for(let k = 0; k < 3; k++){
+    const b = arr[i*3 + k], c = arr[i*3 + 3 + k], a = i > 0 ? arr[i*3 - 3 + k] : 2*b - c, d = i < M - 2 ? arr[i*3 + 6 + k] : 2*c - b;   // (past either end it runs straight on)
+    out[k] = b + 0.5*f*(c - a + f*(2*a - 5*b + 4*c - d + f*(3*(b - c) + d - a)));
+  }
+  return out;
+}
+// The strip at rest, for n frames: at STRIP_M places along it, its middle (C),
+// the way it runs (T), the film's own "up" (B: it banks a little, like a
+// ribbon) and the side that faces the eye (N).
+function stripBase(n){
+  n = n || NOWLIGHT.FRAMES;
+  const cv = pathCurve(), LEN = cv.LEN, pitch = LEN/(n + 2*TAIL), filmH = pitch*FRAME_W*0.75/WIN_V, M = STRIP_M, dU = (n + 2*TAIL)/(M - 1);
+  const C = new Float32Array(M*3), T = new Float32Array(M*3), B = new Float32Array(M*3), Nn = new Float32Array(M*3), c = [0, 0, 0], t = [0, 0, 0], b = [0, 0, 0], q = [0, 0, 0];
+  function frame(U, c, t, b){                              // the film's middle, direction and "up" at U, exactly
+    const s = clamp01((U + TAIL)*pitch/LEN);
+    cv.pointAt(s, c); cv.tangentAt(s, t);
+    let bx = -t[1]*t[0], by = 1 - t[1]*t[1], bz = -t[1]*t[2]; const m = Math.sqrt(bx*bx + by*by + bz*bz) || 1; bx /= m; by /= m; bz /= m;   // straight up, less what of it lies along the strip
+    const a = 0.2*Math.sin(s*Math.PI*2.2), ca = Math.cos(a), sa = Math.sin(a);          // ...banked about the strip's own direction
+    b[0] = bx*ca + (t[1]*bz - t[2]*by)*sa; b[1] = by*ca + (t[2]*bx - t[0]*bz)*sa; b[2] = bz*ca + (t[0]*by - t[1]*bx)*sa;
+  }
+  for(let i = 0; i < M; i++){
+    frame(-TAIL + i*dU, c, t, b);
+    C.set(c, i*3); T.set(t, i*3); B.set(b, i*3);
+    Nn.set([t[1]*b[2] - t[2]*b[1], t[2]*b[0] - t[0]*b[2], t[0]*b[1] - t[1]*b[0]], i*3);
+  }
+  return { n: n, M: M, U0: -TAIL, dU: dU, LEN: LEN, pitch: pitch, filmH: filmH, C: C, T: T, B: B, N: Nn,
+    at: (U, across, out) => { frame(U, c, t, q); out[0] = c[0] + q[0]*across*filmH; out[1] = c[1] + q[1]*across*filmH; out[2] = c[2] + q[2]*across*filmH; return out; } };
+}
+// The shapes it dances through. Each is how big its parts are (in the scene's
+// own units; a frame's picture is about 1.9 high), and DANCE.LEN says how long
+// each part's wave is:
+//   wave    it rises and falls along its length (an S, seen from the front)
+//   depth   it bends toward the eye and away
+//   helix   its middle winds round where it would lie at rest
+//   spiral  ...and that winding opens wider the farther from the light
+//   twist   it turns about its own length, like a ribbon (radians)
+const SHAPES = {
+  arc:    { wave: 0.16, depth: 0.14, helix: 0,    spiral: 0,   twist: 0.03 },   // quiet: the arc it has at rest, breathing
+  swave:  { wave: 0.75, depth: 0.32, helix: 0,    spiral: 0,   twist: 0.1 },
+  helix:  { wave: 0.1,  depth: 0.1,  helix: 0.65, spiral: 0,   twist: 0.14 },
+  twist:  { wave: 0.2,  depth: 0.22, helix: 0,    spiral: 0,   twist: 0.46 },
+  spiral: { wave: 0.06, depth: 0.1,  helix: 0.12, spiral: 0.8, twist: 0.16 },   // a solo
+};
+const SHAPE_PARTS = ['wave', 'depth', 'helix', 'spiral', 'twist'];
+// The dance. step(dt, o) once a frame; o: { playing, reduce, energy, solo,
+// bass, pace, lightU, here, ending, warm }:
+//   energy  0..1  how big the song is just now (quiet: the arc; loud, a chorus: big curves, a new one each time)
+//   solo    0..1  a solo (the spiral)
+//   warm    false while a new song is still being read: its size is not believed yet
+//   bass    0..1  how much bass the passage has, smoothed (the waves' size)
+//   pace    the light's pace, in frames a second: the tempo (how fast the waves travel)
+//   lightU, here  where the light is, and how much of it is there: the strip is calm round the light's card
+//   ending  0..1  the song's ending: it eases back into its arc
+// It fills P (the film's middle) and A (half... the film's height, as a
+// direction) at the strip's STRIP_M places; at(U, across) reads a point of it.
+function createDance(base){
+  const N = NOWLIGHT.DANCE, M = base.M, TAU2 = Math.PI*2;
+  const D = { P: new Float32Array(base.C), A: new Float32Array(M*3), amt: 0, phase: 0, t: 0,
+              shape: 'arc', since: 1e9, cur: Object.assign({}, SHAPES.arc), from: Object.assign({}, SHAPES.arc), to: SHAPES.arc, k: 1, morphS: N.MORPH_S[0], morphs: 0,
+              loud: false, loudT: 0, quietT: 0, loudFor: 0, soloT: 0, turn: -1, tilt: 0 };
+  for(let i = 0; i < M*3; i++) D.A[i] = base.B[i]*base.filmH;
+  const tw = new Float32Array(M), ends = new Float32Array(M), tmp = [0, 0, 0];
+  for(let i = 0; i < M; i++){ const U = base.U0 + i*base.dU; ends[i] = sstep(N.ENDS[0], N.ENDS[1], U)*(1 - sstep(base.n - N.ENDS[1], base.n - N.ENDS[0], U)); }   // (the light goes out at one end and comes up at the other: the calm round it comes and goes there, so nothing there is left to be thrown about)
+  function choose(dt, o){
+    // (the song's size is only believed while a song plays and has been read: a new song begins quiet, and nothing is counted through a pause)
+    if(!o.playing || o.warm === false){ D.loud = false; D.loudT = D.quietT = D.loudFor = D.soloT = 0; return 'arc'; }
+    const e = clamp01(o.energy || 0), solo = clamp01(o.solo || 0);
+    D.loudT = e > N.LOUD[1] ? D.loudT + dt : 0; D.quietT = e < N.LOUD[0] ? D.quietT + dt : 0; D.soloT = solo >= N.SOLO[1] ? D.soloT + dt : 0;
+    if(!D.loud && D.loudT >= N.LOUD_HOLD_S[0]){ D.loud = true; D.turn++; D.loudFor = 0; }
+    if(D.loud && D.quietT >= N.LOUD_HOLD_S[1]) D.loud = false;
+    if(D.loud){ D.loudFor += dt; if(D.loudFor > N.LOUD_TURN_S){ D.turn++; D.loudFor = 0; } }
+    if(o.reduce) return 'arc';                              // (Reduce Motion: the song is still read, for the ghost side's moments, but the strip holds its arc)
+    if(D.soloT >= N.SOLO_HOLD_S || (D.shape === 'spiral' && solo > N.SOLO[0])) return 'spiral';
+    return D.loud ? N.LOUD_SHAPES[D.turn % N.LOUD_SHAPES.length] : 'arc';
+  }
+  function step(dt, o){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); o = o || {};
+    const lerp = tau => 1 - Math.exp(-dt/tau);
+    D.t += dt; D.since += dt;
+    // which shape, and the morph into it
+    const want = choose(dt, o);
+    if(want !== D.shape && D.since >= (want === 'spiral' || D.shape === 'spiral' ? N.STAY_S[0] : N.STAY_S[1])){
+      for(const p of SHAPE_PARTS) D.from[p] = D.cur[p];
+      D.to = SHAPES[want]; D.k = 0; D.shape = want; D.since = 0; D.morphs++;
+      D.morphS = N.MORPH_S[0] + (N.MORPH_S[1] - N.MORPH_S[0])*((D.morphs*0.618034) % 1);
+    }
+    if(D.k < 1){ D.k = Math.min(1, D.k + dt/D.morphS); const s = D.k*D.k*(3 - 2*D.k); for(const p of SHAPE_PARTS) D.cur[p] = D.from[p] + (D.to[p] - D.from[p])*s; }
+    // how big: the bass, and the song's size; none with Reduce Motion, none by the ending's end
+    const size = o.playing ? N.SIZE[0] + N.SIZE[1]*clamp01(o.bass || 0) + N.SIZE[2]*clamp01(o.energy || 0) : N.REST;
+    const to = o.reduce ? 0 : N.AMOUNT*size*(1 - sstep(N.END[0], N.END[1], clamp01(o.ending || 0)));
+    D.amt += (to - D.amt)*lerp(o.reduce ? N.STILL_S : N.AMOUNT_S); if(D.amt < 2e-3 && to === 0) D.amt = 0;   // (under a five-hundredth of its size it is the arc: nothing to see in the last step)
+    // how far its waves have travelled: with the tempo (they stop where they are with Reduce Motion)
+    if(!o.reduce){ D.phase += TAU2*dt*Math.max(0, o.pace || 0)*N.TRAVEL; if(D.phase > TAU2*10) D.phase -= TAU2*10; }
+    // the strip
+    const c = D.cur, L = N.LEN, ph = D.phase, lightU = o.lightU === undefined ? -1e9 : o.lightU, here = o.lightU === undefined ? 0 : clamp01(o.here === undefined ? 1 : o.here), C = base.C, B = base.B, Nn = base.N, P = D.P, A = D.A;
+    if(D.amt === 0){ P.set(C); for(let i = 0; i < M*3; i++) A[i] = B[i]*base.filmH; D.tilt = 0; return D; }
+    for(let i = 0; i < M; i++){
+      const U = base.U0 + i*base.dU, far = (U - lightU)/N.CALM_W, a = D.amt*ends[i]*(1 - N.CALM*here*Math.exp(-far*far));
+      const r = c.helix + c.spiral*(1 - here + here*Math.min(1, Math.abs(U - lightU)/N.SPIRAL_GROW)), th = TAU2*U/L.HELIX - 0.8*ph;
+      const up = a*(c.wave*Math.sin(TAU2*U/L.WAVE - ph) + r*Math.cos(th)), out = a*(c.depth*Math.sin(TAU2*U/L.DEPTH - 0.7*ph + 1.3) + r*Math.sin(th));
+      tw[i] = a*c.twist*Math.sin(TAU2*U/L.TWIST - 0.6*ph + 0.5);
+      for(let k = 0; k < 3; k++) P[i*3 + k] = C[i*3 + k] + B[i*3 + k]*up + Nn[i*3 + k]*out;
+    }
+    // the film's "up" there: turned by the twist, and square to the way the strip now runs (so a frame stays a rectangle)
+    let least = 1;
+    for(let i = 0; i < M; i++){
+      const j0 = i > 0 ? i - 1 : 0, j1 = i < M - 1 ? i + 1 : M - 1;
+      let tx = P[j1*3] - P[j0*3], ty = P[j1*3 + 1] - P[j0*3 + 1], tz = P[j1*3 + 2] - P[j0*3 + 2]; const tm = Math.sqrt(tx*tx + ty*ty + tz*tz) || 1; tx /= tm; ty /= tm; tz /= tm;
+      const ct = Math.cos(tw[i]), st = Math.sin(tw[i]);
+      let bx = B[i*3]*ct + Nn[i*3]*st, by = B[i*3 + 1]*ct + Nn[i*3 + 1]*st, bz = B[i*3 + 2]*ct + Nn[i*3 + 2]*st;
+      const along = bx*tx + by*ty + bz*tz; bx -= tx*along; by -= ty*along; bz -= tz*along;
+      const bm = Math.sqrt(bx*bx + by*by + bz*bz) || 1; bx /= bm; by /= bm; bz /= bm;
+      A[i*3] = bx*base.filmH; A[i*3 + 1] = by*base.filmH; A[i*3 + 2] = bz*base.filmH;
+      const facing = (ty*bz - tz*by)*Nn[i*3] + (tz*bx - tx*bz)*Nn[i*3 + 1] + (tx*by - ty*bx)*Nn[i*3 + 2];   // how far it still faces the way it faces at rest
+      if(facing < least) least = facing;
+    }
+    D.tilt = Math.acos(Math.max(-1, Math.min(1, least)));   // the most any part of it is turned from how it lies at rest, in radians
+    return D;
+  }
+  function at(U, across, out){
+    const x = (U - base.U0)/base.dU;
+    crAt(D.P, M, x, out); crAt(D.A, M, x, tmp);
+    out[0] += tmp[0]*across; out[1] += tmp[1]*across; out[2] += tmp[2]*across;
+    return out;
+  }
+  return { state: D, step: step, at: at };
+}
+
+// ---- The ghost side (no browser needed) -------------------------------------------
+// Apparitions just behind the film: part sharp lines, part smoke. A ghost is
+//   lines   a few small flat pictures of sharp glowing lines (a wheel, a rail),
+//           cut from one sheet (GHOST_CELL)
+//   puffs   soft round puffs of pale smoke, each held to a part of the ghost,
+//           until the ghost breaks up: then each is let go as a speck of dust,
+//           drifts slowly and fades out
+// One pool of puffs serves every ghost (GHOST.POOL), used again each time.
+// To add a ghost (a whale, a bird, a lantern): its lines get a free place on
+// the sheet (and are painted in ghostSheet, below), its shape a list like
+// GHOST_TRAIN's, and its movement a step like `trains` in createGhosts.
+const GHOST_CELL = { ring: 0, spoked: 1, rail: 2 };   // the sheet: four across, two down (five places are free)
+const GHOST_SHEET = [1024, 512];
+function ghostCell(cell, out){           // a place on the sheet, as the picture's own u0, v0, u1, v1 (a hair inside it)
+  const cx = cell % 4, cy = (cell - cx)/4, pad = 2;
+  out[0] = cx/4 + pad/GHOST_SHEET[0]; out[1] = 1 - (cy + 1)/2 + pad/GHOST_SHEET[1]; out[2] = (cx + 1)/4 - pad/GHOST_SHEET[0]; out[3] = 1 - cy/2 - pad/GHOST_SHEET[1];
+  return out;
+}
+// The train, from its side, running to the right: x along it and y up from the
+// rail, in its own size (1: about the engine's length). Each car's smoke is
+// boxes of puffs [x0, x1, y0, y1, how many]; its wheels are [x, radius].
+const GHOST_TRAIN = {
+  cars: [
+    { at: 0,     boxes: [[-0.44, -0.1, 0.17, 0.5, 17], [-0.1, 0.42, 0.17, 0.37, 20], [0.27, 0.36, 0.37, 0.54, 4], [0.03, 0.15, 0.37, 0.44, 2], [0.42, 0.55, 0.05, 0.2, 4]], wheels: [[-0.3, 0.085], [-0.08, 0.085], [0.14, 0.085], [0.41, 0.05]] },   // the engine: its cab, boiler, chimney, dome and nose
+    { at: -0.98, boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]] },
+    { at: -1.8,  boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]] },
+    { at: -2.62, boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]] },
+  ],
+  chimney: [0.315, 0.56], lamp: [0.54, 0.3], front: 0.56, half: 0.4, ring: 0.78,   // half: from a car's middle to its end   // ring: a wheel's rim, as a share of its picture's half-width
+};
+// When one comes. step(dt, o) once a frame says 'train', 'race' (two trains,
+// racing) or null;
+// o: { on, playing, warm, ending, loud, quiet, solo, busy }:
+//   on            the switch
+//   loud, quiet   the dance's read: a loud part is on (its beginning is a big moment: a train); the music has gone quiet again
+//   solo          a solo is on (its beginning: a race)
+//   busy          a ghost is still there
+// One comes at a big moment, but no sooner than GAP_S[0] after the last began.
+// A big moment that falls sooner than that is kept in mind for as long as its
+// part of the song lasts, so a chorus or a solo that begins too soon still
+// gets its ghost, a little way into it. With no big moment by GAP_S[1], one
+// comes anyway (the two take turns).
+function ghostClock(){
+  const N = NOWLIGHT.GHOST;
+  const C = { since: N.GAP_S[0] - N.FIRST_S, loud: false, solo: false, train: false, race: false, last: '', count: 0 };   // train, race: one is waited for
+  function step(dt, o){
+    o = o || {};
+    if(o.solo && !C.solo) C.race = true;
+    if(o.loud && !C.loud) C.train = true;
+    C.loud = !!o.loud; C.solo = !!o.solo;
+    if(!o.solo) C.race = false;                                                             // its part of the song is over: its moment has passed
+    if(!o.loud) C.train = false;
+    if(o.warm === false){ C.since = Math.min(C.since, N.GAP_S[0] - N.FIRST_S); C.train = C.race = false; return null; }   // a new song: its first is FIRST_S in, at the soonest (and never sooner after the last song's last)
+    if(!o.on || !o.playing || (o.ending || 0) > N.END[0]) return null;                   // (the wait is not counted through these)
+    C.since += Math.max(0, dt || 0);
+    if(C.since < N.GAP_S[0] || o.busy) return null;
+    const kind = C.race ? 'race' : C.train && !o.quiet ? 'train'           // (a solo first: it is the shorter. The train waits out a quiet dip in its loud part)
+               : C.since >= N.GAP_S[1] ? (C.last === 'train' ? 'race' : 'train') : '';
+    if(!kind) return null;
+    C.since = 0; C.last = kind; C[kind] = false; C.count++;
+    return kind;
+  }
+  return { state: C, step: step };
+}
+// The ghosts themselves. start(kind, o) begins one; o: { c, left, right, reduce }
+// (the eye's place on the strip, how far of the strip is in view either side of
+// it, in frames; Reduce Motion). step(dt, c) once a frame while one is there (c:
+// the eye's place now: a ghost goes along with the eye, so it stays in view).
+// What is to be drawn is in pos, size, alpha, gold (the puffs: where, how wide,
+// how bright, how gold) and qpos, quv, qalpha (the lines' pictures, `quads` of
+// them: four corners each).
+function createGhosts(base, dance, seed){
+  const N = NOWLIGHT.GHOST, T = N.TRAIN, RC = N.RACE, R = GHOST_TRAIN, POOL = N.POOL, QUADS = 64, D = dance.state, M = base.M, r = rng(seed || 20261208), TAU2 = Math.PI*2;
+  const G = { pos: new Float32Array(POOL*3), size: new Float32Array(POOL), alpha: new Float32Array(POOL), gold: new Float32Array(POOL),
+              qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
+              active: false, kind: '', still: false, phase: '', t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0 };
+  // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
+  const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
+  const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
+  G.mode = mode;
+  // The trains: one, or in a race two (the second on the far track). Each has a
+  // row of places along the strip for its bend (SEG + 1) and one for its rails.
+  const SEG = T.BEND_SEGS, RS = T.RAIL_SEGS, PER = SEG + RS + 2;
+  const TR = [0, 1].map(() => ({ on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, i0: 0, i1: 0, up: 0, back: 0, size: 1, bright: 1, emit: 0 }));
+  G.trains = TR;
+  const F = []; for(let i = 0; i < 2*PER; i++) F.push({ o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 });   // the places: where, and their own along, up and toward-the-eye
+  const p = [0, 0, 0], a = [0, 0, 0], q0 = [0, 0, 0], q1 = [0, 0, 0], rn = [0, 0, 0], uv = [0, 0, 0, 0], bent = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
+  let spare = 0;
+  // The strip at U, as it is now: a place `across` it and just behind it, the
+  // way it runs, its "up", the side that faces the eye, and how far it has
+  // turned from how it lies at rest.
+  function frameAt(U, across, f){
+    const x = Math.max(0.2, Math.min(M - 1.2, (U - base.U0)/base.dU));
+    crAt(D.P, M, x, p); crAt(D.A, M, x, a); crAt(D.P, M, x - 0.2, q0); crAt(D.P, M, x + 0.2, q1); crAt(base.N, M, x, rn);
+    let tx = q1[0] - q0[0], ty = q1[1] - q0[1], tz = q1[2] - q0[2]; const tm = Math.sqrt(tx*tx + ty*ty + tz*tz) || 1; tx /= tm; ty /= tm; tz /= tm;
+    const al = a[0]*tx + a[1]*ty + a[2]*tz; let bx = a[0] - tx*al, by = a[1] - ty*al, bz = a[2] - tz*al; const bm = Math.sqrt(bx*bx + by*by + bz*bz) || 1; bx /= bm; by /= bm; bz /= bm;
+    const nx = ty*bz - tz*by, ny = tz*bx - tx*bz, nz = tx*by - ty*bx, rm = Math.sqrt(rn[0]*rn[0] + rn[1]*rn[1] + rn[2]*rn[2]) || 1;
+    f.x[0] = tx; f.x[1] = ty; f.x[2] = tz; f.y[0] = bx; f.y[1] = by; f.y[2] = bz; f.z[0] = nx; f.z[1] = ny; f.z[2] = nz;
+    for(let k = 0; k < 3; k++) f.o[k] = p[k] + a[k]*across - f.z[k]*N.BEHIND;
+    { const cx = ny*rn[2] - nz*rn[1], cy = nz*rn[0] - nx*rn[2], cz = nx*rn[1] - ny*rn[0]; f.lean = Math.atan2(Math.sqrt(cx*cx + cy*cy + cz*cz), nx*rn[0] + ny*rn[1] + nz*rn[2]); }   // (the angle between the two, steady even when it is small)
+    return f;
+  }
+  const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
+  function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; spare = 0; TR[0].on = TR[1].on = false; }
+  function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
+    mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
+  }
+  function free(i, velX, velY, velZ, driftX, driftY, driftZ, secs, fadeIn, goldTo){   // ...let go, or born loose: a speck of dust
+    mode[i] = 2; vx[i] = velX; vy[i] = velY; vz[i] = velZ; dx[i] = driftX; dy[i] = driftY; dz[i] = driftZ; age[i] = 0; life[i] = secs; fin[i] = fadeIn; g0[i] = G.gold[i]; g1[i] = goldTo;
+  }
+  function slot(){ for(let k = 0; k < POOL - G.bound; k++){ const i = G.bound + (spare + k) % (POOL - G.bound); if(!mode[i]){ spare = (i - G.bound + 1) % (POOL - G.bound); return i; } } return -1; }
+  const dustS = () => N.DUST_S[0] + (N.DUST_S[1] - N.DUST_S[0])*r();
+  function quad(cell, f, cx, cy, hw, hh, bright, x1, y1){   // one of the lines' pictures: about (cx, cy) of the part f, hw by hh (or, with x1, y1: from (cx, cy) to (x1, y1))
+    const q = G.quads; if(q >= QUADS) return; G.quads = q + 1;
+    const xa = x1 === undefined ? cx - hw : cx, xb = x1 === undefined ? cx + hw : x1, ya = y1 === undefined ? cy - hh : cy, yb = y1 === undefined ? cy + hh : y1;
+    for(let c = 0; c < 4; c++){ const X = c & 1 ? xb : xa, Y = c & 2 ? yb : ya; for(let k = 0; k < 3; k++) G.qpos[q*12 + c*3 + k] = f.o[k] + f.x[k]*X + f.y[k]*Y; G.qalpha[q*4 + c] = bright; }
+    ghostCell(cell, uv); G.quv.set([uv[0], uv[1], uv[2], uv[1], uv[0], uv[3], uv[2], uv[3]], q*8);
+  }
+  // -- the trains
+  const trainBack = () => R.cars[G.cars - 1].at - R.half;    // where a train's last car ends
+  const lastU = base.n + 0.7;                                // (no ghost goes past here: the strip's last place is just beyond)
+  function begin(o, share){
+    const race = G.kind === 'race' && !G.still;              // (with Reduce Motion: one train, standing)
+    G.cars = o.right - o.left < T.SHORT_VIEW ? T.SHORT_CARS : R.cars.length;      // (an upright phone sees few frames: a shorter train)
+    const back = trainBack(), to = o.c + T.TO*(o.right - o.c), run = to - (o.left - 0.3);          // where it breaks up, and how far it runs to there, when it has the room
+    const fast = race ? (r() < 0.5 ? 0 : 1) : -1;            // in a race: which of the two begins behind, and is the faster
+    let i = 0;
+    for(let t = 0; t < 2; t++){
+      const tr = TR[t]; tr.on = t === 0 || race; if(!tr.on) continue;
+      tr.size = t ? RC.SIZE : 1; tr.up = t ? RC.UP : 0; tr.back = t ? RC.BACK : 0; tr.bright = t ? RC.BRIGHT : 1; tr.phase = 'run'; tr.bt = 0; tr.emit = 0;
+      const len = (R.front - back)*base.filmH*T.SIZE*tr.size/base.pitch, first = base.U0 + 0.4 + len;   // its length, in frames; and the first place its nose can be with all of it on the strip
+      tr.pace = Math.max(T.PACE[0], Math.min(T.PACE[1], (o.right - o.left)/T.RUN_S));
+      tr.head = Math.max(first, G.still ? Math.min(base.n + 0.8, o.c + 0.25*(o.right - o.c) + len/2) : o.left - 0.3);   // (Reduce Motion: it stands in view)
+      tr.to = Math.max(tr.head + 1, to, Math.min(tr.head + T.SHORT_RUN*run, o.right - 0.5));
+      tr.pace = Math.max(T.PACE[0]*T.SHORT_RUN, tr.pace*Math.min(1, (tr.to - tr.head)/run));     // (with less far to go it goes slower: it is not over in a blink)
+      if(t === fast){ tr.head = Math.max(first, tr.head - RC.LEAD*run); tr.pace *= RC.FASTER; tr.to += RC.AHEAD*run; }
+      tr.i0 = i;
+      R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes){ for(let k = 0, n = Math.max(1, Math.round(b[4]*share*(t ? RC.SHARE : 1))); k < n; k++){
+        const x = b[0] + (b[1] - b[0])*r(), y = b[2] + (b[3] - b[2])*r();
+        hold(i++, ci, x, y, (r() - 0.5)*0.1, 0.26 + 0.12*r(), 0.15 + 0.11*r(), (R.front - (car.at + x))/(R.front - back)); } } });
+      hold(i++, 0, R.lamp[0], R.lamp[1], 0, 0.14, 0.9, 0);                  // its lamp
+      tr.i1 = i;
+    }
+    G.bound = i;
+  }
+  // The strip bends, so a train does: a row of places along it, tail to nose,
+  // and each part of it lies between the two nearest (one flat place for a whole
+  // car would poke its ends through the film where the strip curves away).
+  let bF = 0, bK = 1, bBack = 0, bEach = 1;                  // (the train that `bend` is asked about)
+  function bend(s){                                          // s: how far along the train, in its own size (a car's place + a place in the car)
+    const u = Math.max(0, Math.min(SEG - 1e-6, (s - bBack)/bEach)), j = Math.floor(u), w = u - j, fa = F[bF + j], fb = F[bF + j + 1], da = (s - bBack - j*bEach)*bK, db = da - bEach*bK;
+    for(let c = 0; c < 3; c++){ bent.o[c] = (fa.o[c] + fa.x[c]*da)*(1 - w) + (fb.o[c] + fb.x[c]*db)*w; bent.x[c] = fa.x[c] + (fb.x[c] - fa.x[c])*w; bent.y[c] = fa.y[c] + (fb.y[c] - fa.y[c])*w; bent.z[c] = fa.z[c] + (fb.z[c] - fa.z[c])*w; }
+    return bent;
+  }
+  function place(tr, U, f){ frameAt(U, T.ACROSS + tr.up, f); if(tr.back) for(let c = 0; c < 3; c++) f.o[c] -= f.z[c]*tr.back; return f; }   // (the far track: higher, and farther behind the film)
+  function trains(dt, along){
+    const S = N.STILL, back = trainBack();
+    if(G.still){ G.show = sstep(0, S.IN_S, G.t)*(1 - sstep(S.IN_S + S.HOLD_S, S.IN_S + S.HOLD_S + S.OUT_S, G.t)); if(G.t >= S.IN_S + S.HOLD_S + S.OUT_S){ clear(); G.active = false; return; } }
+    else G.show = sstep(0, T.IN_S, G.t);
+    // where each is now
+    for(let t = 0; t < 2; t++){
+      const tr = TR[t]; if(!tr.on) continue;
+      const k = base.filmH*T.SIZE*tr.size, perFrame = k/base.pitch, each = (R.front - back)/SEG;
+      if(!G.still){
+        tr.to += along;                                       // (the place it breaks up at goes along with the eye, and so does it: it crosses the view as fast whatever the song's pace)
+        tr.head = Math.min(lastU, tr.head + tr.pace*dt + along);
+        if(tr.phase === 'run' && (tr.head >= tr.to || tr.head >= lastU - 1.4)){ tr.phase = 'break'; tr.bt = 0; }
+        if(tr.phase === 'break') tr.bt += dt;
+      }
+      for(let j = 0; j <= SEG; j++) place(tr, tr.head - (SEG - j)*each*perFrame, F[t*PER + j]);
+      const tail = tr.head - (R.front - back)*perFrame, from = tail - T.RAIL_PAST, to = tr.head + T.RAIL_AHEAD;
+      for(let j = 0; j <= RS; j++) place(tr, from + (to - from)*j/RS, F[t*PER + SEG + 1 + j]);
+    }
+    G.head = TR[0].head; G.to = TR[0].to; G.pace = TR[0].pace; G.phase = TR[0].phase; G.bt = TR[0].bt; G.U = TR[0].head;
+    const shown = showing(dt, F[SEG >> 1].lean);
+    // its smoke, its chimney's trail, its lines
+    G.quads = 0;
+    for(let t = 0; t < 2; t++){
+      const tr = TR[t]; if(!tr.on) continue;
+      const k = base.filmH*T.SIZE*tr.size, perFrame = k/base.pitch, lines = G.show*(G.still || tr.phase === 'run' ? 1 : 1 - sstep(0, T.BREAK_S, tr.bt));
+      const speed = G.still ? 0 : (tr.pace + (dt > 0 ? along/dt : 0))*base.pitch;   // in the scene's units a second
+      bF = t*PER; bK = k; bBack = back; bEach = (R.front - back)/SEG;
+      // its smoke: held, or let go from the front back as it breaks up
+      for(let i = tr.i0; i < tr.i1; i++){
+        if(mode[i] !== 1) continue;
+        const w = G.still ? 0 : 0.014, f = bend(R.cars[part[i]].at + lx[i] + w*Math.sin(G.t*0.7 + wob[i])), Y = (ly[i] + w*Math.sin(G.t*0.9 + wob[i]*1.7))*k, Z = lz[i]*k;
+        for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*Y + f.z[c]*Z;
+        G.size[i] = s0[i]*k; G.alpha[i] = a0[i]*G.show*shown*tr.bright;
+        if(tr.phase === 'break' && tr.bt >= T.BREAK_S*order[i]){
+          const c = speed*T.CARRY, j = 0.16;
+          free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*T.RISE, f.y[1]*T.RISE, f.y[2]*T.RISE, dustS(), 0, T.GOLD);
+          a0[i] = G.alpha[i]; s0[i] = G.size[i];
+        }
+      }
+      // its chimney's smoke, left behind it
+      if(!G.still && tr.phase === 'run'){
+        tr.emit += T.SMOKE*dt;
+        while(tr.emit >= 1){ tr.emit -= 1; const i = slot(); if(i < 0) break; const f = bend(R.chimney[0]);
+          for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*R.chimney[1]*k;
+          G.gold[i] = 0; a0[i] = 0.17*G.show*shown*tr.bright; s0[i] = 0.3*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+          free(i, f.x[0]*speed*0.12 + (r() - 0.5)*0.08, f.x[1]*speed*0.12 + (r() - 0.5)*0.08, f.x[2]*speed*0.12, f.y[0]*0.3, f.y[1]*0.3, f.y[2]*0.3, 2.6 + r(), 0.35, 0); }
+      }
+      // its lines: the wheels, and two rails under them, lit only round the train
+      if(lines > 0.002){
+        const br = lines*shown*T.WHEELS*tr.bright;
+        for(let c = 0; c < G.cars; c++) for(const w of R.cars[c].wheels) quad(G.still ? GHOST_CELL.spoked : GHOST_CELL.ring, bend(R.cars[c].at + w[0]), 0, w[1]*k, w[1]*k/R.ring, w[1]*k/R.ring, br);
+        const tail = tr.head - (R.front - back)*perFrame, from = tail - T.RAIL_PAST, to = tr.head + T.RAIL_AHEAD, R0 = t*PER + SEG + 1, hw = 0.11*k;
+        for(let rail = 0; rail < 2; rail++) for(let j = 0; j < RS; j++){
+          const fa = F[R0 + j], fb = F[R0 + j + 1], q = G.quads; if(q >= QUADS) break; G.quads = q + 1;
+          const up = rail*0.035*k, far = rail*0.3;                            // the far rail: a little higher on the screen, and fainter
+          for(let c = 0; c < 4; c++){ const f = c & 1 ? fb : fa, Y = up + (c & 2 ? hw : -hw), U = from + (to - from)*(j + (c & 1))/RS;
+            for(let n = 0; n < 3; n++) G.qpos[q*12 + c*3 + n] = f.o[n] + f.y[n]*Y - f.z[n]*far;
+            G.qalpha[q*4 + c] = lines*shown*T.RAILS*tr.bright*(rail ? 0.55 : 1)*sstep(from, from + 1, U)*(1 - sstep(to - 1, to, U)); }
+          ghostCell(GHOST_CELL.rail, uv); const vm = (uv[1] + uv[3])/2, vh = (uv[3] - uv[1])/8; G.quv.set([uv[0], vm - vh, uv[2], vm - vh, uv[0], vm + vh, uv[2], vm + vh], q*8);
+        }
+      }
+    }
+  }
+  // -- dust: every puff that has been let go
+  function dust(dt){
+    const drag = Math.exp(-dt/N.DRAG_S); let live = 0;
+    for(let i = 0; i < POOL; i++){
+      if(mode[i] === 1){ live++; continue; }
+      if(mode[i] !== 2) continue;
+      age[i] += dt; const x = age[i]/life[i];
+      if(x >= 1){ mode[i] = 0; G.alpha[i] = 0; G.size[i] = 0; continue; }
+      live++;
+      vx[i] *= drag; vy[i] *= drag; vz[i] *= drag;
+      G.pos[i*3] += (vx[i] + dx[i])*dt; G.pos[i*3 + 1] += (vy[i] + dy[i])*dt; G.pos[i*3 + 2] += (vz[i] + dz[i])*dt;
+      G.alpha[i] = a0[i]*(fin[i] ? sstep(0, fin[i], age[i]) : 1)*(1 - sstep(0, 1, x));
+      G.size[i] = s0[i]*(1 + N.DUST_GROW*x);
+      G.gold[i] = g0[i] + (g1[i] - g0[i])*sstep(0, 0.35, x);
+    }
+    G.live = live;
+  }
+  function start(kind, o){
+    o = o || {}; clear();
+    const c = o.c === undefined ? base.n/2 : o.c, view = { c: c, left: o.left === undefined ? c - 3 : o.left, right: o.right === undefined ? c + 3 : o.right };
+    if(view.right - view.left < 2){ view.left = c - 2; view.right = c + 2; }
+    G.kind = kind === 'race' ? 'race' : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
+    begin(view, G.still ? N.STILL.SHARE : 1);
+    step(0, c);
+    return G;
+  }
+  function step(dt, c){
+    if(!G.active) return G;
+    dt = Math.max(0, Math.min(0.1, dt || 0)); G.t += dt;
+    if(c !== undefined && c < G.c - N.LEFT){ clear(); G.active = false; return G; }   // the eye has gone back to the strip's beginning (a cut, in the dark): the ghost is left far behind, out of view, and is over
+    let along = c === undefined || G.still ? 0 : c - G.c; if(c !== undefined) G.c = c;
+    if(!(along > 0 && along < 0.1)) along = 0;               // how far the eye has gone along the strip since (not its leap back to the strip's beginning; and a ghost never goes back)
+    trains(dt, along);
+    if(!G.active) return G;
+    dust(dt);
+    if(!G.still && G.live === 0 && TR.every(tr => !tr.on || tr.phase === 'break')){ clear(); G.active = false; }
+    return G;
+  }
+  return Object.assign(G, { start: start, step: step, frameAt: frameAt, reveal: reveal, partOf: i => part[i], trainOf: i => TR[1].on && i >= TR[1].i0 && i < TR[1].i1 ? 1 : 0 });
+}
+
+// ---- The scene in 3D (three.js) --------------------------------------------------
+const SILK_F_DUST = Array.from({ length: SILK_F.DUST_N });
+
+// The film and its frames are drawn where the dance has the strip: each corner
+// knows how far along the strip it is (aU) and how far across (aAcross), and
+// is placed on the smooth curve through the strip's STRIP_M places (crAt above
+// is this sum, in JavaScript).
+const FRAME_VS = [
+  'uniform vec3 uP[' + STRIP_M + ']; uniform vec3 uA[' + STRIP_M + ']; uniform vec2 uSpan;',
+  'attribute float aU; attribute float aAcross;',
+  'varying vec2 vUv; varying float vDist;',
+  'vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return b + 0.5*f*(c - a + f*(2.0*a - 5.0*b + 4.0*c - d + f*(3.0*(b - c) + d - a))); }',
+  'void main(){',
+  '  vUv = uv;',
+  '  float x = clamp((aU - uSpan.x)*uSpan.y, 0.0, ' + (STRIP_M - 1).toFixed(1) + '), fi = min(floor(x), ' + (STRIP_M - 2).toFixed(1) + '), f = x - fi;',
+  '  int i = int(fi), i0 = i > 0 ? i - 1 : 0, i3 = i < ' + (STRIP_M - 2) + ' ? i + 2 : ' + (STRIP_M - 1) + ';',
+  '  vec3 pb = uP[i], pc = uP[i + 1], ab = uA[i], ac = uA[i + 1];',
+  '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',                 // (past either end it runs straight on)
+  '  vec3 p = cr(first ? 2.0*pb - pc : uP[i0], pb, pc, last ? 2.0*pc - pb : uP[i3], f) + cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f)*aAcross;',
+  '  vec4 mv = modelViewMatrix*vec4(p, 1.0); vDist = -mv.z; gl_Position = projectionMatrix*mv;',
+  '}'].join('\n');
+const GL = v => v.toFixed(5);                 // a number, as the shader reads one
+const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
+  'precision mediump float;',
+  'uniform sampler2D tPic; uniform sampler2D tLine;',
+  'uniform float uLit, uPast, uLine, uFlick, uGlow, uGrainAmt, uSepiaLevel, uVivid, uShine;',
+  'uniform vec3 uGrain, uSepia, uLineCol, uWarm; uniform vec2 uFog;',
+  'uniform vec4 uSilk, uSilkPh; uniform vec3 uDust[' + F.DUST_N + '];',      // Silk Water on this card: x under the light, y passed (faint), z its gold, w the bass's swell; its four waves; its specks
+  'varying vec2 vUv; varying float vDist;',
+  'float hash(vec2 p){ p = fract(p*vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x); }',
+  'void main(){',
+  '  vec2 uv = vUv; float sheen = 0.0, shade = 0.0, gold = 0.0;',
+  '  if(uSilk.x + uSilk.y > 0.003){',                                           // Silk Water (silkWater and silkGold above are this, in JavaScript)
+  '    vec2 p = (vUv - 0.5)*vec2(4.0, 3.0);',
+  '    float i1 = p.x*' + GL(F.Q1) + ' + uSilkPh.x, i2 = p.x*' + GL(F.Q2) + ' - uSilkPh.z;',
+  '    float a1 = p.y*' + GL(F.K1) + ' + ' + GL(F.W1) + '*sin(i1) + uSilkPh.y;',
+  '    float a2 = p.y*' + GL(F.K2) + ' - p.x*' + GL(F.S2) + ' + ' + GL(F.W2) + '*sin(i2) + uSilkPh.w;',
+  '    float a3 = p.x*' + GL(F.K3X) + ' + p.y*' + GL(F.K3Y) + ' + uSilkPh.x + uSilkPh.z;',
+  '    float c1 = cos(a1), c2 = cos(a2), c3 = cos(a3);',
+  '    float h = ' + GL(F.A1) + '*sin(a1) + ' + GL(F.A2) + '*sin(a2) + ' + GL(F.A3) + '*sin(a3);',
+  '    float hx = ' + GL(F.A1*F.W1*F.Q1) + '*c1*cos(i1) + ' + GL(F.A2) + '*c2*(' + GL(F.W2*F.Q2) + '*cos(i2) - ' + GL(F.S2) + ') + ' + GL(F.A3*F.K3X) + '*c3;',
+  '    float hy = ' + GL(F.A1*F.K1) + '*c1 + ' + GL(F.A2*F.K2) + '*c2 + ' + GL(F.A3*F.K3Y) + '*c3;',
+  '    uv = clamp(vUv + vec2(hx, hy)*(' + GL(S.WARP) + '*(uSilk.x*(1.0 + ' + GL(S.SWELL) + '*uSilk.w) + 0.5*uSilk.y)), 0.0, 1.0);',   // the picture under a fold, bent a little
+  '    float g = (hy*' + GL(F.LY) + ' - hx*' + GL(F.LX) + ')/' + GL(F.GN) + ';',
+  '    sheen = smoothstep(' + GL(F.S0) + ', ' + GL(F.S1) + ', g); sheen *= sheen;',
+  '    shade = smoothstep(' + GL(F.S0) + ', ' + GL(F.S1) + ', -g);',
+  '    if(uSilk.z > 0.003){',                                                   // the light's card: the gold
+  '      float down = 1.0 - vUv.y, mid = ' + GL(F.BEAM_X) + ' - ' + GL(F.BEAM_LEAN) + '*down;',
+  '      float bx = (vUv.x + hx*0.003 - mid)/(' + GL(F.BEAM_W0) + ' + ' + GL(F.BEAM_W1) + '*down);',
+  '      gold = exp(-bx*bx)*(0.25 + 0.75*vUv.y)*' + GL(S.BEAM) + ';',           // the beam from above
+  '      float sx = (vUv.x - mid)/(' + GL(F.SQ_W0) + ' + ' + GL(F.SQ_W1) + '*down);',
+  '      float line = smoothstep(' + GL(F.SQ_T0) + ', ' + GL(F.SQ_T1) + ', sin(vUv.y*' + GL(F.SQ_K) + ' + ' + GL(F.SQ_WOB) + '*sin(p.x*' + GL(F.SQ_Q) + ' + uSilkPh.x) + ' + GL(F.SQ_H) + '*h));',
+  '      float dash = smoothstep(0.15, 0.8, sin(p.x*5.3 + 1.7*c1));',
+  '      gold += line*dash*exp(-sx*sx)*(1.0 - smoothstep(' + GL(F.SQ_Y[0]) + ', ' + GL(F.SQ_Y[1]) + ', vUv.y))*(1.0 - smoothstep(' + GL(F.SQ_FAR[0]) + ', ' + GL(F.SQ_FAR[1]) + ', vDist))*' + GL(S.SQUIG) + ';',   // its reflection, in squiggles
+  '      for(int k = 0; k < ' + F.DUST_N + '; k++){ vec2 d = clamp((vUv - uDust[k].xy)*vec2(' + GL(4/3/F.DUST_R) + ', ' + GL(1/F.DUST_R) + '), -6.0, 6.0); gold += uDust[k].z*exp(-dot(d, d)); }',   // the specks
+  '      gold *= uSilk.z;',
+  '    }',
+  '  }',
+  '  vec3 pic = texture2D(tPic, uv).rgb;',
+  '  float lum = dot(pic, vec3(0.299, 0.587, 0.114));',
+  '  vec2 q = vUv - 0.5; float vig = 1.0 - 1.5*dot(q, q);',                  // an old print is darker at its corners
+  '  vec2 cell = floor(vUv*vec2(168.0, 126.0));',
+  '  float n = mix(hash(cell + uGrain.x), hash(cell + uGrain.y), uGrain.z) - 0.5;',
+  '  float tone = min(1.0, pow(lum, 0.7)*1.12);',                             // an old print: the middle tones lifted
+  '  vec3 sep = uSepia*(0.05 + 0.95*tone)*vig*uFlick*uSepiaLevel + n*uGrainAmt*(0.4 + 0.6*tone);',
+  '  vec3 film = vec3(0.014, 0.014, 0.022);',
+  '  vec2 e = min(vUv, 1.0 - vUv);',
+  '  float edge = 1.0 - smoothstep(0.0, 0.014, min(e.x*1.333, e.y));',     // the frame's own border
+  '  vec3 col = film + uLineCol*(texture2D(tLine, vUv).a*uLine + edge*(0.25 + 0.3*uLine));',
+  '  sep = sep*(1.0 - ' + GL(S.SHADE*0.7) + '*shade*uSilk.y) + uSepia*(sheen*' + GL(S.SHEEN*0.5) + '*uSilk.y);',   // a passed card's water: a faint ripple, in sepia
+  '  col = mix(col, max(sep, 0.0), uPast);',
+  '  vec3 live = max(mix(vec3(lum), pic, 1.0 + uVivid), 0.0);',              // under the light: its colours richer than its paint...
+  '  live += live*live*(uShine*(0.45 + 0.55*uGlow));',                         // ...its own lights blooming with the glow...
+  '  live = live*(0.92 + 0.24*uGlow) + uWarm*((0.03 + 0.05*uGlow)*vig);',      // ...and the light's warmth through it, most in its middle
+  '  live = mix(live, live*vec3(0.42, 0.8, 0.86) + vec3(0.0, 0.03, 0.04), ' + GL(S.BODY) + '*uSilk.x);',   // the water over it: dark teal...
+  '  live = live*(1.0 - ' + GL(S.SHADE) + '*shade*uSilk.x) + vec3(0.2, 0.62, 0.6)*(sheen*' + GL(S.SHEEN) + '*uSilk.x*(1.0 + ' + GL(S.SWELL) + '*uSilk.w))',   // ...glossy on each fold's bright side, darker on the other...
+  '       + vec3(1.0, 0.8, 0.42)*gold;',                                       // ...and the gold
+  '  col = mix(col, live, uLit);',
+  '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, vDist);',
+  '  if(fog < 0.01) discard;',                                              // far off it is gone into the dark (and hides nothing)
+  '  gl_FragColor = vec4(col, fog);',
+  '}'].join('\n'); })();
+const FILM_FS = [
+  'precision mediump float;',
+  'uniform float uLightU, uHere, uGlow, uReach, uN, uWinU, uWinV, uAll; uniform vec3 uWarm, uLineCol; uniform vec2 uFog, uWave;',
+  'varying vec2 vUv; varying float vDist;',
+  'void main(){',
+  '  float U = vUv.x, v = vUv.y, fu = fract(U);',
+  '  bool onStrip = U > 0.0 && U < uN;',
+  '  if(onStrip && abs(fu - 0.5) < uWinU*0.5 && abs(v - 0.5) < uWinV*0.5) discard;',   // the picture's own place
+  '  float m = (1.0 - uWinV)*0.5, hv = abs(abs(v - 0.5) - (0.5 - m*0.5));',           // the sprocket holes, in both margins
+  '  float hu = abs(fract(U*4.0) - 0.5);',
+  '  float hole = (1.0 - smoothstep(0.22, 0.27, hu))*(1.0 - smoothstep(m*0.24, m*0.32, hv));',
+  '  float rim = 1.0 - smoothstep(0.0, 0.02, min(v, 1.0 - v));',
+  '  float d = U - uLightU, dw = (U - uWave.x)/2.2;',
+  '  float lit = max(exp(-d*d/(uReach*uReach))*uHere, uAll) + uWave.y*exp(-dw*dw);',   // (the ending: the whole strip takes some of the warmth; and, on the last note, the wave that runs along it)
+  '  vec3 col = vec3(0.034, 0.03, 0.044) + uLineCol*rim*0.16 + uWarm*lit*(0.07 + 0.2*uGlow);',
+  '  float a = (0.66 + 0.1*lit)*(1.0 - hole);',
+  '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, vDist);',
+  '  gl_FragColor = vec4(col, a*fog);',
+  '}'].join('\n');
+const STAR_VS = [
+  'attribute float aSize; attribute float aPhase; attribute vec3 aCol;',
+  'uniform float uTime, uTwinkle, uDpr; varying vec3 vCol;',
+  'void main(){',
+  '  float tw = 1.0 - uTwinkle*(0.5 + 0.5*sin(uTime*(0.7 + 0.9*fract(aPhase*7.0)) + aPhase*6.2832));',
+  '  vCol = aCol*tw; gl_PointSize = aSize*uDpr; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0);',
+  '}'].join('\n');
+const STAR_FS = [
+  'precision mediump float; varying vec3 vCol;',
+  'void main(){ vec2 c = gl_PointCoord - 0.5; float a = 1.0 - smoothstep(0.1, 0.5, length(c)); gl_FragColor = vec4(vCol*a, 1.0); }'].join('\n');
+
+// The ghost side's smoke and dust: soft round puffs, pale white-gold (gold as
+// dust), added to what is behind them. And its lines: pictures from the sheet.
+const GHOST_VS = [
+  'attribute float aSize; attribute float aAlpha; attribute float aGold;',
+  'uniform float uScale, uMax; varying float vA; varying float vGold;',
+  'void main(){',
+  '  vA = aAlpha; vGold = aGold;',
+  '  vec4 mv = modelViewMatrix*vec4(position, 1.0);',
+  '  gl_PointSize = min(uMax, aSize*uScale/max(0.5, -mv.z));',
+  '  gl_Position = aAlpha > 0.0005 ? projectionMatrix*mv : vec4(2.0, 2.0, 2.0, 1.0);',   // (a puff that is gone is not drawn at all)
+  '}'].join('\n');
+const GHOST_FS = [
+  'precision mediump float; uniform float uOpacity; varying float vA; varying float vGold;',
+  'void main(){',
+  '  float a = 1.0 - smoothstep(0.0, 1.0, length(gl_PointCoord - 0.5)*2.0);',
+  '  gl_FragColor = vec4(mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold)*(a*vA*uOpacity), 1.0);',
+  '}'].join('\n');
+const GHOST_LINE_VS = 'attribute float aAlpha; varying vec2 vUv; varying float vA;\nvoid main(){ vUv = uv; vA = aAlpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
+const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; uniform float uOpacity; varying vec2 vUv; varying float vA;\nvoid main(){ gl_FragColor = vec4(vec3(1.0, 0.95, 0.82)*(texture2D(tSheet, vUv).r*vA*uOpacity), 1.0); }';
+// The sheet of the ghosts' lines, painted once: white on black, each line sharp
+// with a soft glow round it. Its places are GHOST_CELL's.
+function ghostSheet(doc){
+  const c = doc.createElement('canvas'); c.width = GHOST_SHEET[0]; c.height = GHOST_SHEET[1];
+  const g = c.getContext('2d'), S = GHOST_SHEET[0]/4, TAU2 = Math.PI*2;
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  const line = (w, blur, draw) => { g.save(); g.lineWidth = w; g.globalAlpha = 0.6; g.shadowColor = '#fff'; g.shadowBlur = blur; g.beginPath(); draw(); g.stroke(); g.restore(); g.save(); g.lineWidth = w; g.beginPath(); draw(); g.stroke(); g.restore(); };   // its glow, then the line itself
+  const cell = (k, draw) => { const x = (k % 4)*S, y = Math.floor(k/4)*S; g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.translate(x, y); draw(); g.restore(); };
+  const wheel = spokes => { const R = S/2*GHOST_TRAIN.ring, m = S/2;
+    g.save(); g.globalAlpha = 0.08; g.beginPath(); g.arc(m, m, R, 0, TAU2); g.fill(); g.restore();           // (the blur of its spokes, as it turns)
+    line(10, 16, () => g.arc(m, m, R, 0, TAU2)); line(6, 10, () => g.arc(m, m, R*0.26, 0, TAU2));
+    if(spokes) line(5, 8, () => { for(let k = 0; k < 8; k++){ const a = k*TAU2/8 + 0.2; g.moveTo(m + Math.cos(a)*R*0.26, m + Math.sin(a)*R*0.26); g.lineTo(m + Math.cos(a)*R, m + Math.sin(a)*R); } }); };
+  cell(GHOST_CELL.ring, () => wheel(false)); cell(GHOST_CELL.spoked, () => wheel(true));   // a wheel as it runs, and one standing (Reduce Motion)
+  cell(GHOST_CELL.rail, () => line(6, 10, () => { g.moveTo(-8, S/2); g.lineTo(S + 8, S/2); }));
+  return c;
+}
+
+function create(THREE, doc, random){
+  THREE = THREE || root.THREE; doc = doc || root.document;
+  if(!THREE || !doc) throw new Error('Now Light needs three.js and a page');
+  const N = NOWLIGHT, n = N.FRAMES;
+  const canvas = doc.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x02030a, 1);
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(N.FOV, 1, 0.1, 400);
+  const light = createLight();
+  const dealer = createDealer(SCENES.length, random), film0 = dealer.scenes(n);   // which scene each frame shows: dealt anew for each song
+  let dealt = 0;
+
+  // the strip: where it lies at rest, and its dance
+  const base = stripBase(n), dance = createDance(base), pitch = base.pitch, filmH = base.filmH;   // (a 4:3 picture)
+  const tmpT = new THREE.Vector3(), tmpA = [0, 0, 0];
+  const strip = { uP: { value: dance.state.P }, uA: { value: dance.state.A }, uSpan: { value: new THREE.Vector2(base.U0, 1/base.dU) } };   // what the film and every frame are placed by
+  function at(U, across, out){ dance.at(U, across, tmpA); return out.set(tmpA[0], tmpA[1], tmpA[2]); }       // a point of the film as it is now: U along it (in frames), across -0.5..0.5 of its height
+  function atRest(U, across, out){ base.at(U, across, tmpA); return out.set(tmpA[0], tmpA[1], tmpA[2]); }   // ...and where it lies at rest
+  function ribbon(U0, U1, half, steps, unitUv){
+    const pos = new Float32Array((steps + 1)*6), uv = new Float32Array((steps + 1)*4), along = new Float32Array((steps + 1)*2), across = new Float32Array((steps + 1)*2), idx = [], p = new THREE.Vector3();
+    for(let k = 0; k <= steps; k++){
+      const f = k/steps, U = U0 + (U1 - U0)*f;
+      atRest(U, -half, p); pos.set([p.x, p.y, p.z], k*6);
+      atRest(U, half, p); pos.set([p.x, p.y, p.z], k*6 + 3);
+      along.set([U, U], k*2); across.set([-half, half], k*2);
+      if(unitUv) uv.set([f, 0, f, 1], k*4); else uv.set([U, 0.5 - half, U, 0.5 + half], k*4);
+      if(k < steps){ const a = k*2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('aU', new THREE.BufferAttribute(along, 1));
+    geo.setAttribute('aAcross', new THREE.BufferAttribute(across, 1));
+    geo.setIndex(idx);
+    return geo;
+  }
+  const fog = new THREE.Vector2(N.FOG[0], N.FOG[1]), warm = new THREE.Vector3(N.LIGHT[0], N.LIGHT[1], N.LIGHT[2]), lineCol = new THREE.Vector3(N.LINE[0], N.LINE[1], N.LINE[2]);
+
+  // the far stars: many, small and far
+  {
+    const r = rng(20261207), pos = new Float32Array(N.STARS*3), size = new Float32Array(N.STARS), phase = new Float32Array(N.STARS), col = new Float32Array(N.STARS*3);
+    for(let i = 0; i < N.STARS; i++){
+      const a = (r() - 0.5)*2.6, e = (r() - 0.35)*1.5, R = 150 + r()*120;
+      pos.set([Math.sin(a)*Math.cos(e)*R, Math.sin(e)*R, -Math.cos(a)*Math.cos(e)*R], i*3);
+      size[i] = 1.2 + r()*r()*2.6; phase[i] = r();
+      const b = 0.34 + 0.66*r(), gold = r() < 0.18;
+      col.set(gold ? [b, b*0.86, b*0.62] : [b*0.8, b*0.88, b], i*3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+    geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+    var starMat = new THREE.ShaderMaterial({ vertexShader: STAR_VS, fragmentShader: STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 0.3 }, uDpr: { value: 1 } },
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+    const stars = new THREE.Points(geo, starMat); stars.frustumCulled = false; stars.renderOrder = 0;
+    scene.add(stars);
+  }
+  // the light: a soft warm glow behind the film, and a wider, fainter one.
+  // (The order things are drawn in: the stars, the glow, the film over it, the
+  // frames last. The film and the frames keep their depth, so a near part of
+  // the strip hides a far one; the glow is simply under them all.)
+  function glowTex(stops){
+    const c = doc.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for(const [at0, a] of stops) gr.addColorStop(at0, 'rgba(255,' + Math.round(255*N.LIGHT[1]/N.LIGHT[0]) + ',' + Math.round(255*N.LIGHT[2]/N.LIGHT[0]) + ',' + a + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }
+  const glowMap = glowTex([[0, 1], [0.16, 0.62], [0.36, 0.26], [0.62, 0.08], [1, 0]]);
+  const mkGlow = order => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true })); s.renderOrder = order; scene.add(s); return s; };
+  const glow = mkGlow(1), halo = mkGlow(1);
+  const bloomS = mkGlow(4);                                           // a solo's bloom: over the film, faint and wide
+
+  // the ghost side: its smoke and dust (points) and its lines (small flat
+  // pictures), drawn after the light's glow and before the film and the frames,
+  // and without depth: so wherever the film is, they are behind it (they show
+  // faintly through the dark film, as the light's glow does, and clearly
+  // through its sprocket holes and past its edges; never over a picture).
+  const ghosts = createGhosts(base, dance), gclock = ghostClock(), ghost = { on: 0, same: 1, opacity: 0 };
+  const gOpacity = { value: 0 }, gDyn = (arr, k) => { const b = new THREE.BufferAttribute(arr, k); b.setUsage(THREE.DynamicDrawUsage); return b; };
+  const gPuffGeo = new THREE.BufferGeometry();
+  gPuffGeo.setAttribute('position', gDyn(ghosts.pos, 3)); gPuffGeo.setAttribute('aSize', gDyn(ghosts.size, 1)); gPuffGeo.setAttribute('aAlpha', gDyn(ghosts.alpha, 1)); gPuffGeo.setAttribute('aGold', gDyn(ghosts.gold, 1));
+  const gPuffMat = new THREE.ShaderMaterial({ vertexShader: GHOST_VS, fragmentShader: GHOST_FS, uniforms: { uOpacity: gOpacity, uScale: { value: 1 }, uMax: { value: 64 } },
+    blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+  const gPuffs = new THREE.Points(gPuffGeo, gPuffMat); gPuffs.frustumCulled = false; gPuffs.renderOrder = 1.5; gPuffs.visible = false; scene.add(gPuffs);
+  const gLineGeo = new THREE.BufferGeometry();
+  gLineGeo.setAttribute('position', gDyn(ghosts.qpos, 3)); gLineGeo.setAttribute('uv', gDyn(ghosts.quv, 2)); gLineGeo.setAttribute('aAlpha', gDyn(ghosts.qalpha, 1));
+  { const idx = []; for(let q = 0; q < ghosts.maxQuads; q++){ const v = q*4; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); } gLineGeo.setIndex(idx); }
+  const gLineMat = new THREE.ShaderMaterial({ vertexShader: GHOST_LINE_VS, fragmentShader: GHOST_LINE_FS, uniforms: { uOpacity: gOpacity, tSheet: { value: new THREE.CanvasTexture(ghostSheet(doc)) } },
+    blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
+  const gLines = new THREE.Mesh(gLineGeo, gLineMat); gLines.frustumCulled = false; gLines.renderOrder = 1.5; gLines.visible = false; scene.add(gLines);
+  { const gl = renderer.getContext(), range = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); gPuffMat.uniforms.uMax.value = Math.min(512, range && range[1] || 64); }   // (the widest a puff can be drawn here)
+  const gV = new THREE.Vector3();
+  function inView(){                                         // how far of the strip is on the screen, either side of the eye's place (in frames)
+    const edge = dir => { let k = 0; for(; k < 7; k += 0.5){ at(cam.c + dir*(k + 0.5), 0.5, gV).project(camera); if(!(Math.abs(gV.x) < 1 && Math.abs(gV.y) < 1.2 && gV.z < 1)) break; } return cam.c + dir*k; };
+    return [Math.max(-1, edge(-1)), Math.min(n + 1, edge(1))];
+  }
+  function ghostStart(kind, reduce){ const v = inView(); ghost.same = 1; return ghosts.start(kind, { c: cam.c, left: v[0], right: v[1], reduce: !!reduce }); }
+
+  // the film
+  const filmMat = new THREE.ShaderMaterial({ vertexShader: FRAME_VS, fragmentShader: FILM_FS, transparent: true, side: THREE.DoubleSide,
+    uniforms: { uLightU: { value: 0 }, uHere: { value: 1 }, uGlow: { value: 0 }, uReach: { value: 1 }, uAll: { value: 0 }, uWave: { value: new THREE.Vector2(-9, 0) }, uN: { value: n }, uWinU: { value: FRAME_W }, uWinV: { value: WIN_V }, uWarm: { value: warm }, uLineCol: { value: lineCol }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+  const film = new THREE.Mesh(ribbon(-TAIL, n + TAIL, 0.5, 460, false), filmMat);
+  film.frustumCulled = false; film.renderOrder = 2; scene.add(film);
+
+  // the frames
+  const small = Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE;
+  const PX = small ? N.PIC_SMALL : N.PIC;
+  const frames = [], edge = { c: null, g: null, big: null, kept: new WeakMap() };
+  const cam = { c: -1, last: 0, t: 0, w: 0, h: 0, dpr: 0, turn: 0, wide: 0, sway: new THREE.Vector3() };   // sway: how far the strip's dance has moved the eye   // c: the place on the strip the eye is at, in frames; wide: how far it has drawn back for the ending
+  for(let i = 0; i < n; i++){
+    const S = { scene: SCENES[film0[i].s], v: film0[i].v };
+    const pc = doc.createElement('canvas'); pc.width = pc.height = PX;
+    const pg = pc.getContext('2d'); pg.setTransform(PX/400, 0, 0, PX/300, 0, 0);
+    const lc = doc.createElement('canvas'); lc.width = lc.height = PX;
+    const lg = lc.getContext('2d'); lg.setTransform(PX/400, 0, 0, PX/300, 0, 0);
+    const pic = new THREE.CanvasTexture(pc), line = new THREE.CanvasTexture(lc);
+    const mat = new THREE.ShaderMaterial({ vertexShader: FRAME_VS, fragmentShader: FRAME_FS, transparent: true, side: THREE.DoubleSide,
+      uniforms: { tPic: { value: pic }, tLine: { value: line }, uLit: { value: 0 }, uPast: { value: 0 }, uLine: { value: 1 }, uFlick: { value: 1 }, uGlow: { value: 0 },
+                  uGrainAmt: { value: N.GRAIN }, uSepiaLevel: { value: N.SEPIA_LEVEL }, uVivid: { value: N.VIVID }, uShine: { value: N.SHINE }, uGrain: { value: new THREE.Vector3() }, uSepia: { value: new THREE.Vector3(N.SEPIA[0], N.SEPIA[1], N.SEPIA[2]) },
+                  uLineCol: { value: lineCol }, uWarm: { value: warm }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan,
+                  uSilk: { value: new THREE.Vector4() }, uSilkPh: { value: new THREE.Vector4() }, uDust: { value: SILK_F_DUST.map(() => new THREE.Vector3()) } } });
+    const mesh = new THREE.Mesh(ribbon(i + 0.5 - FRAME_W/2, i + 0.5 + FRAME_W/2, WIN_V/2, 10, true), mat);
+    mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
+    const f = { i: i, S: S, pg: pg, lg: lg, pic: pic, line: line, mat: mat, photo: null, card: null, cut: null, show: S.scene.paint ? 1 : 0,   // card: a picture card's picture, once it is ready (cut: its layers, if its story needs them); show: how far the frame has eased in (a painted one is there from the start)
+                ph: 0, w: 0, a: 0, painted: false, at: 0, flick: 0.6 + 0.4*((i*0.618) % 1),
+                st: 0, specks: silkSpecks(i) };   // ph, w: where what loops in it is, and how far through its story; a: how alive it was when last painted
+    frames.push(f);
+    outline(f);
+  }
+  // A frame's picture, painted at how alive it is just now (0: still). The
+  // moment's other numbers are the light's.
+  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1 };
+  const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
+  function paint(f, a){
+    life.a = f.a = a; life.w = f.w;
+    if(f.photo) paintPhoto(f.pg, f.photo, f.ph, life);     // a photo of your own comes before the frame's own card
+    else if(f.card) paintCard(f.pg, f.card, f.S.scene.alive, f.cut, f.ph, life);
+    else if(f.S.scene.paint) f.S.scene.paint(f.pg, f.ph, f.S.v, life);
+    else { f.pg.fillStyle = '#05060f'; f.pg.fillRect(0, 0, 400, 300); }   // a picture card whose picture is still on its way
+    f.pic.needsUpdate = true; f.painted = true; f.at = cam.turn;
+  }
+  // How rich a frame is under the light goes by what it shows: a painted scene, a picture card, a photo.
+  function dress(f){
+    const u = f.mat.uniforms;
+    u.uVivid.value = f.photo ? N.VIVID_PHOTO : f.card ? N.VIVID_PICTURE : N.VIVID;
+    u.uShine.value = f.photo ? N.SHINE_PHOTO : f.card ? N.SHINE_PICTURE : N.SHINE;
+  }
+  // A frame's outline, painted once: its scene's own, or, for a picture card or
+  // a photo, the picture's strongest edges, found in a small soft copy of it.
+  function outline(f){
+    const lg = f.lg, img = f.photo || f.card;
+    lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, PX, PX);
+    if(img){
+      let ok = false;
+      try{
+        const E = N.PHOTO_EDGE, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, c = coverRect(iw, ih);
+        const had = edge.kept.get(img);                    // (found once for each picture, and kept: a film is dealt new pictures in one go)
+        if(had){ lg.imageSmoothingEnabled = true; lg.drawImage(had, 0, 0, PX, PX); ok = true; }
+        else {
+        if(!edge.c){
+          edge.big = doc.createElement('canvas'); edge.big.width = edge.big.height = E*2;
+          edge.c = doc.createElement('canvas'); edge.c.width = edge.c.height = E;
+          edge.g = edge.c.getContext('2d', { willReadFrequently: true });
+        }
+        edge.big.getContext('2d').drawImage(img, c.x, c.y, c.w, c.h, 0, 0, E*2, E*2);   // made small in two steps, so it is soft
+        edge.g.clearRect(0, 0, E, E); edge.g.drawImage(edge.big, 0, 0, E, E);
+        const im = edge.g.getImageData(0, 0, E, E), d = im.data, lum = new Float32Array(E*E);
+        for(let k = 0; k < E*E; k++) lum[k] = 0.299*d[k*4] + 0.587*d[k*4 + 1] + 0.114*d[k*4 + 2];
+        const a = photoEdges(lum, E, E, N.PHOTO_LINE);
+        for(let k = 0; k < E*E; k++){ d[k*4] = d[k*4 + 1] = d[k*4 + 2] = 255; d[k*4 + 3] = a[k]; }
+        edge.g.putImageData(im, 0, 0);
+        lg.imageSmoothingEnabled = true; lg.drawImage(edge.c, 0, 0, PX, PX);
+        const keep = doc.createElement('canvas'); keep.width = keep.height = E; keep.getContext('2d').drawImage(edge.c, 0, 0);
+        edge.kept.set(img, keep);
+        ok = true;
+        }
+      }catch(e){}
+      lg.restore();
+      if(!ok){ lg.strokeStyle = '#fff'; lg.lineWidth = 2.6; lg.strokeRect(30, 26, 340, 248); }   // a picture that cannot be read back: its place, at least
+    } else {
+      lg.restore();
+      lg.strokeStyle = '#fff'; lg.lineWidth = 2.6; lg.lineJoin = lg.lineCap = 'round';
+      if(f.S.scene.line) f.S.scene.line(lg, f.S.v);        // (a picture card with no picture yet has none)
+    }
+    f.line.needsUpdate = true;
+  }
+  // The picture cards' pictures. Their pack is read now, with the strip already
+  // up, and they are made ready one after another (the ones the light will
+  // reach first to begin with): each is kept as a small copy at a frame's own
+  // size, so drawing it costs little and a phone holds little. A card whose
+  // picture cannot be had (the pack is missing from this copy) becomes a
+  // painted scene instead.
+  const cards = {};                                        // each card's picture by its name, once it is ready: { c, cut } (false: it cannot be had)
+  function wear(f){                                        // a frame takes its scene's picture (a card that cannot be had: a painted scene instead)
+    const name = f.S.scene.picture, got = name ? cards[name] : null;
+    if(name && got === false) f.S = { scene: PAINTED[f.i % PAINTED.length], v: (f.S.v + 1 + (f.i >> 2)) % 4 };
+    f.card = got ? got.c : null; f.cut = got ? got.cut : null;
+  }
+  function pictures(){
+    const want = frames.filter(f => f.S.scene.picture);
+    if(!want.length) return;
+    const ahead = f => (f.i - light.state.pos + n) % n;
+    want.sort((a, b) => ahead(a) - ahead(b));
+    const names = [];
+    for(const f of want) if(names.indexOf(f.S.scene.picture) < 0) names.push(f.S.scene.picture);
+    const got = (name, card) => {                          // a card's picture has come (or cannot): the frames that show it now put it on
+      cards[name] = card;
+      for(const f of frames) if(f.S.scene.picture === name){ wear(f); if(!f.photo){ dress(f); outline(f); f.painted = false; } }
+    };
+    const begin = pack => {
+      (function next(){
+        if(lost || !names.length) return;
+        const name = names.shift(), src = pack && pack[name];
+        if(!src){ got(name, false); return next(); }
+        const img = new root.Image();
+        img.onerror = () => { got(name, false); next(); };
+        img.onload = () => {
+          if(lost) return;
+          let c = null;
+          try{
+            const r = coverRect(img.naturalWidth, img.naturalHeight);
+            c = doc.createElement('canvas'); c.width = Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
+            const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+            g.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+          }catch(e){ c = null; }
+          img.onload = img.onerror = null; img.src = '';   // the big picture is let go: the small copy is what the frame draws
+          if(!c) got(name, false);
+          else {
+            const alive = ALIVE[name];
+            let cut = null;                                // a card whose thing moves bodily is cut in two now (without that, it is still alive: only that thing stays where it is)
+            if(alive && alive.cut){ try{ cut = cutOut(doc, c, alive.cut); }catch(e){ cut = null; } }
+            got(name, { c: c, cut: cut });
+          }
+          next();
+        };
+        img.src = src;
+      })();
+    };
+    if(root.NOW_LIGHT_FRAMES) return begin(root.NOW_LIGHT_FRAMES);
+    const tag = doc.createElement('script');
+    tag.src = ASKED.replace(/[^\/]*$/, m => PICTURE_PACK + (m.indexOf('?') >= 0 ? m.slice(m.indexOf('?')) : '')) || PICTURE_PACK;   // beside this file, and of its version
+    tag.onload = () => begin(root.NOW_LIGHT_FRAMES || null);
+    tag.onerror = () => { tag.remove(); console.warn('Now Light: its picture cards (' + PICTURE_PACK + ') are missing from this copy; painted scenes take their places.'); begin(null); };
+    doc.head.appendChild(tag);
+  }
+  // Your own photos (pictures already loaded: images or canvases; none, or an
+  // empty list: the painted scenes alone). photoPlan says which frames they take.
+  let photos = [];
+  function setPhotos(list){
+    photos = (list || []).filter(p => p && (p.naturalWidth || p.width)).slice(-N.PHOTO_KEEP);
+    const plan = dealer.photos(n, photos.length);
+    for(const f of frames){
+      const p = plan[f.i] < 0 ? null : photos[plan[f.i]];
+      if(p === f.photo) continue;
+      f.photo = p;
+      dress(f);
+      outline(f);
+      f.painted = false;                                   // its picture is painted the next time it is seen
+    }
+    return plan;
+  }
+  // A new film: every frame is dealt a picture again (new scenes in a new order,
+  // and, of your photos, other ones). Done with the light out.
+  function deal(){
+    const sc = dealer.scenes(n), ph = dealer.photos(n, photos.length);
+    for(const f of frames){
+      f.S = { scene: SCENES[sc[f.i].s], v: sc[f.i].v };
+      wear(f);
+      f.photo = ph[f.i] < 0 ? null : photos[ph[f.i]];
+      dress(f); outline(f);
+      f.painted = false; f.w = 0; f.ph = 0;
+    }
+  }
+
+  const fin = createFinale();
+  const end = { on: false, turn: null, wave: 0, waveU: -9, swell: 0, glow: 0, fitFor: '', eye: new THREE.Vector3(), aim: new THREE.Vector3() };   // the ending: each frame's turn, and where the eye stands to see the whole film
+  const late = [];
+  const lp = new THREE.Vector3(), fp = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3(), along = new THREE.Vector3(), out = new THREE.Vector3();
+  function size(w, h, dpr){
+    const budget = Math.min(w, h) < N.SMALL_SIDE ? N.PIXELS_SMALL : N.PIXELS;
+    dpr = Math.max(0.5, Math.min(dpr || 1, N.MAX_DPR, Math.sqrt(budget/Math.max(1, w*h))));
+    if(w === cam.w && h === cam.h && Math.abs(dpr - cam.dpr) < 0.01) return;
+    cam.w = w; cam.h = h; cam.dpr = dpr;
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    const aspect = w/h;
+    camera.aspect = aspect;
+    camera.fov = Math.max(N.FOV, Math.min(84, 2*Math.atan(Math.tan(N.FOV_ACROSS_MIN*Math.PI/360)/aspect)*180/Math.PI));
+    camera.updateProjectionMatrix();
+    starMat.uniforms.uDpr.value = dpr;
+  }
+  // The whole film in view: the eye in front of its middle and a little above,
+  // as near as shows every frame within END_FIT of the screen (an upright
+  // phone's narrow view stands farther back, and at END_DIST's most the
+  // strip's two ends run off its sides).
+  function wholeFilm(){
+    const key = cam.w + 'x' + cam.h;
+    if(end.fitFor === key) return;
+    end.fitFor = key;
+    const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9), p = new THREE.Vector3(), pts = [];
+    for(let i = 0; i <= n; i++) for(const a of [-0.5, 0.5]){ const q = atRest(i, a, new THREE.Vector3()); pts.push(q); lo.min(q); hi.max(q); }
+    const mid = lo.clone().add(hi).multiplyScalar(0.5), dir = new THREE.Vector3(0, 0.2, 1).normalize(), probe = camera.clone();
+    let D = N.END_DIST[0];
+    for(; D <= N.END_DIST[1]; D += 2){
+      end.eye.copy(mid).addScaledVector(dir, D);
+      end.aim.copy(mid); end.aim.y += N.END_AIM_UP*D;
+      probe.position.copy(end.eye); probe.lookAt(end.aim); probe.updateMatrixWorld(true);
+      let fits = true;
+      for(const q of pts){ p.copy(q).project(probe); if(Math.abs(p.x) > N.END_FIT || Math.abs(p.y) > N.END_FIT){ fits = false; break; } }
+      if(fits) break;
+    }
+    end.dist = Math.min(D, N.END_DIST[1]);
+  }
+  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song }
+  function frame(ctx, now, o){
+    if(lost) throw new Error('Now Light: the 3D picture was lost');
+    const dt = cam.last ? Math.max(0, Math.min(0.1, (now - cam.last)/1000)) : 0.016;
+    const away = cam.last > 0 && now - cam.last > 1000;    // the scene has been away (another style, a hidden tab): it comes back wherever the song is now
+    cam.last = now; cam.t += dt; cam.turn++;
+    if(away){ o = Object.assign({}, o, { fresh: true }); cam.c = -1; end.on = false; }
+    const reduce = !!o.reduce, L = light.step(dt, o), on = lightOnStrip(L.pos, n);
+    on.here *= 1 - L.out;                                  // (gone out for a leap: you skipped, or a new song)
+    if(L.out >= 0.999) end.on = false;                     // (a skip inside the ending: its order is reckoned again from where the light comes up)
+    if(L.deals !== dealt){ dealt = L.deals; deal(); }      // a new song (or, with no song, the strip's end): a new film, dealt in the dark
+    const lpos = on.U - 0.5;                               // the light's place for the frames' looks: read straight along the strip, not as a ring
+    size(Math.max(2, Math.round(o.w)), Math.max(2, Math.round(o.h)), o.dpr);
+
+    // the ending: how far into it the song is, and each frame's turn to come up (settled as it begins)
+    const e = clamp01(o.ending || 0), fine = o.quality === undefined || o.quality >= 0.75;
+    if(e > 0.001){ if(!end.on){ end.on = true; end.turn = endingOrder(on.U, n); } }
+    else end.on = false;
+    // ...and the last note: a wave of light from the film's first frame to the light, then the light swells (with Reduce Motion: the swell alone)
+    { const F = fin.step(dt, e, on.U, L.glow);
+      end.waveU = F.U; end.wave = reduce ? 0 : F.wave; end.glow = F.glow;
+      end.swell += (F.swell - end.swell)*(1 - Math.exp(-dt/(N.FINALE.SWELL_S/2.5)));
+      if(end.swell < 0.001 && !F.swell) end.swell = 0; }
+    // the strip's dance: its shape for this moment
+    dance.step(dt, { playing: !!o.playing, reduce: reduce, energy: o.energy, solo: o.solo, bass: L.even, pace: L.speed, lightU: on.U, here: on.here, ending: e, warm: o.warm });
+    // the ghost side: whether one comes now, and where the one that is there has got to
+    { const GS = N.GHOST, D = dance.state, to = o.ghost ? 1 : 0;
+      if(ghost.on !== to){ ghost.on += (to - ghost.on)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(to - ghost.on) < 0.004) ghost.on = to; }
+      const kind = gclock.step(dt, { on: !!o.ghost, playing: !!o.playing, warm: o.warm, ending: e, loud: D.loud, quiet: D.quietT > 0.5, solo: D.soloT >= N.DANCE.SOLO_HOLD_S, busy: ghosts.active || cam.c < 0 });
+      if(kind) ghostStart(kind, reduce);
+      if(ghosts.active){
+        ghosts.step(dt, cam.c);
+        const same = ghosts.still === reduce ? 1 : 0;        // (Reduce Motion switched on, or off, while one is there: that one fades away)
+        if(ghost.same !== same){ ghost.same += (same - ghost.same)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(same - ghost.same) < 0.004) ghost.same = same; }
+      }
+      ghost.opacity = gOpacity.value = ghosts.active ? GS.OPACITY*ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e)) : 0;
+      const seen = ghost.opacity > 0.002;
+      gPuffs.visible = gLines.visible = seen;
+      if(seen){
+        for(const k of ['position', 'aSize', 'aAlpha', 'aGold']) gPuffGeo.attributes[k].needsUpdate = true;
+        for(const k of ['position', 'uv', 'aAlpha']) gLineGeo.attributes[k].needsUpdate = true;
+        gLineGeo.setDrawRange(0, ghosts.quads*6);
+        gPuffMat.uniforms.uScale.value = canvas.height/(2*Math.tan(camera.fov*Math.PI/360));
+      }
+    }
+
+    // the frames: their look, and which of their pictures are painted again.
+    // Only the light's own card is alive (painted every time). A frame a solo's
+    // bloom lights, a sepia one, one to come: each is painted once and holds
+    // still. With Reduce Motion nothing is alive.
+    life.pulse = clamp01((L.glow - N.GLOW_REST)/(1 - N.GLOW_REST)); life.bloom = L.bloom; life.quiet = L.quiet;
+    late.length = 0;
+    const silkTo = o.silk ? 1 : 0;            // Silk Water: the switch eases in, and out
+    if(silk.on !== silkTo){ silk.on += (silkTo - silk.on)*(1 - Math.exp(-dt/N.SILK.FADE_S)); if(Math.abs(silkTo - silk.on) < 0.004) silk.on = silkTo; }
+    for(const f of frames){
+      const k = frameLook(f.i, lpos, L.bloom, n, true), u = f.mat.uniforms;
+      const has = f.photo || f.card || f.S.scene.paint ? 1 : 0;   // a picture card is dark film until its picture is ready, then eases in
+      if(f.show !== has){ f.show += (has - f.show)*(1 - Math.exp(-dt/N.CARD_IN_S)); if(Math.abs(has - f.show) < 0.004) f.show = has; }
+      k.past *= f.show;
+      const own = k.lit*(0.25 + 0.75*on.here)*f.show, ended = end.on ? endingLit(end.turn[f.i], e, n)*f.show : 0, lit = Math.max(own, ended);
+      u.uLit.value = lit; u.uPast.value = k.past; u.uLine.value = N.LINE_LEVEL*(1 - k.past)*(1 - lit)*f.show;
+      u.uGlow.value = end.wave > 0 ? Math.min(1, end.glow + N.FINALE.GLOW*end.wave*Math.exp(-Math.pow((f.i + 0.5 - end.waveU)/N.FINALE.WIDTH, 2))) : end.glow;
+      u.uFlick.value = 1 - (1 - L.flick)*f.flick;
+      u.uGrain.value.set(L.grainA + f.i*3.1, L.grainB + f.i*3.1, L.grainMix);
+      const under = frameLook(f.i, lpos, 0, n, true).lit*on.here*f.show, here = reduce ? 0 : under;   // the light itself on this card (not a solo's bloom)
+      const a = reduce ? 0 : Math.max(here, ended*N.END_ALIVE), seen = lit > 0.004 || k.past > 0.004;
+      // its water (Silk Water): it flows while the card is alive, and is left as it stopped
+      const lv = silkLevels(silk.on, under, k.past, ended, a, silk.lv);
+      u.uSilk.value.set(lv[0], lv[1], lv[2], L.swell);
+      if(lv[0] + lv[1] > 0.003){
+        f.st += dt*lv[3];
+        silkPhases(f.st, f.i, silk.ph); u.uSilkPh.value.set(silk.ph[0], silk.ph[1], silk.ph[2], silk.ph[3]);
+        if(lv[2] > 0.003) for(let j = 0; j < f.specks.length; j++){ silkDustAt(f.specks[j], f.st, silk.d); u.uDust.value[j].set(silk.d[0], silk.d[1], silk.d[2]); }
+      }
+      if(a > N.ALIVE_MIN){
+        f.ph = (f.ph + dt/N.LOOP_S*a) % 1;                 // what loops in it goes round, slower as it is less lit: so it eases in, and out
+        if(here > N.ALIVE_MIN) f.w = storyAt(f.i, L.su, n);   // its story goes with the light's place
+        if(here > N.ALIVE_MIN || !f.painted) paint(f, a);  // the light's card: every time
+        else { f.a = a; late.push(f); }                    // one the ending has lit: these take turns
+      } else {
+        f.a = 0;
+        if((reduce || !seen) && (f.w !== 0 || f.ph !== 0)){ f.w = 0; f.ph = 0; f.painted = false; }   // gone dark again (or Reduce Motion): it is put back as it began
+        if(seen && !f.painted) paint(f, 0);                // still: painted once
+      }
+    }
+    if(late.length){                                       // the ending's frames: the few that have waited longest
+      late.sort((a, b) => a.at - b.at);
+      for(let j = 0, most = Math.min(late.length, fine ? N.END_PAINTS : Math.ceil(N.END_PAINTS/2)); j < most; j++) paint(late[j], late[j].a);
+    }
+
+    // the light
+    const reach = N.REACH + N.BLOOM_REACH*L.bloom;
+    filmMat.uniforms.uLightU.value = on.U; filmMat.uniforms.uHere.value = on.here; filmMat.uniforms.uGlow.value = end.glow; filmMat.uniforms.uReach.value = 0.55 + 0.6*reach;
+    filmMat.uniforms.uAll.value = N.END_FILM*sstep(0.2, 1, e);
+    filmMat.uniforms.uWave.value.set(end.waveU, N.FINALE.FILM*end.wave);
+    const lift = sstep(0, 0.5, e);                         // the ending: the dark lifts, so the far frames can be seen coming up
+    fog.set(N.FOG[0] + (N.END_FOG[0] - N.FOG[0])*lift, N.FOG[1] + (N.END_FOG[1] - N.FOG[1])*lift);
+    // the eye: it keeps a place of its own on the strip, and that place goes after the light's
+    const first = cam.c < 0;
+    if(first || on.here < 0.04) cam.c = on.U;              // (while the light is out, in the dark: it is at the strip's beginning, and does not travel back along the strip)
+    else {
+      const step = (on.U - cam.c)*(1 - Math.exp(-dt/N.FOLLOW_TAU)), most = N.FOLLOW_MAX*dt;
+      cam.c += Math.max(-most, Math.min(most, step));
+    }
+    atRest(cam.c - 1.5, 0, along); atRest(cam.c + 1.5, 0, fp);   // which way the strip runs there at rest (over three frames, so its banking does not turn the eye; nor does its dance)
+    along.subVectors(fp, along).setY(0).normalize(); out.set(-along.z, 0, along.x);
+    atRest(cam.c, 0, fp);
+    at(cam.c, 0, lp).sub(fp);                              // the dance has moved the strip this far from there: the eye goes with it, in part and slowly
+    if(first) cam.sway.copy(lp); else cam.sway.lerp(lp, 1 - Math.exp(-dt/N.DANCE.EYE_S));
+    fp.addScaledVector(cam.sway, N.DANCE.EYE);
+    eye.copy(fp).addScaledVector(out, N.EYE_DIST); eye.y += N.EYE_UP;
+    if(!reduce){ eye.addScaledVector(along, N.DRIFT[0]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[0])); eye.y += N.DRIFT[1]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[1]); }
+    aim.copy(fp); aim.y += N.AIM_UP;
+    // ...and through the ending it draws back, slowly, until the whole film is in view (not with Reduce Motion)
+    const wideTo = reduce ? 0 : sstep(N.END_WIDE[0], N.END_WIDE[1], e);
+    if(first) cam.wide = wideTo; else cam.wide += (wideTo - cam.wide)*(1 - Math.exp(-dt/1.2));
+    if(cam.wide < 0.0005 && wideTo === 0) cam.wide = 0;
+    if(cam.wide > 0){ wholeFilm(); const w = cam.wide*cam.wide*(3 - 2*cam.wide); eye.lerp(end.eye, w); aim.lerp(end.aim, w); }
+    camera.position.copy(eye); camera.lookAt(aim);
+    at(on.U, 0, lp);
+    const back = tmpT.copy(lp).sub(eye).normalize();       // the glow sits a little behind the film, as seen from the eye
+    const g = on.here;
+    glow.position.copy(lp).addScaledVector(back, 0.5);
+    const far = cam.wide;                                  // seen from far off (the ending), the light is drawn larger, so it is still a light
+    const big = 1 + N.FINALE.SWELL*end.swell;              // the last note: it swells
+    glow.scale.setScalar(filmH*(2.5 + 1.1*L.glow + 1.6*L.bloom)*(1 + 0.7*far)*big);
+    glow.material.opacity = g*Math.min(1, 0.54 + 0.4*L.glow + 0.2*end.swell);
+    halo.position.copy(glow.position);
+    halo.scale.setScalar(filmH*(5.2 + 1.6*L.glow + 5*L.bloom)*(1 + 1.4*far)*big);
+    halo.material.opacity = g*(0.16 + 0.14*L.glow + 0.1*L.bloom + 0.06*far + 0.1*end.swell);
+    bloomS.position.copy(lp);
+    bloomS.scale.setScalar(filmH*(3 + 6*L.bloom));
+    bloomS.material.opacity = g*0.16*L.bloom;
+    starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
+
+    renderer.render(scene, camera);
+    ctx.drawImage(canvas, 0, 0, o.w, o.h);
+    if(on.here < 0.999 && N.END_DARK && cam.wide < 0.999){ // the strip's end: a slow dip to dark, and back (not while the whole film is in view: the eye is not going anywhere)
+      ctx.fillStyle = 'rgba(2,3,10,' + (N.END_DARK*(1 - on.here)*(1 - cam.wide)).toFixed(3) + ')';
+      ctx.fillRect(0, 0, o.w, o.h);
+    }
+    return L;
+  }
+  function dispose(){
+    scene.traverse(ob => {
+      if(ob.geometry) ob.geometry.dispose();
+      if(ob.material){ for(const k in (ob.material.uniforms || {})){ const v = ob.material.uniforms[k].value; if(v && v.isTexture) v.dispose(); } if(ob.material.map) ob.material.map.dispose(); ob.material.dispose(); }
+    });
+    renderer.dispose();
+    try{ renderer.forceContextLoss(); }catch(e){}
+    canvas.width = canvas.height = 0;
+    lost = true;
+  }
+  pictures();
+  return { frame: frame, kick: light.kick, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
+           debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
+                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView } };
+}
+
+const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, createFinale: createFinale, createLight: createLight,
+              PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
+              GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
+              silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
+              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, endingOrder: endingOrder, endingLit: endingLit, create: create };
+if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
+})(typeof window !== 'undefined' ? window : this);

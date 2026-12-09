@@ -468,6 +468,7 @@
   /* The lyrics picker rides under Add Music, a size smaller; its on/off
      switch only shows once the song has words. */
   .lyr-row{display:flex;gap:5px;margin-bottom:4px;}
+  #nlRow[hidden], #nlSilkRow[hidden], #nlGhostRow[hidden]{display:none;}   /* (.lyr-row's display would show them in every style) */
   .lyr-row .add-music{flex:1;min-width:0;margin:0;padding:7px 8px;font-size:11px;border-radius:9px;}
   .lyr-row .add-music span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lyr-row .lyr-file{display:flex;align-items:center;justify-content:center;width:34px;margin:0;
@@ -683,6 +684,17 @@
         <button id="astroBtn" class="skip-btn" title="Lumina in a glass helmet, floating by the station on a tether: her orb pulses with the bass, her wings flutter with the treble. Tap her to ask about space (⇧A)" aria-pressed="false">🧑‍🚀 Lumina</button>
         <button id="astroAskBtn" class="skip-btn" title="ask Lumina a question about space" hidden>💬 Ask</button>
       </div>
+      <div class="lyr-row" id="nlRow" hidden>
+        <label class="add-music" id="nlPick" title="photos of your own as frames of the film: ahead of the light their outline, under it in full colour, sepia once it has passed"><span id="nlLabel">🎞 My photos</span>
+          <input type="file" id="nlFile" accept="image/*" multiple hidden></label>
+        <button id="nlClear" class="skip-btn" title="forget these photos: the painted frames alone" aria-label="forget the film's photos" hidden>×</button>
+      </div>
+      <div class="lyr-row" id="nlGhostRow" hidden>
+        <button id="nlGhost" class="add-music loaded" aria-pressed="true" title="now and then, at a big moment of the song, a ghost train passes just behind the film; sometimes two race (with Reduce Motion one stands still, and only fades in and out)"><span>👻 Ghost Side</span></button>
+      </div>
+      <div class="lyr-row" id="nlSilkRow" hidden>
+        <button id="nlSilk" class="add-music" aria-pressed="false" title="slow, glossy water over the pictures; under the light a gold beam and its reflection (still, with Reduce Motion)"><span>💧 Silk Water</span></button>
+      </div>
       <div class="tr-row" id="orbitRow" hidden><span class="vu-label">Dim</span><input type="range" id="orbitWashBar" min="0" max="85" value="20" aria-label="how dark the solar system sits behind the words"><span class="vu-val" id="orbitWashVal">20</span></div>
       <div class="tr-row" id="bgLevelRow" hidden><span class="vu-label">Backdrop</span><input type="range" id="bgLevelBar" min="40" max="100" value="85" aria-label="how bright the Backdrop's picture is"><span class="vu-val" id="bgLevelVal">85</span></div>
       <label>Picture</label>
@@ -728,8 +740,8 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-06T09:14:00Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div id="buildStamp" data-built="2026-12-09T05:50:22Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
@@ -1299,15 +1311,15 @@ async function loadSongCover(file){
 }
 
 // --- Firework shape/style selector ---
-const shapeNames = ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart','Waves','Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Orbit','Galaxy','Sky','Storms','StormsOut','StormsCupola','StormsTrip'];
+const shapeNames = ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart','Waves','Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Orbit','Galaxy','Sky','Storms','StormsOut','StormsCupola','StormsTrip','NowLight'];
 const SHAPE_ICONS = { Auto:'🎲', Peony:'🌸', Ring:'⚪', Willow:'🌿', Spiral:'🌀',
-                      Crackle:'✨', Flame:'🔥', Fountain:'⛲', Comet:'☄️', Heart:'💜', Waves:'🌊', Curtains:'🎐', Backdrop:'🖼', Nebula:'🌌', Synapse:'🧠', Tree:'🌲', Journey:'🧭', Stage:'🌙', Orbit:'🪐', Galaxy:'💫', Sky:'🌌', Storms:'🛰️', StormsOut:'🌍', StormsCupola:'🪟', StormsTrip:'🌗' };
+                      Crackle:'✨', Flame:'🔥', Fountain:'⛲', Comet:'☄️', Heart:'💜', Waves:'🌊', Curtains:'🎐', Backdrop:'🖼', Nebula:'🌌', Synapse:'🧠', Tree:'🌲', Journey:'🧭', Stage:'🌙', Orbit:'🪐', Galaxy:'💫', Sky:'🌌', Storms:'🛰️', StormsOut:'🌍', StormsCupola:'🪟', StormsTrip:'🌗', NowLight:'🎞️' };
 // "Above the Storms" has a Spanish name too. The studio has no translation
 // system; this one scene's name follows the browser's language.
 const STORMS_ES = /^es\b/i.test((typeof navigator !== 'undefined' && navigator.language) || '');
 const STORMS_NAME = STORMS_ES ? 'Sobre las tormentas' : 'Above the Storms';
-const SHAPE_LABELS = { Orbit:'Music Orbit', Galaxy:'Song galaxy', Sky:'Listen to the Sky', Storms: STORMS_ES ? 'Tormentas' : 'Storms', StormsOut: STORMS_ES ? 'Mirador' : 'Looking out', StormsCupola: STORMS_ES ? 'Cúpula' : 'Cupola', StormsTrip: STORMS_ES ? 'Una órbita' : 'One orbit' };   // a style whose button says more than its name
-const SHAPE_TITLES = { Storms: STORMS_NAME, StormsOut: STORMS_NAME + (STORMS_ES ? ': mirando afuera' : ': looking out'), StormsCupola: STORMS_NAME + (STORMS_ES ? ': desde la Cúpula' : ': through the Cupola'), StormsTrip: STORMS_NAME + (STORMS_ES ? ': una órbita, noche y día' : ': one orbit, night and day') };
+const SHAPE_LABELS = { Orbit:'Music Orbit', Galaxy:'Song galaxy', Sky:'Listen to the Sky', Storms: STORMS_ES ? 'Tormentas' : 'Storms', StormsOut: STORMS_ES ? 'Mirador' : 'Looking out', StormsCupola: STORMS_ES ? 'Cúpula' : 'Cupola', StormsTrip: STORMS_ES ? 'Una órbita' : 'One orbit', NowLight:'Now Light' };   // a style whose button says more than its name
+const SHAPE_TITLES = { Storms: STORMS_NAME, StormsOut: STORMS_NAME + (STORMS_ES ? ': mirando afuera' : ': looking out'), StormsCupola: STORMS_NAME + (STORMS_ES ? ': desde la Cúpula' : ': through the Cupola'), StormsTrip: STORMS_NAME + (STORMS_ES ? ': una órbita, noche y día' : ': one orbit, night and day'), NowLight: 'Now Light: a film strip in the dark, and the light that is now' };
 function isStorms(name){ return name === 'Storms' || name === 'StormsOut' || name === 'StormsCupola'; }   // Above the Storms, its looking-out view, or its view down through the Cupola: one scene, seen three ways   // ...and its full name, on hover and for screen readers
 let currentShape = 'Auto';
 // Three kinds of Curtains, three tastes: 'Curtains' is the room as it always
@@ -1343,14 +1355,16 @@ function chooseShape(name){
   journeyOn = !!journeyName;
   const was = currentShape;
   if(journeyOn) journeyBegin(); else currentShape = name;
+  if(was === 'NowLight' && currentShape !== 'NowLight') nowLightLeave();   // Now Light: its 3D picture is given back a little after it has left the screen
   if(was === 'Sky' && currentShape !== 'Sky') skyLeave();   // Listen to the Sky makes its own sound: it stops, and the song it paused carries on
   // The full scenes have no fireworks: whatever was still in the air from a
   // firework style is let go, rather than going on bursting over the new room.
   if(isFullScene(currentShape)){ rockets = []; particles = []; }
   syncBackdropUI();                      // the Backdrop's picker shows for the Backdrop
+  nowLightPhotosUI();                    // ...and Now Light's, for Now Light
 }
 function isFullScene(name){
-  return name === 'Waves' || isCurtains(name) || name === 'Synapse' || name === 'Tree' || name === 'Stage' || name === 'Orbit' || name === 'Galaxy' || name === 'Sky' || isStorms(name);
+  return name === 'Waves' || isCurtains(name) || name === 'Synapse' || name === 'Tree' || name === 'Stage' || name === 'Orbit' || name === 'Galaxy' || name === 'Sky' || name === 'NowLight' || isStorms(name);
 }
 const shapeBar = document.getElementById('shapes');
 const shapeButtons = {};
@@ -1359,7 +1373,7 @@ const shapeButtons = {};
 // fireworks. shapeNames keeps its order (prefs and the journeys go by name,
 // not by place); shapeOrder is the order on screen, and the arrow keys walk it.
 const SHAPE_GROUPS = [
-  ['Sky',       ['Storms','Orbit','StormsOut','StormsCupola','StormsTrip','Galaxy','Sky']],
+  ['Sky',       ['Storms','Orbit','StormsOut','StormsCupola','StormsTrip','Galaxy','Sky','NowLight']],
   ['Rooms',     ['Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Waves']],
   ['Fireworks', ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart']],
 ];
@@ -5471,6 +5485,7 @@ function onBassHit(hit){
     return;
   }
   if(currentShape === 'Sky') return;                         // Listen to the Sky plays the picture, not the song: a kick does nothing there
+  if(currentShape === 'NowLight'){ nowLightKick(hit); return; } // Now Light: no rockets, no shake; a kick is a little more glow in the light
   if(currentShape === 'Galaxy'){ galaxyKick(hit); return; } // Song galaxy: a kick is a handful of new stars at the tip of each arm
   if(currentShape === 'Orbit'){ orbitKick(hit); return; } // the sun takes the kick; a big one, in a loud song, is a shockwave
   if(isStorms(currentShape)){ stormsKick(hit); return; } // Above the Storms: no rockets, no shake; a kick may light a cloud from inside
@@ -7734,6 +7749,7 @@ function ensureAudioEngine(){
     storms.end.landed = performance.now();   // ...and its ending holds its daylight a moment from here
     fwOpenArm(false); fwShow.landed = performance.now();   // the firework sky: the same, with the dark
     orbitOpenArm(false); orbitShow.landed = performance.now();   // Music Orbit: the same, with the Sun alone
+    nowLight.end.landed = performance.now();   // Now Light: the same, with the whole film lit
     setPlayingUI(false); // the track is over — the button shouldn't still offer to pause it
     if(recorder && recFull) stopRecording();
     queueFollowOn();
@@ -7804,6 +7820,7 @@ function loadTrack(file){
   fwShow.landed = 0; fwShow.bouquet = false;
   orbitOpenArm(gameMode !== 'play' && !(libResume && libResume.id === libId(file)));   // Music Orbit opens from black the same way
   orbitShow.landed = 0;
+  nowLight.end.landed = 0;                 // (Now Light's ending, the same)
   if(libResume && libResume.id === libId(file) && gameMode !== 'play'){
     const t = libResume.time;
     try{ audioEl.currentTime = t; }catch(e){}
@@ -9083,6 +9100,7 @@ function roomGlowRgb(){
   if(currentShape === 'Tree' || currentShape === 'Synapse') return hslToRgb(moodHueCentre(), 1, LYR_GLOW_L);
   if(currentShape === 'Orbit') return hslToRgb(214 + 134*orbitEase(orbitEar.romance), 0.6, 0.66);
   if(currentShape === 'Galaxy') return hslToRgb(galaxyHue(), 0.6, 0.68);
+  if(currentShape === 'NowLight') return hslToRgb(NOW_LIGHT_HUE, 0.7, 0.68);   // the light's own warm orange
   if(currentShape === 'Sky') return hslToRgb(216, 0.6, 0.72);
   if(currentShape === 'Storms' || currentShape === 'StormsCupola') return hslToRgb(STORMS.HUE, 0.75, 0.68);   // the scene's own violet (and its view down through the Cupola: the night too)
   if(currentShape === 'StormsOut') return hslToRgb(STORMS.OUT_HUE, 0.8, 0.72);   // its looking-out view: the daylight's blue
@@ -16884,6 +16902,11 @@ function drawRoom(name, now){
     orbitShowPaint(now);   // its opening and its ending: the dark over the finished frame, open round the Sun
     return true;
   }
+  if(name === 'NowLight'){
+    // Now Light owns the dark as well: its film strip, whole, every frame.
+    drawNowLight(now);
+    return true;
+  }
   if(name === 'Sky'){
     // Listen to the Sky owns the dark as well: the picture, the line, its credit.
     drawSky(now);
@@ -16905,6 +16928,221 @@ function drawRoom(name, now){
   return false;
 }
 
+
+// ============ Now Light 🎞️ ============
+// A long film strip curving through dark space, a frame for each card (five small
+// scenes on a loop: stars, a bee, the ocean, a butterfly, a guitar's
+// silhouette; then the picture cards of now-light-frames/, which now-light.js
+// reads from now-light-frames.js by itself once the strip is up), and one
+// warm light travelling along it. The frame the light
+// stands behind is in full colour and alive; the frames it has passed are
+// sepia, with a soft grain and a gentle flicker; the frames to come are dark,
+// their outline only. How it looks and moves is in now-light.js (settings:
+// NOWLIGHT there), drawn with three.js (the copy in vendor/, no outside
+// address) in a picture of its own that is laid into this one. Both files are
+// read the first time the style is chosen: until then nothing of it loads.
+// What this page gives it, each frame:
+//   the tempo   the studio's own (the kicks' pulse, or the tempo listener's):
+//               it sets how fast the light travels
+//   the bass    the studio's settled bass, and the kick through onBassHit:
+//               the light's glow
+//   a big solo  a lead line standing out over the band (the same read the
+//               stardust uses, sdStandout, kept here in a level of this
+//               scene's own so nothing of the Curtains' is touched): the
+//               light blooms wider
+//   the ending  how far into its last half minute the song is (the same read
+//               and the same numbers as Above the Storms' ending): every
+//               frame comes up in colour, one after another, and on the last
+//               note the whole film is lit
+//   your photos pictures of your own, picked under the styles (🎞 My photos),
+//               made 4:3 and kept in the library's database: they are frames
+//               of the film, among the painted ones
+// With Reduce Motion the light is slow and even, and nothing flickers.
+const NOW_LIGHT_HUE = 27;            // the light's warm orange (the lyrics' glow in this style)
+const NOW_LIGHT_SOLO = { IN: 0.15, FULL: 0.5, LEAD_S: 1.5, RISE_S: 1.5, FALL_S: 3.0, BIG: 0.35 };   // ← a lead line counts from IN to FULL of standing out (settled over LEAD_S); the solo read climbs and lets go over RISE_S and FALL_S; BIG is where "a big solo" begins
+const NOW_LIGHT_KEEP_MS = 20000;     // how long after leaving the style its 3D picture is kept, in case it is chosen again
+const NOW_LIGHT_END = 1;             // ← 0: no ending (its timing is Above the Storms': STORMS.ENDING_S and its neighbours)
+const NOW_LIGHT_PHOTOS_KEY = 'nowlight|photos';   // where the library's database keeps your photos (one record, beside the covers)
+const nowLight = { state: 'idle', api: null, lead: 0, solo: 0, last: 0, restTimer: 0, told: false, fails: 0,   // idle → loading → ready | failed
+                   end: { e: 0, landed: 0 },                // the ending: how far into it, and when the last note went
+                   photos: null, photoNote: '',
+                   silk: loadPrefs().nlSilk === true,       // Silk Water: off until it is switched on
+                   ghost: loadPrefs().nlGhost !== false };  // the ghost side: on until it is switched off           // your photos ({ name, url, img }); null: not asked the database yet
+function nowLightLoad(){
+  if(nowLight.state !== 'idle') return;
+  nowLight.state = 'loading';
+  const built = document.getElementById('buildStamp');
+  const v = '?v=' + encodeURIComponent((built && built.dataset.built) || document.lastModified || '');   // asked for by this page's own version, so a new page never runs with an old copy
+  const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
+  (window.THREE ? Promise.resolve() : add('vendor/three-r128.min.js'))                                   // three.js first: the strip is built with it
+    .then(() => window.NowLight ? 0 : add('now-light.js' + v))
+    .then(() => { nowLight.state = 'ready'; }, () => { nowLight.state = 'failed'; nowLightTell('Now Light could not be loaded: its files are missing from this copy.'); });
+}
+function nowLightTell(text){ if(!nowLight.told){ nowLight.told = true; showNote(text); } }
+// A big solo, 0..1: how much a lead line stands out over the band, settled,
+// and less while a singer has the line.
+function nowLightSolo(dt){
+  const S = NOW_LIGHT_SOLO;
+  let stand = 0;
+  if(audioLive() && viz && viz.analyser && viz.freqData){ try{ stand = sdStandout(viz.binHz || 21.5); }catch(e){ stand = 0; } }
+  nowLight.lead += (stand - nowLight.lead)*(1 - Math.exp(-dt/S.LEAD_S));
+  let raw = clamp01((nowLight.lead - S.IN)/(S.FULL - S.IN));
+  if(sdSinging()) raw *= 0.3;
+  nowLight.solo += (raw - nowLight.solo)*(1 - Math.exp(-dt/(raw > nowLight.solo ? S.RISE_S : S.FALL_S)));
+  const found = typeof gsolo === 'object' && !!gsolo && gsolo.k > 0.5 ? 1 : 0;   // the song's own found solos, where the studio has them
+  return Math.max(found, clamp01((nowLight.solo - S.BIG)/(1 - S.BIG)));
+}
+function nowLightKick(hit){ if(nowLight.api) nowLight.api.kick(hit && hit.ratio); }   // (with Reduce Motion the light takes only a share of it: GLOW_REDUCE)
+// The ending's read: how far into its last half minute the song is, 0 … 1,
+// eased. The same read as stormsEndingStep, on the same numbers, so the two
+// endings keep one clock; the film stays lit ENDING_HOLD_S after the last note.
+function nowLightEnding(now, dt, fresh){
+  const en = nowLight.end;
+  if(en.landed && now - en.landed > STORMS.ENDING_HOLD_S*1000 && audioLive()) en.landed = 0;   // the same song, played again: it has an ending again
+  let to = 0;
+  if(NOW_LIGHT_END > 0 && !micOn && gameMode !== 'play' && audioEl && isFinite(audioEl.duration) && audioEl.duration >= STORMS.ENDING_MIN_SONG_S){
+    if(en.landed) to = now - en.landed < STORMS.ENDING_HOLD_S*1000 ? 1 : 0;                         // the last note has gone: held a moment, then back
+    else if(audioEl.currentTime > 0) to = clamp01(1 - (audioEl.duration - audioEl.currentTime)/STORMS.ENDING_S);
+  }
+  if(fresh) en.e = to;                                      // (the scene has just come on screen: it is wherever the song is)
+  else en.e += (to - en.e)*(1 - Math.exp(-dt/(to > en.e ? 0.5 : STORMS.ENDING_BACK_S)));
+  if(en.e < 0.002 && to === 0) en.e = 0;
+  return en.e;
+}
+// --- your own photos, as frames of the film ---
+// Picked like the Backdrop's picture (several at once, or one after another:
+// each pick adds; × forgets them all). Each is made 4:3 (now-light.js,
+// fitPhoto) and kept as a small JPEG in the library's database, so they are
+// here again next time; the latest two films' worth are kept (PHOTO_KEEP), and
+// each song's film is dealt its photos from them.
+const nlRow = document.getElementById('nlRow'), nlPick = document.getElementById('nlPick'), nlLabel = document.getElementById('nlLabel'),
+      nlFile = document.getElementById('nlFile'), nlClear = document.getElementById('nlClear'),
+      nlSilkRow = document.getElementById('nlSilkRow'), nlSilk = document.getElementById('nlSilk'),
+      nlGhostRow = document.getElementById('nlGhostRow'), nlGhost = document.getElementById('nlGhost');
+function nowLightPhotosUI(){
+  nlRow.hidden = nlSilkRow.hidden = nlGhostRow.hidden = currentShape !== 'NowLight';   // (Silk Water's switch and the ghost side's show with them)
+  if(nlRow.hidden) return;
+  if(nowLight.photos === null) nowLightPhotosRead();
+  const n = (nowLight.photos || []).length;
+  nlLabel.textContent = nowLight.photoNote || (n ? '🎞 My photos · ' + n : '🎞 My photos');
+  nlPick.classList.toggle('loaded', n > 0);
+  nlPick.title = n ? n + (n === 1 ? ' photo' : ' photos') + ' kept for the film (each song is dealt its own) — choose more to add them' : 'photos of your own as frames of the film: ahead of the light their outline, under it in full colour, sepia once it has passed';
+  nlClear.hidden = !n;
+}
+async function nowLightPhotosRead(){
+  if(nowLight.photos !== null) return;
+  nowLight.photos = [];
+  let rec = null;
+  try{ rec = await libTx('readonly', st => st.get(NOW_LIGHT_PHOTOS_KEY), COVER_STORE); }catch(e){}
+  const kept = [];
+  for(const p of (rec && rec.list) || []){
+    try{ kept.push({ name: p.name, url: p.url, img: await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = p.url; }) }); }catch(e){}
+  }
+  nowLight.photos = kept.concat(nowLight.photos);          // (any picked while these were being read come after them)
+  nowLightPhotosApply();
+}
+function nowLightPhotosApply(){
+  if(nowLight.api){ try{ nowLight.api.setPhotos((nowLight.photos || []).map(p => p.img)); }catch(e){ console.warn('Now Light:', e); } }
+  nowLightPhotosUI();
+}
+function nowLightPhotosKeep(){
+  const list = (nowLight.photos || []).map(p => ({ name: p.name, url: p.url }));
+  libTx('readwrite', st => list.length ? st.put({ key: NOW_LIGHT_PHOTOS_KEY, list, at: Date.now() }) : st.delete(NOW_LIGHT_PHOTOS_KEY), COVER_STORE).catch(()=>{});
+}
+async function nowLightPhotosAdd(files){
+  files = Array.from(files || []).filter(f => /^image\//i.test(f.type || ''));
+  if(!files.length) return;
+  const say = text => { nowLight.photoNote = text; nowLightPhotosUI(); };
+  say('🎞 Reading…');
+  if(nowLight.state === 'idle') nowLightLoad();
+  for(let i = 0; i < 100 && nowLight.state === 'loading'; i++) await new Promise(r => setTimeout(r, 100));   // the scene's own file makes a photo ready: it is on its way
+  if(nowLight.state !== 'ready' || !window.NowLight){ say(''); return; }
+  if(nowLight.photos === null) await nowLightPhotosRead();
+  const most = window.NowLight.NOWLIGHT.PHOTO_KEEP || window.NowLight.NOWLIGHT.FRAMES;
+  let bad = 0;
+  for(const file of files.slice(-most)){
+    try{
+      const cv = window.NowLight.fitPhoto(await backdropDecode(file), document);   // (read the way the Backdrop reads a picture)
+      nowLight.photos.push({ name: file.name, url: cv.toDataURL('image/jpeg', 0.86), img: cv });
+    }catch(e){ bad++; }
+  }
+  nowLight.photos = nowLight.photos.slice(-most);          // two films' worth: the latest
+  nowLightPhotosKeep();
+  nowLight.photoNote = '';
+  nowLightPhotosApply();
+  if(bad){ say(bad === files.length ? '🎞 Not a picture I can read' : '🎞 ' + bad + ' could not be read'); setTimeout(() => say(''), 4000); }
+}
+function nowLightPhotosForget(){
+  nowLight.photos = [];
+  nowLightPhotosKeep();
+  nowLightPhotosApply();
+}
+nlFile.addEventListener('change', (e)=>{
+  nowLightPhotosAdd(e.target.files);
+  nlFile.value = '';   // the same photos chosen again still count
+});
+nlClear.onclick = ()=>{ nowLightPhotosForget(); nlClear.blur(); };
+// Silk Water: water over the pictures (now-light.js draws it, inside each frame). A switch, off at first.
+function nowLightSilk(on){
+  nowLight.silk = !!on;
+  savePref('nlSilk', nowLight.silk);
+  nowLightSilkUI();
+}
+function nowLightSilkUI(){ nlSilk.classList.toggle('loaded', nowLight.silk); nlSilk.setAttribute('aria-pressed', nowLight.silk ? 'true' : 'false'); }
+nlSilk.onclick = ()=>{ nowLightSilk(!nowLight.silk); nlSilk.blur(); };
+nowLightSilkUI();
+// The ghost side: now and then a ghost passes just behind the film (now-light.js draws it). A switch, on at first.
+function nowLightGhost(on){
+  nowLight.ghost = !!on;
+  savePref('nlGhost', nowLight.ghost);
+  nowLightGhostUI();
+}
+function nowLightGhostUI(){ nlGhost.classList.toggle('loaded', nowLight.ghost); nlGhost.setAttribute('aria-pressed', nowLight.ghost ? 'true' : 'false'); }
+nlGhost.onclick = ()=>{ nowLightGhost(!nowLight.ghost); nlGhost.blur(); };
+nowLightGhostUI();
+function drawNowLight(now){
+  const fresh = !nowLight.last || now - nowLight.last > 1000;   // just come on screen
+  const dt = Math.min(0.1, (now - (nowLight.last || now))/1000) || 0.016;
+  nowLight.last = now;
+  if(nowLight.restTimer){ clearTimeout(nowLight.restTimer); nowLight.restTimer = 0; }
+  if(nowLight.state === 'idle') nowLightLoad();
+  if(nowLight.state === 'ready' && !nowLight.api){
+    try{ nowLight.api = window.NowLight.create(window.THREE, document); nowLightPhotosApply(); }
+    catch(e){ console.warn('Now Light:', e); nowLight.state = 'failed'; nowLightTell('Now Light needs 3D graphics (WebGL), which this browser is not giving it.'); }
+  }
+  const dark = () => { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, viewW, viewH); ctx.restore(); };
+  if(!nowLight.api){ dark(); return; }                     // a moment of dark while it arrives (or, with no 3D here, the dark alone)
+  const bpm = pulseMs > 250 && pulseMs < 1600 ? 60000/pulseMs : (ear.bpm && ear.shown ? ear.bpm : 0);   // the kicks' tempo, or the tempo listener's once it shows one
+  // one journey a song: where the song is, how long it is, and how long its ending (a song of a known length; not the microphone)
+  const sung = !micOn && gameMode !== 'play' && audioEl && isFinite(audioEl.duration) && audioEl.duration > 0;
+  const song = sung ? { id: audioEl.currentSrc || audioEl.src || '', at: audioEl.currentTime, len: audioEl.duration, ending: NOW_LIGHT_END > 0 && audioEl.duration >= STORMS.ENDING_MIN_SONG_S ? STORMS.ENDING_S : 0 } : null;
+  ctx.save();
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  try{
+    nowLight.api.frame(ctx, now, { w: viewW, h: viewH, dpr: Math.max(1, renderScale), bpm, bass: smoothBass, solo: nowLightSolo(dt),
+                                   ending: nowLightEnding(now, dt, fresh), playing: audioLive(), reduce: reduceMotion, quality: fxQuality, silk: nowLight.silk, ghost: nowLight.ghost,
+                                   energy: chorusness, warm: songWarm >= 1, song });   // (how big the song is just now, once this song has been read: the strip's dance)
+  }catch(e){                                               // its 3D picture was lost: it is put away, and built again on the next frame
+    console.warn('Now Light:', e);
+    try{ nowLight.api.dispose(); }catch(e2){}
+    nowLight.api = null;
+    nowLight.fails++;
+    if(nowLight.fails > 3){ nowLight.state = 'failed'; nowLightTell('Now Light needs 3D graphics (WebGL), which this browser is not giving it.'); }
+    ctx.restore(); dark(); return;
+  }
+  ctx.restore();
+}
+// Another style on screen: after a little while its picture (and its WebGL memory) is given back.
+function nowLightLeave(){
+  clearTimeout(nowLight.restTimer);
+  nowLight.restTimer = setTimeout(() => {
+    nowLight.restTimer = 0;
+    if(currentShape === 'NowLight' || !nowLight.api) return;
+    try{ nowLight.api.dispose(); }catch(e){}
+    nowLight.api = null;
+  }, NOW_LIGHT_KEEP_MS);
+}
+// ============ end Now Light ============
 
 // ============ Above the Storms ============
 // The night side of the Earth from a space station, looking the way it
