@@ -5,7 +5,9 @@
 // soft glowing tether. She drifts and turns slowly; the bass makes her orb
 // pulse, the treble makes her wings flutter, and a big solo sends her round
 // one gentle loop. Tap her and she offers six questions about space; her
-// answers come from the list in lumina-space-qa.js (no network, no AI).
+// answers come from the list in lumina-space-qa.js (no network, no AI), and
+// come out of her in a glass speech bubble, word by word. While she is out a
+// small card in the corner names the song and shows its sound as a moving line.
 //
 // This file is only loaded when her switch is turned on (sound_studio.html,
 // "Lumina Astronaut"), after vendor/three-r128.min.js. She is modelled in 3D
@@ -15,7 +17,7 @@
 // changes by a single pixel.
 //
 // What the page calls:
-//   LuminaAstro.frame(ctx, now, o)   once per view drawn (twice in a dissolve)
+//   LuminaAstro.frame(ctx, now, o)   once per view drawn (twice in a dissolve); o.song names the song for her card
 //   LuminaAstro.hit(x, y)            is this tap on her?
 //   LuminaAstro.ask() / closeAsk()   the question bubbles
 //   LuminaAstro.offer(text, say)     one bubble she offers by herself; tapped, she says what say() returns
@@ -64,8 +66,27 @@ const ASTRO = {
   FADE_S: 1.6,             // seconds to appear / leave
   // the questions
   QUESTIONS: 6,
-  READ_MS: [7000, 26000],  // an answer stays this long at least / at most (a tap anywhere closes it sooner)
+  READ_MS: [7000, 26000],  // an answer stays this long at least / at most once its last word is in (a tap closes it sooner; a pointer resting on it keeps it)
   READ_MS_PER_CHAR: 60,
+  READ_MORE_MS: 3000,      // and this much longer when she offers more under her answer
+  FOLLOW_UPS: 2,           // how many more questions she offers under an answer
+  TURNS: 4,                // how many of the last questions she keeps in mind for what to offer next
+  // her bubbles' motion
+  FOLLOW_S: 0.12,          // how softly a bubble keeps beside her as she drifts (seconds)
+  POP_FROM: 0.35,          // her answer grows out of her from this share of its size…
+  POP_K: 220, POP_C: 22,   // …on a soft spring: its pull, and its damping (a little past its size, then home, in about half a second)
+  WORD_MS: 380,            // each word of an answer takes this long to fade and rise in…
+  WORD_GAP_MS: [26, 70],   // …one after another, this far apart at the least / at the most…
+  WORDS_WITHIN_MS: 2000,   // …a long answer hurrying, so its last word has begun by about now
+  WORD_RISE: 0.42,         // …and rises this far (in letter heights)
+  OUT_MS: 420,             // the soft fade when a bubble goes
+  // the small "now playing" card (the song's name and its wave)
+  NOW: 1,                  // 0: no card
+  NOW_AFTER_MS: 5200,      // a new song: the card waits this long, for the studio's own title sign to fade
+  WAVE_PTS: 36,            // the points of its line
+  WAVE_SPAN: 1536,         // how much of the sound's wave it shows (samples: about a thirtieth of a second, a low note or two)
+  WAVE_TAU: 0.08,          // seconds: how softly the line follows the sound (longer is calmer)
+  WAVE_GAIN_MAX: 9,        // a quiet song is lifted at most this much
   // the story behind a sad song (Mood Mode)
   STORY_AFTER_S: 6,        // the mood must have stood at sad this long before she offers
   OFFER_MS: 15000,         // her offer waits this long for a tap, then goes
@@ -244,6 +265,7 @@ const S = {
   sw: 0,                       // the clock of the galaxy in her orb (stands still under Reduce Motion)
   lagx: 0, lagy: 0,
   w: 0, h: 0, reduce: false, es: false,
+  realAt: 0,                   // when her last frame was drawn (the page's real clock), for her bubbles' own clock
 };
 
 // One step of her clock (once per frame, however many views are drawn).
@@ -336,7 +358,7 @@ function render(dpr){
 //   o: { w, h (the view, CSS px), ax, ay, hx, hy (where she floats), reach, bass, treb, lead, loud, playing, solo, reduce, show, dpr, es }
 function frame(ctx, now, o){
   if(!THREE) return;
-  if(S.seen !== now){ S.seen = now; step(now, o); }
+  if(S.seen !== now){ S.seen = now; step(now, o); S.realAt = performance.now(); NP.src = o.song || null; NP.ok = !!o.show && S.fade > 0.5; }
   const F = S.fade*(o.alpha === undefined ? 1 : o.alpha);    // (o.alpha: this drawing's own strength, for a view that is fading in)
   if(F <= 0.003){ follow(); return; }
   if(S.drawn !== now){ S.drawn = now; render(o.dpr); }
@@ -379,116 +401,455 @@ function hit(x, y){
 }
 
 // --- The questions ---------------------------------------------------------------
-// Six bubbles by her; a tap on one, and she answers in a speech bubble. All of
-// it from the list this page carries (window.LUMINA_SPACE_QA): nothing is
-// looked up, nothing is sent.
+// Six bubbles by her; a tap on one, and her answer comes out of her in a glass
+// speech bubble, its words fading and rising in one after another. All of it
+// from the list this page carries (window.LUMINA_SPACE_QA): nothing is looked
+// up, nothing is sent.
+//
+// How they move: each bubble keeps beside her on its own clock (the screen's,
+// not the scene's), to a fraction of a pixel, so the words glide instead of
+// stepping a whole pixel at a time. Only transform and opacity ever change:
+// a bubble has its full size from the start, and nothing in it is laid out
+// again as the words arrive.
 const CSS = `
 #astroAsk{position:fixed;inset:0;z-index:8;pointer-events:none;font-family:inherit;}
 #astroAsk[hidden]{display:none;}
+#astroSay{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;}
 #astroAsk .aa-box{position:absolute;left:0;top:0;width:min(340px,calc(100vw - 24px));pointer-events:auto;will-change:transform;}
+#astroAsk .aa-box.aa-out{pointer-events:none;}
+#astroAsk .aa-pop{position:relative;}
 #astroAsk .aa-qs{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;}
-#astroAsk .aa-q{appearance:none;border:1px solid rgba(255,190,228,0.55);border-radius:999px;background:rgba(22,14,34,0.86);color:#fff;
-  font-family:inherit;font-size:13px;font-weight:600;line-height:1.25;padding:8px 13px;min-height:36px;cursor:pointer;text-align:center;
-  box-shadow:0 2px 14px rgba(0,0,0,0.5);opacity:0;transform:translateY(6px);animation:aaIn 0.35s ease forwards;}
+#astroAsk .aa-q{appearance:none;-webkit-appearance:none;border:1px solid rgba(226,190,255,0.44);border-radius:999px;
+  background:linear-gradient(160deg,rgba(66,40,108,0.64),rgba(26,15,46,0.78));color:#fff;
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  font-family:inherit;font-size:13px;font-weight:600;line-height:1.25;padding:8px 14px;min-height:36px;cursor:pointer;text-align:center;
+  box-shadow:0 6px 22px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.14);opacity:0;
+  transition:border-color 0.18s ease, box-shadow 0.18s ease;}
 #astroAsk .aa-offer{border-color:rgba(190,200,255,0.7);}
-#astroAsk .aa-q:hover,#astroAsk .aa-q:focus-visible{background:rgba(60,28,62,0.95);border-color:#ffc6ea;outline:none;}
-#astroAsk .aa-a{position:relative;border:1px solid rgba(255,190,228,0.6);border-radius:16px;background:rgba(22,14,34,0.9);color:#fff;
-  padding:11px 14px 12px;box-shadow:0 2px 18px rgba(0,0,0,0.55);opacity:0;animation:aaIn 0.35s ease forwards;}
+#astroAsk .aa-q:hover,#astroAsk .aa-q:focus-visible{border-color:#ffc6ea;outline:none;
+  box-shadow:0 6px 22px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.2), inset 0 0 0 1px rgba(255,170,224,0.5), 0 0 18px rgba(255,130,206,0.28);}
+#astroAsk .aa-a{position:relative;border:1px solid rgba(226,190,255,0.44);border-radius:18px;
+  background:linear-gradient(160deg,rgba(66,40,108,0.62),rgba(24,14,44,0.8));color:#fff;
+  -webkit-backdrop-filter:blur(16px) saturate(1.35);backdrop-filter:blur(16px) saturate(1.35);
+  padding:12px 15px 13px;cursor:pointer;opacity:0;
+  box-shadow:0 12px 36px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 0 1px rgba(255,150,214,0.1);}
 #astroAsk .aa-a .aa-asked{font-size:11px;font-weight:600;color:#ffc6ea;margin-bottom:5px;}
-#astroAsk .aa-a .aa-said{font-size:14px;line-height:1.42;}
-#astroAsk .aa-a::after{content:"";position:absolute;left:var(--aa-tail,50%);width:12px;height:12px;margin-left:-6px;background:rgba(22,14,34,0.9);
-  border:1px solid rgba(255,190,228,0.6);border-top:0;border-left:0;transform:rotate(45deg);bottom:-7px;}
-#astroAsk .aa-box.below .aa-a::after{bottom:auto;top:-7px;transform:rotate(225deg);}
-@keyframes aaIn{to{opacity:1;transform:none;}}
-@media (prefers-reduced-motion: reduce){ #astroAsk .aa-q,#astroAsk .aa-a{animation:none;opacity:1;transform:none;} }
-@media (max-width:480px){ #astroAsk .aa-q{font-size:13px;padding:9px 12px;min-height:42px;} }
+#astroAsk .aa-a .aa-said{font-size:14px;line-height:1.45;}
+#astroAsk .aa-w{display:inline-block;opacity:0;}
+#astroAsk .aa-end{font-size:12px;line-height:1.4;color:rgba(255,214,240,0.82);margin-top:8px;opacity:0;}
+#astroAsk .aa-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+#astroAsk .aa-f{appearance:none;-webkit-appearance:none;border:1px solid rgba(226,190,255,0.38);border-radius:999px;background:rgba(255,255,255,0.07);color:#fff;
+  font-family:inherit;font-size:12px;font-weight:600;line-height:1.25;padding:6px 11px;min-height:30px;cursor:pointer;text-align:left;opacity:0;
+  transition:border-color 0.18s ease, background-color 0.18s ease;}
+#astroAsk .aa-f:hover,#astroAsk .aa-f:focus-visible{border-color:#ffc6ea;background:rgba(255,170,224,0.14);outline:none;}
+@media (pointer:coarse){ #astroAsk .aa-f{min-height:38px;padding:8px 12px;} }
+#astroAsk .aa-dots{position:absolute;left:0;top:100%;width:0;height:0;pointer-events:none;opacity:0;}
+#astroAsk .aa-box.below .aa-dots{top:auto;bottom:100%;}
+#astroAsk .aa-dots span{position:absolute;border-radius:50%;border:1px solid rgba(226,190,255,0.5);
+  background:linear-gradient(160deg,rgba(96,60,150,0.84),rgba(38,22,66,0.88));box-shadow:0 2px 8px rgba(0,0,0,0.4);}
+#astroAsk .aa-dots span:first-child{width:9px;height:9px;left:-5px;top:5px;}
+#astroAsk .aa-dots span:last-child{width:5px;height:5px;left:-3px;top:17px;}
+#astroAsk .aa-box.below .aa-dots span:first-child{top:auto;bottom:5px;}
+#astroAsk .aa-box.below .aa-dots span:last-child{top:auto;bottom:17px;}
+@media (pointer:coarse){
+  /* a phone: no blur behind the glass (it costs frames there), so the glass is nearly solid instead */
+  #astroAsk .aa-q,#astroAsk .aa-a{-webkit-backdrop-filter:none;backdrop-filter:none;}
+  #astroAsk .aa-q{background:linear-gradient(160deg,rgba(58,36,96,0.95),rgba(26,15,46,0.96));}
+  #astroAsk .aa-a{background:linear-gradient(160deg,rgba(58,36,96,0.95),rgba(24,14,44,0.97));}
+}
+@media (max-width:480px){ #astroAsk .aa-q{font-size:13px;padding:9px 13px;min-height:42px;} }
+#astroNow{position:fixed;left:calc(14px + env(safe-area-inset-left, 0px));bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:7;pointer-events:none;box-sizing:border-box;
+  display:flex;align-items:center;gap:10px;max-width:min(290px,calc(100vw - 28px));padding:8px 13px 8px 10px;
+  border:1px solid rgba(226,190,255,0.32);border-radius:14px;background:linear-gradient(160deg,rgba(58,36,96,0.5),rgba(20,12,38,0.7));color:#fff;
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  box-shadow:0 8px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);opacity:0;will-change:transform;font-family:inherit;}
+#astroNow[hidden]{display:none;}
+#astroNow svg{flex:none;display:block;width:58px;height:26px;overflow:visible;}
+#astroNow .an-text{min-width:0;display:flex;flex-direction:column;gap:1px;}
+#astroNow .an-lab{font-size:9.5px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:rgba(255,198,234,0.88);line-height:1.3;}
+#astroNow .an-title{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#astroNow .an-artist{font-size:11px;line-height:1.25;color:rgba(238,236,246,0.68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#astroNow .an-artist:empty{display:none;}
+@media (pointer:coarse){ #astroNow{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,rgba(52,32,88,0.92),rgba(20,12,38,0.95));} }
 `;
-const Q = { el: null, box: null, mode: '', deck: [], timer: 0, bx: -1, by: -1 };
+// cur: the bubble in use (its questions, her answer, or her offer); old: ones fading away; mode: 'q', 'a', 'o' or ''.
+const Q = { el: null, cur: null, old: [], mode: '', deck: [] };
+const NP = { el: null, lab: null, title: null, artist: null, line: null, glow: null, src: null, ok: false, key: null, a: 0, showAt: 0,
+  text: '', state: '', pts: null, raw: null, peak: 0, box: null, wa: -1, off: 0 };
+const MOUSE = { x: 0, y: 0, on: false };                                        // where a mouse pointer last was (a finger does not rest)
+let raf = 0, tickAt = 0;
 function asking(){ return !!Q.mode; }
 function askUI(){
   if(Q.el) return;
-  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  if(!document.getElementById('astroCss')){ const st = document.createElement('style'); st.id = 'astroCss'; st.textContent = CSS; document.head.appendChild(st); }
   Q.el = document.createElement('div'); Q.el.id = 'astroAsk'; Q.el.hidden = true;
-  Q.box = document.createElement('div'); Q.box.className = 'aa-box';
-  Q.el.appendChild(Q.box); document.body.appendChild(Q.el);
+  document.body.appendChild(Q.el);
+  // for a screen reader: one lasting place her answer is put into (a new bubble that arrives full is often not read out)
+  Q.say = document.createElement('div'); Q.say.id = 'astroSay'; Q.say.setAttribute('role', 'status'); Q.say.setAttribute('aria-live', 'polite');
+  document.body.appendChild(Q.say);
   // a tap anywhere else, or Esc, puts them away
-  window.addEventListener('pointerdown', e => { if(Q.mode && !Q.box.contains(e.target) && !(e.target && e.target.id === 'astroAskBtn') && !hit(e.clientX, e.clientY)) closeAsk(); }, true);
-  window.addEventListener('keydown', e => { if(Q.mode && e.key === 'Escape'){ e.stopPropagation(); closeAsk(); } }, true);
+  window.addEventListener('pointerdown', e => { if(Q.cur && !Q.cur.box.contains(e.target) && !(e.target && e.target.id === 'astroAskBtn') && !hit(e.clientX, e.clientY)) closeAsk(); }, true);
+  window.addEventListener('keydown', e => { if(Q.cur && e.key === 'Escape'){ e.stopPropagation(); closeAsk(); } }, true);
+  window.addEventListener('pointermove', e => { if(e.pointerType === 'mouse'){ MOUSE.x = e.clientX; MOUSE.y = e.clientY; MOUSE.on = true; } }, { capture: true, passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { MOUSE.on = false; });
+  window.addEventListener('blur', () => { MOUSE.on = false; });
+  window.addEventListener('resize', () => { if(Q.cur){ Q.cur.w = Q.cur.box.offsetWidth; Q.cur.h = Q.cur.box.offsetHeight; Q.cur.sided = false; } NP.box = null; });
 }
+// What she has been asked since the page opened (asked), and the last few of them, newest last (turns):
+// she does not offer a question twice until every one has been asked, and after an answer she
+// stays on its subject while she knows more about it.
+const T = { asked: new Set(), turns: [] };
+function shuffled(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nextQuestions(n){
   const all = window.LUMINA_SPACE_QA || [];
+  if(T.asked.size >= all.length) T.asked.clear();                              // every one asked: her notebook opens again from the start
   const out = [];
-  while(out.length < n && all.length){
-    if(!Q.deck.length){ Q.deck = all.map((_, i) => i); for(let i = Q.deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [Q.deck[i], Q.deck[j]] = [Q.deck[j], Q.deck[i]]; } }
+  for(let tries = all.length*2 + n; out.length < n && tries > 0; tries--){
+    if(!Q.deck.length) Q.deck = shuffled(all.map((_, i) => i));
     const i = Q.deck.pop();
-    if(!out.includes(i)) out.push(i);
+    if(!T.asked.has(i) && !out.includes(i)) out.push(i);
   }
   return out.map(i => all[i]);
 }
+// After her answer to question i: what else to offer. More on the same subject while she has it; when
+// she has not, she says so (end: that subject's name, or true when her whole notebook has been asked),
+// and offers something from a subject of the last few turns, and something new.
+function followUps(i){
+  const all = window.LUMINA_SPACE_QA || [], t = all[i].t;
+  const left = shuffled(all.map((_, j) => j).filter(j => !T.asked.has(j)));
+  if(!left.length) return { qs: [], end: true };
+  const same = t ? left.filter(j => all[j].t === t) : [];
+  if(same.length) return { qs: same.slice(0, ASTRO.FOLLOW_UPS), end: '' };
+  const qs = [];
+  for(let k = T.turns.length - 2; k >= 0 && !qs.length; k--){                  // back to what was talked about before, if she knows more of it
+    const j = left.find(j => all[j].t && all[j].t === all[T.turns[k]].t);
+    if(j !== undefined) qs.push(j);
+  }
+  for(const j of left){ if(qs.length >= ASTRO.FOLLOW_UPS) break; if(!qs.includes(j) && !qs.some(q => all[q].t === all[j].t)) qs.push(j); }
+  return { qs, end: t || '' };
+}
+// A bubble: its box keeps beside her (place), what is in it comes in piece by piece (items: the
+// questions, or an answer's words), and it leaves on a soft fade.
+function bubble(kind){
+  askUI();
+  const b = { kind, box: document.createElement('div'), pop: document.createElement('div'), glass: [], dots: null,
+    x: 0, y: 0, wx: -1e9, wy: -1e9, w: 0, h: 0, placed: false, sided: false, below: false, tail: -1e9,
+    s: 1, v: 0, a: 0, a0: 1, age: 0, out: -1, outMs: ASTRO.OUT_MS,
+    items: [], it: 0, itemsAt: 0, itemGap: 45, itemMs: 320, rise: '8px', itemsDone: false, read: 0, hover: false };
+  b.box.className = 'aa-box'; b.pop.className = 'aa-pop'; b.box.appendChild(b.pop);
+  return b;
+}
+function show(b){
+  if(Q.cur) leave(Q.cur, 200);
+  Q.el.appendChild(b.box); Q.el.hidden = false;
+  Q.cur = b; Q.mode = b.kind;
+  b.w = b.box.offsetWidth; b.h = b.box.offsetHeight;
+  place(b, 0);
+  if(S.reduce){ finishItems(b); }                                             // Reduce Motion: no spring, no rising words; it only fades in
+  else if(b.kind === 'a'){ b.s = ASTRO.POP_FROM; b.pop.style.transformOrigin = (S.x - b.x).toFixed(1) + 'px ' + (S.y - b.y).toFixed(1) + 'px'; }   // it grows out of her
+  paint(b);
+  wake();
+}
+function leave(b, ms){
+  if(b.out >= 0) return;
+  b.out = 0; b.outMs = S.reduce ? Math.min(ms, 200) : ms; b.a0 = b.a;
+  b.box.classList.add('aa-out');
+  Q.old.push(b);
+}
+function finishItems(b){
+  b.it = b.items.length; b.itemsDone = true;
+  for(const el of b.items) land(el);
+}
+function land(el){ el._t = ''; el.style.transform = ''; el._o = '1.000'; el.style.opacity = '1'; }   // a piece that has arrived
+// Where a bubble belongs: under her if there is room, over her if not (an answer over her, unless that would reach
+// the top corner's buttons), always whole on the screen and clear of the small card in the corner. Which side is
+// settled once, when it opens; after that it only glides.
+function place(b, dt){
+  const vw = window.innerWidth, vh = window.innerHeight, gap = S.unit*1.2 + 12;
+  let floor = vh - 10;
+  if(NP.a > 0.3 && S.x - b.w/2 < cardBox().right + 10) floor = Math.min(floor, cardBox().top - 10);
+  if(!b.sided){
+    b.sided = true;
+    b.below = b.kind !== 'a' ? S.y + gap + b.h <= floor || S.y - gap - b.h < 10 : !(S.y - gap - b.h >= 48);
+    b.box.classList.toggle('below', b.below);
+  }
+  const tx = Math.max(12, Math.min(vw - b.w - 12, S.x - b.w/2));
+  const ty = Math.max(10, Math.min(floor - b.h, b.below ? S.y + gap : S.y - gap - b.h));
+  if(!b.placed){ b.x = tx; b.y = ty; b.placed = true; }
+  else { const k = 1 - Math.exp(-dt/ASTRO.FOLLOW_S); b.x += (tx - b.x)*k; b.y += (ty - b.y)*k; }
+  if(Math.abs(b.x - b.wx) > 0.01 || Math.abs(b.y - b.wy) > 0.01){
+    b.wx = b.x; b.wy = b.y;
+    b.box.style.transform = 'translate3d(' + b.x.toFixed(2) + 'px,' + b.y.toFixed(2) + 'px,0)';
+  }
+  if(b.dots){                                                                  // the two small drops between her and her words keep under her
+    const tail = Math.max(20, Math.min(b.w - 20, S.x - b.x));
+    if(Math.abs(tail - b.tail) > 0.05){ b.tail = tail; b.dots.style.transform = 'translate3d(' + tail.toFixed(2) + 'px,0,0)'; }
+  }
+}
+// One step of a bubble's own motion: its spring, its fade, its pieces arriving, the time it stays.
+function bubbleStep(b, dt){
+  b.age += dt*1000;
+  place(b, dt);
+  if(b.s !== 1 || b.v !== 0){                                                  // the soft spring: a little over its size, then home
+    const steps = Math.max(1, Math.ceil(dt/0.012)), h = dt/steps;               // (small steps, so a slow frame cannot throw it)
+    for(let n = 0; n < steps; n++){ b.v += (-ASTRO.POP_K*(b.s - 1) - ASTRO.POP_C*b.v)*h; b.s += b.v*h; }
+    if(Math.abs(b.s - 1) < 0.0015 && Math.abs(b.v) < 0.02){ b.s = 1; b.v = 0; }
+  }
+  if(b.out >= 0){ b.out += dt*1000; const u = Math.min(1, b.out/b.outMs); b.a = b.a0*(1 - u*u*(3 - 2*u)); }
+  else if(b.a < 1) b.a = Math.min(1, b.a + dt/(S.reduce ? 0.2 : 0.16));
+  if(!b.itemsDone){
+    const t = b.age - b.itemsAt;
+    while(b.it < b.items.length && t >= b.it*b.itemGap + b.itemMs) land(b.items[b.it++]);
+    if(b.it >= b.items.length) b.itemsDone = true;
+  }
+  paint(b);
+  // a pointer resting on it keeps it while it is read (asked of the pointer's own place each step: the bubble glides, and no "leave" is sent for that)
+  b.hover = (MOUSE.on && MOUSE.x >= b.x && MOUSE.x <= b.x + b.w && MOUSE.y >= b.y && MOUSE.y <= b.y + b.h) || b.box.contains(document.activeElement);   // (or the keyboard is on one of its buttons)
+  if(b.out < 0 && b.itemsDone && !b.hover && (b.kind === 'a' || b.kind === 'o')){  // read, and left alone a while: it goes
+    b.read -= dt*1000;
+    if(b.read <= 0 && Q.cur === b) closeAsk();
+  }
+}
+// Write a bubble's look for this frame (transform and opacity only; nothing is written that has not changed).
+function paint(b){
+  const gone = b.out >= 0 ? 1 - b.a/(b.a0 || 1) : 0, sc = b.s*(1 - 0.03*gone);     // on its way out it draws in a touch
+  const tr = Math.abs(sc - 1) < 0.0005 ? '' : 'scale(' + sc.toFixed(4) + ')';
+  if(tr !== b.tr){ b.tr = tr; b.pop.style.transform = tr; }
+  const al = b.a.toFixed(3);
+  if(al !== b.al){ b.al = al; for(const g of b.glass) g.style.opacity = al; }
+  // its pieces: an answer's words arrive inside its glass; the questions are each their own glass, so the bubble's fade is theirs too
+  const t = b.age - b.itemsAt, chips = b.kind !== 'a';
+  for(let i = chips ? 0 : b.it; i < b.items.length; i++){
+    const el = b.items[i];
+    let e = 1;
+    if(i >= b.it){
+      const p = (t - i*b.itemGap)/b.itemMs;
+      if(p <= 0 && !chips) break;
+      e = p <= 0 ? 0 : 1 - Math.pow(1 - Math.min(1, p), 3);
+      const tf = e >= 1 ? '' : 'translate3d(0,calc(' + (1 - e).toFixed(3) + '*' + b.rise + '),0)';
+      if(tf !== el._t){ el._t = tf; el.style.transform = tf; }
+    }
+    const o = (chips ? e*b.a : e).toFixed(3);
+    if(o !== el._o){ el._o = o; el.style.opacity = o; }
+  }
+}
+function chipRow(label){
+  const row = document.createElement('div'); row.className = 'aa-qs';
+  if(label){ row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); }
+  return row;
+}
+function chip(b, row, text, extra, onTap){
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'aa-q' + (extra ? ' ' + extra : ''); el.textContent = text;
+  el.onclick = onTap;
+  row.appendChild(el); b.items.push(el);
+}
 function ask(){
   if(S.fade < 0.5 || !(window.LUMINA_SPACE_QA || []).length) return false;
-  askUI();
-  clearTimeout(Q.timer);
-  const L = S.es ? 'es' : 'en';
-  Q.box.textContent = '';
-  const row = document.createElement('div'); row.className = 'aa-qs'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', S.es ? 'Pregúntale a Lumina' : 'Ask Lumina');
-  nextQuestions(ASTRO.QUESTIONS).forEach((qa, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'aa-q'; b.textContent = qa.q[L] || qa.q.en; b.style.animationDelay = (i*45) + 'ms';
-    b.onclick = () => answer(qa);
-    row.appendChild(b);
-  });
-  Q.box.appendChild(row);
-  Q.mode = 'q'; Q.el.hidden = false; Q.bx = Q.by = -1; follow();
+  const L = S.es ? 'es' : 'en', b = bubble('q');
+  const row = chipRow(S.es ? 'Pregúntale a Lumina' : 'Ask Lumina');
+  nextQuestions(ASTRO.QUESTIONS).forEach(qa => chip(b, row, qa.q[L] || qa.q.en, '', () => answer(qa)));
+  b.pop.appendChild(row);
+  b.a = 1;                                                                     // (each question fades in by itself)
+  show(b);
   return true;
 }
 function answer(qa){
-  const L = S.es ? 'es' : 'en', said = qa.a[L] || qa.a.en;
-  Q.box.textContent = '';
-  const b = document.createElement('div'); b.className = 'aa-a'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
+  const L = S.es ? 'es' : 'en', said = String(qa.a[L] || qa.a.en || ''), b = bubble('a');
+  const g = document.createElement('div'); g.className = 'aa-a';
   const asked = document.createElement('div'); asked.className = 'aa-asked'; asked.textContent = qa.q[L] || qa.q.en;
-  const text = document.createElement('div'); text.className = 'aa-said'; text.textContent = said;
-  b.appendChild(asked); b.appendChild(text); Q.box.appendChild(b);
-  Q.mode = 'a'; Q.bx = Q.by = -1; follow();
-  clearTimeout(Q.timer);
-  Q.timer = setTimeout(closeAsk, Math.max(ASTRO.READ_MS[0], Math.min(ASTRO.READ_MS[1], 3500 + said.length*ASTRO.READ_MS_PER_CHAR)));
+  const text = document.createElement('div'); text.className = 'aa-said';
+  // her words, each its own piece, all in place from the start (unseen): the bubble never changes size as they arrive
+  said.split(/\s+/).filter(Boolean).forEach((w, i) => {
+    if(i) text.appendChild(document.createTextNode(' '));
+    const sp = document.createElement('span'); sp.className = 'aa-w'; sp.textContent = w;
+    text.appendChild(sp); b.items.push(sp);
+  });
+  g.appendChild(asked); g.appendChild(text);
+  // the thread: this question is remembered, and under her answer she offers what else she knows on its subject
+  const all = window.LUMINA_SPACE_QA || [], idx = all.indexOf(qa);
+  let heard = said;
+  if(idx >= 0){
+    T.asked.add(idx); T.turns.push(idx); if(T.turns.length > ASTRO.TURNS) T.turns.shift();
+    const fu = followUps(idx), names = window.LUMINA_SPACE_TOPICS || {};
+    const endText = fu.end === true ? (S.es ? 'Eso es todo lo que hay en mi cuaderno. Puedes preguntarme de nuevo cuando quieras.' : 'That is everything in my notebook. You can ask me again any time.')
+      : fu.end && names[fu.end] ? (S.es ? 'Eso es todo lo que sé sobre ' : 'That is all I know about ') + (names[fu.end][L] || names[fu.end].en) + '.' : '';
+    if(endText){ const end = document.createElement('div'); end.className = 'aa-end'; end.textContent = endText; g.appendChild(end); b.items.push(end); heard += ' ' + endText; }
+    if(fu.qs.length){
+      const row = document.createElement('div'); row.className = 'aa-fs'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', S.es ? 'Sigue preguntando' : 'Ask more');
+      for(const j of fu.qs){
+        const f = document.createElement('button'); f.type = 'button'; f.className = 'aa-f'; f.textContent = all[j].q[L] || all[j].q.en;
+        f.onclick = e => { e.stopPropagation(); if(b.out >= 0) return; if(!b.itemsDone) finishItems(b); else answer(all[j]); };
+        row.appendChild(f); b.items.push(f);
+      }
+      g.appendChild(row);
+    }
+  }
+  b.dots = document.createElement('div'); b.dots.className = 'aa-dots'; b.dots.appendChild(document.createElement('span')); b.dots.appendChild(document.createElement('span'));
+  b.pop.appendChild(g); b.pop.appendChild(b.dots);
+  b.glass = [g, b.dots];
+  const n = b.items.length || 1;
+  b.itemMs = ASTRO.WORD_MS; b.rise = ASTRO.WORD_RISE + 'em'; b.itemsAt = 140;
+  b.itemGap = Math.max(ASTRO.WORD_GAP_MS[0], Math.min(ASTRO.WORD_GAP_MS[1], ASTRO.WORDS_WITHIN_MS/n));
+  b.read = Math.max(ASTRO.READ_MS[0], Math.min(ASTRO.READ_MS[1], 3500 + heard.length*ASTRO.READ_MS_PER_CHAR + (b.items.length && b.items[b.items.length - 1].className === 'aa-f' ? ASTRO.READ_MORE_MS : 0)));   // counted from when her last word is in
+  Q.say.textContent = (qa.q[L] || qa.q.en) + ' ' + heard;
+  g.onclick = () => { if(!b.itemsDone) finishItems(b); else closeAsk(); };     // a tap on it: all her words at once; then, put it away
+  show(b);
 }
 // One bubble she offers by herself (the story behind a sad song). Tapped, she says what `say()` returns; left alone, it goes.
 function offer(text, say){
   if(S.fade < 0.5 || Q.mode) return false;
-  askUI();
-  clearTimeout(Q.timer);
-  Q.box.textContent = '';
-  const row = document.createElement('div'); row.className = 'aa-qs';
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'aa-q aa-offer'; b.textContent = text;
-  b.onclick = () => answer({ q: { en: text }, a: { en: String(say() || '') } });
-  row.appendChild(b); Q.box.appendChild(row);
-  Q.mode = 'o'; Q.el.hidden = false; Q.bx = Q.by = -1; follow();
-  Q.timer = setTimeout(closeAsk, ASTRO.OFFER_MS);
+  const b = bubble('o'), row = chipRow('');
+  chip(b, row, text, 'aa-offer', () => answer({ q: { en: text }, a: { en: String(say() || '') } }));
+  b.pop.appendChild(row);
+  b.a = 1; b.read = ASTRO.OFFER_MS;
+  show(b);
   return true;
 }
-function closeAsk(){
-  clearTimeout(Q.timer);
-  if(!Q.el || !Q.mode) return;
-  Q.mode = ''; Q.el.hidden = true; Q.box.textContent = '';
+// Put them away: a soft fade (hard: at once, for when her picture is given back).
+function closeAsk(hard){
+  if(!Q.el) return;
+  if(Q.cur){ leave(Q.cur, ASTRO.OUT_MS); Q.cur = null; }
+  Q.mode = '';
+  if(Q.say) Q.say.textContent = '';
+  if(hard){ for(const b of Q.old) b.box.remove(); Q.old.length = 0; Q.el.hidden = true; }
+  else wake();
 }
-// The bubbles keep beside her as she drifts: under her if there is room, over her if not, always whole on the screen.
+// Called with every frame of her: bubbles do not outlast her, and their own clock is kept running.
 function follow(){
-  if(!Q.mode) return;
-  if(S.fade < 0.3){ closeAsk(); return; }
-  const vw = window.innerWidth, vh = window.innerHeight, bw = Q.box.offsetWidth, bh = Q.box.offsetHeight, gap = S.unit*1.2 + 12;
-  const below = Q.mode !== 'a' ? S.y + gap + bh <= vh - 10 || S.y - gap - bh < 10 : !(S.y - gap - bh >= 48);   // (an answer sits over her, unless that would reach the top corner's buttons)
-  let x = Math.max(12, Math.min(vw - bw - 12, S.x - bw/2)), y = below ? S.y + gap : S.y - gap - bh;
-  y = Math.max(10, Math.min(vh - bh - 10, y));
-  x = Math.round(x); y = Math.round(y);
-  if(x === Q.bx && y === Q.by) return;
-  Q.bx = x; Q.by = y;
-  Q.box.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-  Q.box.classList.toggle('below', below);
-  Q.box.style.setProperty('--aa-tail', Math.max(18, Math.min(bw - 18, S.x - x)) + 'px');
+  if(Q.mode && S.fade < 0.3) closeAsk();
+  wake();
+}
+
+// --- Now playing -----------------------------------------------------------------
+// A small glass card in the corner while she is out: the song's name, and its
+// sound as a line that moves with the music. The line is the song's own wave
+// (the studio's analyser, about a thirtieth of a second of its low notes),
+// held in place from frame to frame by its likeness to the line already
+// drawn, and eased so it flows instead of flickering.
+function cardUI(){
+  if(NP.el) return;
+  askUI();
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = document.createElement('div'); el.id = 'astroNow'; el.hidden = true; el.setAttribute('aria-hidden', 'true');   // (the song's name is already in the panel for a screen reader)
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 58 26');
+  const defs = document.createElementNS(NS, 'defs'), lg = document.createElementNS(NS, 'linearGradient'); lg.id = 'astroNowInk';
+  for(const [off, col] of [['0', '#ff9ad8'], ['0.55', '#c9a4ff'], ['1', '#9fd4ff']]){ const st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', off); st.setAttribute('stop-color', col); lg.appendChild(st); }
+  lg.setAttribute('gradientUnits', 'userSpaceOnUse'); lg.setAttribute('x1', '0'); lg.setAttribute('x2', '58'); lg.setAttribute('y1', '0'); lg.setAttribute('y2', '0');
+  defs.appendChild(lg); svg.appendChild(defs);
+  const path = (wide, alpha) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'url(#astroNowInk)'); p.setAttribute('stroke-width', wide);
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', alpha); svg.appendChild(p); return p; };
+  NP.glow = path('5', '0.2'); NP.line = path('1.7', '1');
+  const text = document.createElement('div'); text.className = 'an-text';
+  NP.lab = document.createElement('div'); NP.lab.className = 'an-lab';
+  NP.title = document.createElement('div'); NP.title.className = 'an-title';
+  NP.artist = document.createElement('div'); NP.artist.className = 'an-artist';
+  text.appendChild(NP.lab); text.appendChild(NP.title); text.appendChild(NP.artist);
+  el.appendChild(svg); el.appendChild(text); document.body.appendChild(el);
+  NP.el = el; NP.pts = new Float32Array(ASTRO.WAVE_PTS); NP.raw = new Float32Array(ASTRO.WAVE_PTS);
+}
+const NO_BOX = { right: -1e9, top: 1e9 };
+function cardBox(){
+  if(!NP.el || NP.el.hidden) return NO_BOX;
+  if(!NP.box){ const r = NP.el.getBoundingClientRect(); NP.box = { right: r.right, top: r.top - NP.off }; }   // (where it rests, not where its way in has it now)
+  return NP.box;
+}
+function cardStep(dt, live){
+  const src = live ? NP.src : null, nowMs = performance.now();
+  if(!src && !NP.el) return;
+  cardUI();
+  if(src && src.key !== NP.key && NP.a <= 0.02){                               // a new song: its name goes in while the card is out of sight
+    NP.showAt = nowMs + ASTRO.NOW_AFTER_MS;                                    // (the studio's own title sign has the screen first, and the song's tags are read by then)
+    NP.key = src.key; NP.text = '';
+  }
+  const mine = !!src && src.key === NP.key;
+  if(mine){
+    const text = (src.title || '') + '\n' + (src.artist || '');
+    if(text !== NP.text){ NP.text = text; NP.title.textContent = src.title || ''; NP.artist.textContent = src.artist || ''; NP.box = null; }
+    const state = src.playing ? 'on' : 'off';
+    if(state !== NP.state){ NP.state = state; NP.lab.textContent = src.playing ? (S.es ? 'Sonando' : 'Now playing') : (S.es ? 'En pausa' : 'Paused'); }
+  }
+  const want = ASTRO.NOW && mine && NP.ok && !!src.title && nowMs >= NP.showAt && !document.body.classList.contains('cinema') ? 1 : 0;   // (cinema: everything of the page hides, the card too)
+  NP.a += Math.max(-dt/0.3, Math.min(dt/0.5, want - NP.a));
+  if(NP.a <= 0.002 && !want){ if(!NP.el.hidden){ NP.el.hidden = true; NP.box = null; NP.wa = -1; } return; }
+  if(NP.el.hidden){ NP.el.hidden = false; NP.box = null; }
+  const e = NP.a*NP.a*(3 - 2*NP.a);
+  if(Math.abs(e - NP.wa) > 0.002){ NP.wa = e; NP.el.style.opacity = e.toFixed(3); NP.off = e > 0.998 ? 0 : (1 - e)*8; NP.el.style.transform = NP.off ? 'translate3d(0,' + NP.off.toFixed(2) + 'px,0)' : ''; }
+  wave(dt, mine && src.playing && src.wave ? src.wave() : null);
+}
+function wave(dt, data){
+  const N = NP.pts.length, raw = NP.raw;
+  let peak = 0;
+  if(data && data.length >= 512){
+    // The low notes' shape: each point is the wave averaged over a short stretch (so the fast ripple of the high
+    // notes is gone). Of all the stretches in reach, the one drawn is the one most like the line already on the
+    // card (an oscilloscope's trigger, by likeness): the same wave stays in the same place from frame to frame,
+    // so the line flows from one shape to the next instead of jumping, and easing it does not flatten it.
+    const len = data.length, span = Math.min(len - 256, ASTRO.WAVE_SPAN), step = span/N, w = Math.max(8, Math.round(step));
+    if(!NP.sum || NP.sum.length !== len + 1) NP.sum = new Float64Array(len + 1);
+    const sum = NP.sum, pts = NP.pts;
+    for(let i = 0; i < len; i++) sum[i + 1] = sum[i] + data[i] - 128;
+    const avg = i => (sum[i + w] - sum[i])/w, last = len - span - w;
+    let had = 0;
+    for(let j = 0; j < N; j++) had += pts[j]*pts[j];
+    let s0 = 0, best = -Infinity;
+    if(had > 0.02){
+      for(let i = 0; i < last; i += 4){
+        let dot = 0;
+        for(let j = 0; j < N; j++) dot += avg(i + Math.round(j*step))*pts[j];
+        if(dot > best){ best = dot; s0 = i; }
+      }
+    } else {                                                                   // (a flat line has no likeness to keep: start where the slow wave climbs steepest through its middle)
+      for(let i = 4, prev = avg(0); i < last; i += 4){ const v = avg(i); if(prev < 0 && v >= 0 && v - prev > best){ best = v - prev; s0 = i; } prev = v; }
+    }
+    for(let j = 0; j < N; j++){
+      const v = avg(s0 + Math.round(j*step))/128;
+      raw[j] = v; if(Math.abs(v) > peak) peak = Math.abs(v);
+    }
+  } else raw.fill(0);
+  // its height follows the song's own loudness, slowly: a quiet song still moves, a loud one never fills the card
+  NP.peak += (peak - NP.peak)*Math.min(1, dt/(peak > NP.peak ? 0.12 : 2));
+  const gain = Math.min(ASTRO.WAVE_GAIN_MAX, 0.82/Math.max(NP.peak, 0.012)), k = 1 - Math.exp(-dt/(S.reduce ? ASTRO.WAVE_TAU*3 : ASTRO.WAVE_TAU));
+  let moved = 0;
+  for(let j = 0; j < N; j++){
+    const want = Math.max(-1, Math.min(1, raw[j]*gain))*Math.sin(Math.PI*j/(N - 1))*(S.reduce ? 0.5 : 1);   // (its two ends rest on the middle)
+    const d = (want - NP.pts[j])*k; NP.pts[j] += d; moved += Math.abs(d);
+  }
+  if(moved < 0.0005 && NP.d) return;                                           // nothing to redraw (silence, or paused)
+  const W = 58, H = 26, mid = H/2, amp = H/2 - 2.5, X = j => 2 + (W - 4)*j/(N - 1), Y = j => mid - NP.pts[j]*amp;
+  let d = 'M' + X(0).toFixed(1) + ' ' + Y(0).toFixed(2);
+  for(let j = 1; j < N - 1; j++) d += 'Q' + X(j).toFixed(1) + ' ' + Y(j).toFixed(2) + ' ' + ((X(j) + X(j + 1))/2).toFixed(1) + ' ' + ((Y(j) + Y(j + 1))/2).toFixed(2);
+  d += 'L' + X(N - 1).toFixed(1) + ' ' + Y(N - 1).toFixed(2);
+  NP.d = d; NP.line.setAttribute('d', d); NP.glow.setAttribute('d', d);
+}
+
+// --- Their clock -----------------------------------------------------------------
+// The bubbles and the card run on the screen's own clock (requestAnimationFrame),
+// not the scene's: the scene may draw at half the screen's rate, the words must not.
+// It runs only while there is something of theirs to move.
+function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
+function tick(now){
+  raf = 0;
+  const slept = !!tickAt && now - tickAt > 300;                                // (the page was out of sight: the scene has not had its frame yet either)
+  const dt = Math.max(0, Math.min(0.25, (now - (tickAt || now))/1000));         // (real time, even where the screen draws slowly: a fade takes as long at 15 frames a second as at 120)
+  tickAt = now;
+  const live = slept || performance.now() - S.realAt < 700;                    // the scene is still drawing her
+  if(Q.cur) bubbleStep(Q.cur, dt);
+  for(let i = Q.old.length - 1; i >= 0; i--){
+    const b = Q.old[i];
+    bubbleStep(b, dt);
+    if(b.out >= b.outMs){ b.box.remove(); Q.old.splice(i, 1); }
+  }
+  if(Q.el && !Q.cur && !Q.old.length && !Q.el.hidden) Q.el.hidden = true;
+  cardStep(dt, live);
+  if(Q.cur || Q.old.length || NP.a > 0.002 || (live && NP.src && NP.ok)) raf = requestAnimationFrame(tick);
+  else tickAt = 0;
 }
 
 function dispose(){
-  closeAsk();
+  closeAsk(true);
+  if(raf){ cancelAnimationFrame(raf); raf = 0; }
+  tickAt = 0;
+  if(NP.el){ NP.el.hidden = true; NP.a = 0; NP.wa = -1; NP.box = null; NP.key = null; NP.src = null; NP.showAt = 0; }
   if(gl){
     gl.scene.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
     gl.renderer.dispose();
@@ -499,5 +860,5 @@ function dispose(){
   S.placed = false; S.fade = 0; S.last = 0; S.loop = -1;
 }
 
-window.LuminaAstro = { ASTRO, frame, hit, ask, offer, closeAsk, asking, loop, dispose, state: S, ready: !!THREE };
+window.LuminaAstro = { ASTRO, frame, hit, ask, offer, closeAsk, asking, loop, dispose, state: S, bubbles: Q, card: NP, thread: T, ready: !!THREE };
 })();
