@@ -268,6 +268,10 @@ const NOWLIGHT = {
   END_FIRST: 0.03,       // the first frame begins to come up this far into the ending...
   END_RISE: 0.14,        // ...each takes this share of it to come up...
   END_BY: 0.85,          // ...and the last is up this far through it: what is left (four and a half seconds of thirty) is the last note's wave
+  // the cards stay clear of the light: however loud the bass or big the solo, the light round the film keeps under a ceiling,
+  // and an eye from Vision over the film (its sheen is light added to the bright shapes) eases off as the light grows
+  CLEAR: { OVER: 0.07, EYE_FROM: 0.55, EYE_MIN: 0.3, EYE_IN_S: 0.3, EYE_HOLD_S: 1.5, EYE_OUT_S: 2.5 },   // ← the most a solo's bloom lays over the cards · the glow from which an eye's sheen eases · the least it eases to (at a full glow, or a full bloom) · how soon it answers a light that grows, how long it then holds, and how slowly all of it comes back (seconds: it goes with the light's strength, not with each kick of it)
+  END_EYE: [0.05, 0.4],  // the ending's eye (the page lends its butterfly eye, Vision, to the ending): it begins to come this far into the ending, and is all there by this far (about a second and a half in, to twelve)
   END_WIDE: [0.04, 0.8], // the eye draws back between these, until the whole film is in view
   END_FIT: 0.86,         // ...filling this share of the screen
   END_DIST: [26, 84],    // the nearest and the farthest it stands for that
@@ -303,7 +307,10 @@ const NOWLIGHT = {
     SOLO_HOLD_S: 1,       // ...held this long before it counts
     STAY_S: [4, 6],       // a shape stays at least this long: before or after a solo's spiral, and otherwise
     MORPH_S: [2, 4],      // seconds one shape takes to become another
-    CALM: 0.75, CALM_W: 2.4,   // round the light's card the strip moves this much less, over about this many frames either side: the card can be read
+    SWAY: 2.5,            // ← how far the tail (the strip away from the light's card) swings: this many times the shapes' own sizes (the twist is not made bigger: no frame turns its edge to the eye)
+    KICK: 0.3, KICK_IN_S: 0.25, KICK_BACK_S: 0.8,   // a bass hit swells the tail up to this much wider (about half of it shows: it is easing back as it rises), at its widest about this long after the hit, and back over about the second; it starts and stops gently, so the strip's two sides never jolt
+    LOUD_WIDE: 0.3, LOUD_SLOW: 0.55, LOUD_S: 1.5,     // a loud part: the swing this much wider and this much slower, eased in and out over about this long
+    CALM: 1, CALM_W: 2.4, STEADY: 1.8, CALM_S: 2.5,   // round the light's card the strip moves this much less: not at all within STEADY frames of the light (its card and its two neighbours, edge to edge), and it eases back over about CALM_W frames past that; it comes and goes (the light going out at the strip's end, coming up at its beginning) over about CALM_S
     SPIRAL_GROW: 7,       // the spiral is at its widest this many frames from the light
     ENDS: [0.3, 5],       // the strip's two ends do not dance: still within the first of these (in frames) of either end, the whole dance from the second on
     END: [0.02, 0.3],     // through this part of the ending it eases back into its arc
@@ -726,6 +733,44 @@ function endingLit(turn, e, n){
   if(!(e > 0)) return 0;
   const start = N.END_FIRST + (N.END_BY - N.END_FIRST - N.END_RISE)*(n > 1 ? turn/(n - 1) : 0);
   return sstep(start, start + N.END_RISE, e);
+}
+// The ending's eye: how much of it shows, 0..1, e of the way through the
+// ending (0..1). The page lends its butterfly eye to the ending by this much:
+// nothing of it before the ending, all of it from END_EYE's second number on,
+// and the same way back as the ending lets go.
+function endingEye(e){
+  const E = NOWLIGHT.END_EYE;
+  return e > 0 ? sstep(E[0], E[1], e) : 0;
+}
+// A solo's bloom over the cards (the one light drawn in front of the film):
+// how much of it shows, for a bloom of 0..1.
+function overLight(bloom){ return NOWLIGHT.CLEAR.OVER*bloom; }
+// How much of its sheen an eye from Vision keeps over the film, 1 down to
+// CLEAR.EYE_MIN: all of it under a quiet light, less as the glow passes
+// CLEAR.EYE_FROM or a solo blooms, so the cards are never lost in added light.
+function eyeEase(glow, bloom){
+  const C = NOWLIGHT.CLEAR;
+  const heat = clamp01(Math.max((glow - C.EYE_FROM)/(1 - C.EYE_FROM), bloom));
+  return 1 - (1 - C.EYE_MIN)*heat*heat*(3 - 2*heat);
+}
+// The same, as the page keeps it from frame to frame. A light that grows is
+// answered soon (CLEAR.EYE_IN_S); what it came down to is then held
+// (EYE_HOLD_S) and only after that does all of it come back, slowly
+// (EYE_OUT_S). So under a kicking bass it rests at what the kicks' tops ask
+// for and does not ripple with the beat. step(dt, glow, bloom) gives the
+// share; reset() is all of it again (another style on screen).
+function createEyeEase(){
+  const C = NOWLIGHT.CLEAR, S = { k: 1, hold: 0 };
+  return { state: S,
+           step: function(dt, glow, bloom){
+             dt = Math.max(0, dt);
+             const to = eyeEase(glow, bloom);
+             if(to < S.k){ S.k += (to - S.k)*(1 - Math.exp(-dt/C.EYE_IN_S)); S.hold = C.EYE_HOLD_S; }
+             else if(S.hold > 0) S.hold -= dt;
+             else S.k += (to - S.k)*(1 - Math.exp(-dt/C.EYE_OUT_S));
+             return S.k;
+           },
+           reset: function(){ S.k = 1; S.hold = 0; return 1; } };
 }
 // The last note. step(dt, e, U, glow) once a frame: e of the way through the
 // ending, the light at U (in frames) and glowing `glow`. It gives
@@ -1900,7 +1945,8 @@ const SHAPES = {
 };
 const SHAPE_PARTS = ['wave', 'depth', 'helix', 'spiral', 'twist'];
 // The dance. step(dt, o) once a frame; o: { playing, reduce, energy, solo,
-// bass, pace, lightU, here, ending, warm }:
+// bass, beats, pace, lightU, here, ending, warm }:
+//   beats   the light's count of bass hits: each new one kicks the tail a little
 //   energy  0..1  how big the song is just now (quiet: the arc; loud, a chorus: big curves, a new one each time)
 //   solo    0..1  a solo (the spiral)
 //   warm    false while a new song is still being read: its size is not believed yet
@@ -1914,7 +1960,8 @@ function createDance(base){
   const N = NOWLIGHT.DANCE, M = base.M, TAU2 = Math.PI*2;
   const D = { P: new Float32Array(base.C), A: new Float32Array(M*3), amt: 0, phase: 0, t: 0,
               shape: 'arc', since: 1e9, cur: Object.assign({}, SHAPES.arc), from: Object.assign({}, SHAPES.arc), to: SHAPES.arc, k: 1, morphS: N.MORPH_S[0], morphs: 0,
-              loud: false, loudT: 0, quietT: 0, loudFor: 0, soloT: 0, turn: -1, tilt: 0 };
+              loud: false, loudT: 0, quietT: 0, loudFor: 0, soloT: 0, turn: -1, tilt: 0,
+              hit: 0, aim: 0, kick: 0, kickV: 0, beat: undefined, wide: 0, here: -1, cu: 0 };   // here, cu: the calm round the light, eased, and where it is   // hit, aim, kick, kickV: a bass hit, what it asks of the tail (eased), and the tail's kick from it, and how fast that is going; beat: the light's count of them; wide: how loud the part is, eased
   for(let i = 0; i < M*3; i++) D.A[i] = base.B[i]*base.filmH;
   const tw = new Float32Array(M), ends = new Float32Array(M), tmp = [0, 0, 0];
   for(let i = 0; i < M; i++){ const U = base.U0 + i*base.dU; ends[i] = sstep(N.ENDS[0], N.ENDS[1], U)*(1 - sstep(base.n - N.ENDS[1], base.n - N.ENDS[0], U)); }   // (the light goes out at one end and comes up at the other: the calm round it comes and goes there, so nothing there is left to be thrown about)
@@ -1946,17 +1993,39 @@ function createDance(base){
     const size = o.playing ? N.SIZE[0] + N.SIZE[1]*clamp01(o.bass || 0) + N.SIZE[2]*clamp01(o.energy || 0) : N.REST;
     const to = o.reduce ? 0 : N.AMOUNT*size*(1 - sstep(N.END[0], N.END[1], clamp01(o.ending || 0)));
     D.amt += (to - D.amt)*lerp(o.reduce ? N.STILL_S : N.AMOUNT_S); if(D.amt < 2e-3 && to === 0) D.amt = 0;   // (under a five-hundredth of its size it is the arc: nothing to see in the last step)
-    // how far its waves have travelled: with the tempo (they stop where they are with Reduce Motion)
-    if(!o.reduce){ D.phase += TAU2*dt*Math.max(0, o.pace || 0)*N.TRAVEL; if(D.phase > TAU2*10) D.phase -= TAU2*10; }
+    // a bass hit: a small kick, eased in and eased back (none with Reduce Motion, or nothing playing). It goes
+    // through three easings, so it never starts or stops all at once: a kick that leapt (as it once did, in
+    // 50 ms) jolted the far parts of the strip on every beat, a hiccup at both sides of the screen
+    const beat = o.beats;
+    if(beat !== undefined && D.beat !== undefined && beat !== D.beat && o.playing && !o.reduce) D.hit = 1;
+    D.beat = beat;
+    if(o.reduce || !o.playing) D.hit = 0;
+    D.hit *= Math.exp(-dt/(N.KICK_BACK_S/3));             // (by about KICK_BACK_S past its widest it is all but back)
+    D.aim += (D.hit - D.aim)*lerp(N.KICK_IN_S/3);
+    { const w = 3/N.KICK_IN_S, e = D.kick - D.aim, c = D.kickV + w*e, ew = Math.exp(-w*dt);   // the kick follows like a soft spring that never overshoots: its pace changes smoothly too
+      D.kick = D.aim + (e + c*dt)*ew; D.kickV = (D.kickV - w*c*dt)*ew; }
+    if(D.hit === 0 && D.kick < 1e-4 && D.aim < 1e-4){ D.kick = D.aim = D.kickV = 0; }
+    // a loud part: a wider, slower swing
+    D.wide += ((D.loud && !o.reduce ? 1 : 0) - D.wide)*lerp(N.LOUD_S);
+    // how far its waves have travelled: with the tempo, slower through a loud part (they stop where they are with Reduce Motion)
+    if(!o.reduce){ D.phase += TAU2*dt*Math.max(0, o.pace || 0)*N.TRAVEL*(1 - N.LOUD_SLOW*D.wide); if(D.phase > TAU2*10) D.phase -= TAU2*10; }
+    const swing = N.SWAY*(1 + N.LOUD_WIDE*D.wide)*(1 + N.KICK*D.kick);   // the tail's swing (its place; not its twist)
     // the strip
-    const c = D.cur, L = N.LEN, ph = D.phase, lightU = o.lightU === undefined ? -1e9 : o.lightU, here = o.lightU === undefined ? 0 : clamp01(o.here === undefined ? 1 : o.here), C = base.C, B = base.B, Nn = base.N, P = D.P, A = D.A;
+    const c = D.cur, L = N.LEN, ph = D.phase, lightU = o.lightU === undefined ? -1e9 : o.lightU, hereTo = o.lightU === undefined ? 0 : clamp01(o.here === undefined ? 1 : o.here), C = base.C, B = base.B, Nn = base.N, P = D.P, A = D.A;
+    // the calm round the light comes and goes slowly, so the tail's full swing is never let loose there all at once;
+    // when the light leaps (from the strip's end to its beginning) the calm fades where it was, and only then goes after it
+    if(D.here < 0){ D.here = hereTo; D.cu = lightU; }
+    const leapt = Math.abs(lightU - D.cu) > 2;
+    if(!leapt || D.here < 0.01) D.cu = lightU;
+    { const to = leapt ? 0 : hereTo, most = dt/N.CALM_S; D.here += Math.max(-most, Math.min(most, to - D.here)); }   // (at an even pace: no sudden start)
+    const here = D.here, calmU = D.cu;
     if(D.amt === 0){ P.set(C); for(let i = 0; i < M*3; i++) A[i] = B[i]*base.filmH; D.tilt = 0; return D; }
     for(let i = 0; i < M; i++){
-      const U = base.U0 + i*base.dU, far = (U - lightU)/N.CALM_W, a = D.amt*ends[i]*(1 - N.CALM*here*Math.exp(-far*far));
-      const r = c.helix + c.spiral*(1 - here + here*Math.min(1, Math.abs(U - lightU)/N.SPIRAL_GROW)), th = TAU2*U/L.HELIX - 0.8*ph;
+      const U = base.U0 + i*base.dU, far = Math.max(0, Math.abs(U - calmU) - N.STEADY)/N.CALM_W, a = D.amt*ends[i]*(1 - N.CALM*here*Math.exp(-far*far));
+      const r = c.helix + c.spiral*(1 - here + here*Math.min(1, Math.abs(U - calmU)/N.SPIRAL_GROW)), th = TAU2*U/L.HELIX - 0.8*ph;
       const up = a*(c.wave*Math.sin(TAU2*U/L.WAVE - ph) + r*Math.cos(th)), out = a*(c.depth*Math.sin(TAU2*U/L.DEPTH - 0.7*ph + 1.3) + r*Math.sin(th));
       tw[i] = a*c.twist*Math.sin(TAU2*U/L.TWIST - 0.6*ph + 0.5);
-      for(let k = 0; k < 3; k++) P[i*3 + k] = C[i*3 + k] + B[i*3 + k]*up + Nn[i*3 + k]*out;
+      for(let k = 0; k < 3; k++) P[i*3 + k] = C[i*3 + k] + (B[i*3 + k]*up + Nn[i*3 + k]*out)*swing;
     }
     // the film's "up" there: turned by the twist, and square to the way the strip now runs (so a frame stays a rectangle)
     let least = 1;
@@ -2477,7 +2546,7 @@ function create(THREE, doc, random){
   }
   const glowMap = glowTex([[0, 1], [0.16, 0.62], [0.36, 0.26], [0.62, 0.08], [1, 0]]);
   const mkGlow = order => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true })); s.renderOrder = order; scene.add(s); return s; };
-  const glow = mkGlow(1), halo = mkGlow(1);
+  const glow = mkGlow(1);                                           // (the wide halo that sat round it, a blurred smear over the film, is gone)
   const bloomS = mkGlow(4);                                           // a solo's bloom: over the film, faint and wide
 
   // the ghost side: its smoke and dust (points) and its lines (small flat
@@ -2744,7 +2813,7 @@ function create(THREE, doc, random){
       end.swell += (F.swell - end.swell)*(1 - Math.exp(-dt/(N.FINALE.SWELL_S/2.5)));
       if(end.swell < 0.001 && !F.swell) end.swell = 0; }
     // the strip's dance: its shape for this moment
-    dance.step(dt, { playing: !!o.playing, reduce: reduce, energy: o.energy, solo: o.solo, bass: L.even, pace: L.speed, lightU: on.U, here: on.here, ending: e, warm: o.warm });
+    dance.step(dt, { playing: !!o.playing, reduce: reduce, energy: o.energy, solo: o.solo, bass: L.even, beats: L.beats, pace: L.speed, lightU: on.U, here: on.here, ending: e, warm: o.warm });
     // the ghost side: whether one comes now, and where the one that is there has got to
     { const GS = N.GHOST, D = dance.state, to = o.ghost ? 1 : 0;
       if(ghost.on !== to){ ghost.on += (to - ghost.on)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(to - ghost.on) < 0.004) ghost.on = to; }
@@ -2848,12 +2917,9 @@ function create(THREE, doc, random){
     const big = 1 + N.FINALE.SWELL*end.swell;              // the last note: it swells
     glow.scale.setScalar(filmH*(2.5 + 1.1*L.glow + 1.6*L.bloom)*(1 + 0.7*far)*big);
     glow.material.opacity = g*Math.min(1, 0.54 + 0.4*L.glow + 0.2*end.swell);
-    halo.position.copy(glow.position);
-    halo.scale.setScalar(filmH*(5.2 + 1.6*L.glow + 5*L.bloom)*(1 + 1.4*far)*big);
-    halo.material.opacity = g*(0.16 + 0.14*L.glow + 0.1*L.bloom + 0.06*far + 0.1*end.swell);
     bloomS.position.copy(lp);
     bloomS.scale.setScalar(filmH*(3 + 6*L.bloom));
-    bloomS.material.opacity = g*0.16*L.bloom;
+    bloomS.material.opacity = g*overLight(L.bloom);
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
 
     renderer.render(scene, camera);
@@ -2880,7 +2946,7 @@ function create(THREE, doc, random){
                     ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView } };
 }
 
-const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, createFinale: createFinale, createLight: createLight,
+const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, createFinale: createFinale, createLight: createLight,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
