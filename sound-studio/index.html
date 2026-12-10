@@ -43,7 +43,7 @@
   /* One glass for the panel and every card (help, tap along, tap test, paused,
      song complete): the room shows through, softened, and a hairline of the
      room's colour sits just inside the edge. */
-  #panel,#hint,.ts-card,#gamePause .card,#summary .card{
+  #panel,#hint,.ts-card,#gamePause .card,#summary .card,#titleCard{
     background:var(--glass);border:1px solid var(--line);border-radius:16px;color:var(--ink);
     -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
     box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(var(--room),0.12);}
@@ -216,37 +216,56 @@
   #hintClose{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;background:none;color:var(--mute);
     font-size:20px;line-height:1;cursor:pointer;border-radius:8px;font-family:inherit;}
   #hintClose:hover{color:#fff;background:var(--fill-2);}
-  /* --- Title card: the song's name comes up like a neon sign --- */
-  #titleCard{position:fixed;left:0;right:0;bottom:9%;z-index:7;text-align:center;   /* above the cords, the water and the veils */
-    pointer-events:none;opacity:0;transition:opacity 1.5s ease;
-    --tc-glow:0,255,242;}   /* the sign's colour: the room's own, set from script (tuneLyricsToRoom) */
-  #titleCard img{display:block;width:76px;height:76px;object-fit:cover;margin:0 auto 12px;border-radius:6px;
-    box-shadow:0 6px 24px rgba(0,0,0,0.6), 0 0 22px rgba(var(--tc-glow),0.8), 0 0 50px rgba(var(--tc-glow),0.45);}
-  #titleCard img[hidden]{display:none;}
-  #titleCard .tc-sub{font-family:'Consolas','Courier New',monospace;   /* its own lettering, as it always was: the page's changed, the sign's did not */
-    font-size:11px;letter-spacing:5px;color:#fff;
-    text-transform:uppercase;margin-bottom:7px;
-    text-shadow:0 0 6px rgba(var(--tc-glow),1), 0 0 16px rgba(var(--tc-glow),0.8), 0 1px 3px rgba(0,0,0,0.8), 0 2px 14px rgba(0,0,0,0.7);}
-  /* White-hot letters in a halo of the room's colour, wide and soft to tight
-     and hot, over the same dark halo the words have so it reads over the
-     cords. The glow is listed first: a text-shadow paints its first entry on
-     top. Kept in step with paintTitleCardInto, which paints it into a take. */
-  #titleCard .tc-name{font-family:Georgia,'Times New Roman',serif;font-weight:400;
-    font-size:clamp(24px,3vw,42px);color:#fff;letter-spacing:5px;
-    text-shadow:0 0 5px rgba(var(--tc-glow),1), 0 0 5px rgba(var(--tc-glow),1), 0 0 18px rgba(var(--tc-glow),1), 0 0 40px rgba(var(--tc-glow),0.8), 0 0 80px rgba(var(--tc-glow),0.5),
-                0 1px 3px rgba(0,0,0,0.8), 0 2px 16px rgba(0,0,0,0.75);}
+  /* --- Now playing: one card for every style, in the panel's glass (see
+     "One glass for the panel and every card", which it joins). As a song
+     begins it comes up big in the middle, cover and name, for a few seconds;
+     then, only while Lumina is out (the small card is hers), it settles
+     small in the corner, with the song's name, who it is by, and its sound
+     as a line that moves with the music. It changes size only
+     while out of sight: it fades out, and fades in as the other. Set from
+     script (nowCardStep); a take paints it as it is (paintTitleCardInto). --- */
+  #titleCard{position:fixed;left:calc(14px + env(safe-area-inset-left, 0px));bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:7;
+    pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:10px;
+    max-width:min(290px,calc(100vw - 28px));padding:8px 13px 8px 10px;border-radius:14px;opacity:0;will-change:opacity;}
+  #titleCard[hidden]{display:none;}
+  #titleCard img{display:none;flex:none;object-fit:cover;border-radius:8px;}
+  #titleCard .tc-wave{flex:none;display:block;width:58px;height:26px;overflow:visible;}
+  #titleCard .tc-wave path{fill:none;stroke:rgb(var(--room));stroke-linecap:round;stroke-linejoin:round;}
+  #titleCard .tc-wave .tc-wave-glow{stroke-width:5;opacity:0.22;}
+  #titleCard .tc-wave .tc-wave-line{stroke-width:1.7;}
+  #titleCard .tc-text{min-width:0;display:flex;flex-direction:column;gap:1px;}
+  #titleCard .tc-sub{font-size:9.5px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:rgba(var(--room),0.95);line-height:1.3;}
+  #titleCard .tc-name{font-size:13px;font-weight:600;color:#fff;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #titleCard .tc-artist{font-size:11px;line-height:1.25;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #titleCard .tc-artist:empty{display:none;}
+  /* big, as a song begins: in the middle, the cover over the name */
+  #titleCard.big{left:50%;bottom:9%;transform:translateX(-50%);flex-direction:column;gap:10px;text-align:center;
+    max-width:min(460px,calc(100vw - 28px));padding:16px 26px 15px;border-radius:18px;}
+  #titleCard.big img:not([hidden]){display:block;width:72px;height:72px;box-shadow:0 6px 20px rgba(0,0,0,0.5);}
+  #titleCard.big .tc-wave{display:none;}
+  #titleCard.big .tc-text{gap:4px;align-items:center;}
+  #titleCard.big .tc-sub{font-size:11px;letter-spacing:0.18em;}
+  #titleCard.big .tc-name{font-size:clamp(19px,2.2vw,28px);white-space:normal;text-wrap:balance;}
+  #titleCard.big .tc-artist{font-size:13px;white-space:normal;}
   /* --- Lyrics: the song's words from a .lrc file, in the middle of the
      screen. The sung line sits at the centre and the lines roll up past it.
      There is no panel behind them, only a dark shadow hugging the letters,
      so the scene stays whole and the words still read over its brightest
      parts. Each line is placed from script (see placeLyrics); CSS only
      eases it there. --- */
-  #lyrics{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden;
+  #lyrics{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden;transform:translateY(calc(-1px*var(--lyr-lift,0)));   /* a style can ask the words to keep above a line of its own (lyricsKeepAbove) */
     font-size:clamp(20px,2.1vw,40px);opacity:0;transition:opacity 0.6s ease;
     /* the glow's colour, strength and reach — set from script as the room's
        colour story moves and a chorus lifts (tuneLyricsToRoom) */
     --lyr-glow:0,255,242;--lyr-glow-a:0.6;--lyr-glow-r:20px;--lyr-ink:255,255,255;}
   #lyrics.on{opacity:1;}
+  /* The words' shadow: one soft dark ellipse behind the lines, as strong as
+     what is behind them needs (--lyr-back, 0 over a calm dark scene; set
+     from script, lyricsBackStep and LYR_BACK). Only its opacity moves. Its height is
+     LYR_BACK_EM: keep in step. */
+  #lyrics::before{content:'';position:absolute;left:50%;top:50%;width:min(100vw,1200px);height:7em;
+    transform:translate(-50%,-50%);pointer-events:none;opacity:var(--lyr-back,0);will-change:opacity;
+    background:radial-gradient(closest-side,rgba(0,0,0,0.72),rgba(0,0,0,0.5) 50%,rgba(0,0,0,0) 100%);}
   .lyr-line{position:absolute;top:50%;left:0;right:0;margin:0 auto;width:min(86vw,1000px);
     font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.3;letter-spacing:0.4px;
     color:#fff;text-align:center;white-space:pre-line;text-wrap:balance;
@@ -279,6 +298,9 @@
      change fades the words out and back in their new lettering. */
   #lyrics.room-tree .lyr-line{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Baskerville,Georgia,serif;font-style:italic;letter-spacing:0.2px;}
   #lyrics.room-synapse .lyr-line{font-family:'Helvetica Neue','Avenir Next',Helvetica,Arial,sans-serif;font-weight:300;letter-spacing:1.6px;}
+  /* Through the Cupola the words sit in its round window: a line no wider
+     than the window, so it wraps inside it instead of crossing the frame. */
+  #lyrics.room-cupola .lyr-line{width:min(62vw,58vh,1000px);}
   #lyrics.swapping{opacity:0 !important;transition:opacity 0.45s ease;}
   /* The breath: the sung line's glow, its own layer, with a floor while the
      line is sung and swelling with the voice above it. Only its opacity
@@ -361,7 +383,7 @@
   #scoreHud .cmb[data-heat="3"]{color:#fff;font-size:24px;
     text-shadow:0 0 6px #f29be0, 0 0 18px rgba(242,155,224,0.7);}
   #scoreHud .bst{font-size:11px;font-weight:600;color:var(--mute);min-height:13px;text-shadow:0 1px 3px rgba(0,0,0,0.7);}
-  #scoreHud .jdg{font-size:15px;font-weight:700;min-height:18px;margin-top:3px;}
+  #scoreHud .jdg{font-size:15px;font-weight:700;min-height:18px;margin-top:3px;visibility:hidden;}   /* the verdict is the word that floats up its lane: said once, where you are looking (its room is kept, so the buttons stay put) */
   /* Zen: the lanes with nothing counted. Only pause and restart stay in the corner. */
   #scoreHud.zen .scr,#scoreHud.zen .bst,#scoreHud.zen .cmb,#scoreHud.zen .jdg{display:none;}
   /* "Bass comes in at 0:55": said while the lanes are empty and the next note is far off */
@@ -372,8 +394,10 @@
   /* pause and restart for a finger or a mouse (Esc and R on a keyboard) */
   #scoreHud .ctl{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;pointer-events:auto;}
   #scoreHud .ctl button{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;
-    background:rgba(14,13,22,0.6);color:var(--ink);font-family:inherit;font-size:13px;cursor:pointer;}
-  #scoreHud .ctl button:hover{background:rgba(40,38,58,0.8);color:#fff;}
+    background:var(--glass);color:var(--ink);font-family:inherit;font-size:13px;cursor:pointer;
+    -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+    box-shadow:0 6px 18px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(var(--room),0.12);}   /* the panel's glass, and its hairline of the room's colour */
+  #scoreHud .ctl button:hover{background:var(--fill-2);color:#fff;}
   /* Paused: a small sign over the lanes. Only the card takes clicks, so the
      panel beside it (difficulty, timing, mode) stays usable. */
   #gamePause{display:none;position:fixed;inset:0;z-index:9;align-items:center;justify-content:center;pointer-events:none;}
@@ -537,7 +561,7 @@
     #panel h2{gap:12px;}
     /* A phone's glass is nearly solid: a blur behind a tall panel is the
        dearest thing a phone paints. */
-    #panel{background:rgba(14,13,22,0.88);-webkit-backdrop-filter:none;backdrop-filter:none;}
+    #panel,#titleCard{background:rgba(14,13,22,0.88);-webkit-backdrop-filter:none;backdrop-filter:none;}
     /* Folded, on a touch screen: only the bolt and the tempo (a tap anywhere
        on the chip opens the panel, so its own + is left out), and after a few
        seconds it fades out of the picture altogether. A touch anywhere on
@@ -583,6 +607,16 @@
   @media (pointer:coarse) and (max-width:520px){
     #panel{box-sizing:border-box;width:50vw;min-width:188px;padding:11px;}
     #panel.min{width:auto;min-width:0;}
+    /* The open panel covers the left half, and the words and the song's card
+       showed through its glass. While it is open they move into the right
+       half, a size smaller, and are read beside it (its Timing buttons are
+       used while watching the words). Folded, nothing changes. The lines are
+       placed again as it opens and folds (setPanelMin). */
+    body:has(#panel:not(.min)) #lyrics{left:calc(max(50vw, 188px) + 14px);font-size:16px;}
+    body:has(#panel:not(.min)) #lyrics .lyr-line{width:calc(100vw - max(50vw, 188px) - 28px);}
+    body:has(#panel:not(.min)) #lyricsNudge,body:has(#panel:not(.min)) #note{left:calc(max(50vw, 188px) + 14px);}   /* (with the Timing buttons' own word, "0.25 s later", and the notes) */
+    body:has(#panel:not(.min)) #titleCard.big{left:auto;right:14px;transform:none;max-width:calc(100vw - max(50vw, 188px) - 28px);padding:12px 14px;}   /* (with the Timing buttons' own word, "0.25 s later", and the notes) */
+    body:has(#panel:not(.min)) #titleCard.big .tc-name{font-size:17px;}
     #panel h2{gap:6px;font-size:13px;line-height:1.15;}
     #panel h2 .ttl{min-width:0;}
     #scoreHud .scr{font-size:32px;}
@@ -750,7 +784,7 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-09T11:53:35Z" title="when this copy of the studio was last changed"></div>
+    <div id="buildStamp" data-built="2026-12-10T02:01:58Z" title="when this copy of the studio was last changed"></div>
     <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
@@ -800,10 +834,10 @@
 <div id="lyricsNudge" aria-live="polite"></div>
 <div id="note" aria-live="polite"></div>
 
-<div id="titleCard">
+<div id="titleCard" aria-hidden="true" hidden>   <!-- (the song's name is in the panel for a screen reader) -->
   <img id="titleCardArt" alt="" hidden>
-  <div class="tc-sub" data-role="sub">Now playing</div>
-  <div class="tc-name" id="titleCardName"></div>
+  <svg class="tc-wave" viewBox="0 0 58 26"><path class="tc-wave-glow"></path><path class="tc-wave-line"></path></svg>
+  <div class="tc-text"><div class="tc-sub" id="titleCardSub">Now playing</div><div class="tc-name" id="titleCardName"></div><div class="tc-artist" id="titleCardArtist"></div></div>
 </div>
 
 <div id="scoreHud">
@@ -2254,6 +2288,97 @@ function paintLyricPool(alpha, room){
   ctx.fillRect(-1, -1, 2, 2);
   ctx.restore();
 }
+// ---- The words' own layer: what is behind them, and where they are --------
+// Every style draws under the same words, and the words should read over all
+// of them with no panel. Each style says here how much help its words need
+// where they sit: over a calm dark sky none; over the aurora and the horizon
+// glow, or a bright daytime Earth, a good deal. One soft dark shadow
+// (#lyrics::before, an ellipse whose opacity alone moves) comes up behind the
+// words that far, eased over a second or so, and only while a line is sung;
+// where the picture is light (LYR_BRIGHT) the words also take the heavier
+// halo, as over a bright Backdrop. Nothing on screen is read to decide it:
+// reading the live frame back from the graphics card stalled a frame by up to
+// 18 ms each time (see samplePictureColour), so the styles know their own
+// pictures instead. A shadow over a dark part of a style is all but
+// invisible, so one number per view is enough. A new style adds a line here.
+// And whatever floats in the picture (Lumina) can ask where the words are, to
+// keep out of them: lyricsSafeZone().
+const LYR_BACK = {          // ← how much shadow each style's words get (0-1); missing: none
+  Storms: 0.5,              // the aurora and the bright horizon behind the words
+  StormsOut: 0.75,          // the daytime Earth and blue sky
+  StormsCupola: 0.1,        // the round window: dark, with a city's lights now and then
+  Tree: 0.15, Curtains: 0.1,
+};
+const LYR_BRIGHT = { StormsOut: true };   // ← styles whose words sit on a light picture: the heavier halo
+const LYR_BACK_TAU_S = 1.2;               // seconds for the shadow to follow: it never snaps
+const lyrRead = { back: 0, shown: -1, bright: false };
+// Where the words are on the screen: the band from the top of the highest
+// line that shows to the bottom of the lowest (CSS px from the top), or null
+// while none shows. It is the Curtains' own clear zone (lyricZoneTop and
+// lyricZoneBottom, set each time the words are placed and at every resize),
+// so nothing is measured for it. The band reaches across the screen.
+function lyricsSafeZone(){
+  if(!lyr || !lyricsEl.classList.contains('on') || !(lyricZoneTop < lyricZoneBottom)) return null;
+  return { top: lyricZoneTop - lyrKeep.shown, bottom: lyricZoneBottom - lyrKeep.shown };   // (where they are shown: lifted, if a style keeps them above its own line)
+}
+// A style can ask the words to keep above a line of its picture while it is
+// drawn: Above the Storms keeps them over its horizon, which on a wide screen
+// stands at the middle of the screen, where the sung line is (the horizon
+// and its bright rim ran through it). The words glide up just as far as
+// their lowest line needs to clear it (LYR_KEEP), never more than a share of
+// the screen, and hold there for the song (it only rises: no drift line by line); their shadow, Lumina's clear
+// zone and a take go with them. Asked for afresh each frame: a style that
+// stops asking lets them come home.
+const LYR_KEEP = { MARGIN: 18, MOST: 0.22, TAU_S: 1.4 };   // ← px of air over the line; the most they rise (a share of the screen); seconds to glide
+const lyrKeep = { y: null, asked: null, lift: 0, shown: 0, most: 0, for: null, h: 0 };
+function lyricsKeepAbove(y){ lyrKeep.y = lyrKeep.y === null ? y : Math.min(lyrKeep.y, y); }
+function lyricsKeepStep(dt){
+  lyrKeep.asked = lyrKeep.y; lyrKeep.y = null;   // (this frame's ask is the last frame's drawing: read it, and start the next)
+  const on = lyricsEl.classList.contains('on'), placed = lyricZoneTop < lyricZoneBottom;
+  let want = 0;
+  if(lyrKeep.asked !== null){
+    if(!on || !placed) want = lyrKeep.lift;   // words off or fading, or none placed yet (a new song): it holds, so they never dip and rise again
+    else {
+      if(lyrKeep.for !== lyr || lyrKeep.h !== viewH){ lyrKeep.for = lyr; lyrKeep.h = viewH; lyrKeep.most = 0; }   // other words, another screen: it is found again
+      lyrKeep.most = Math.max(lyrKeep.most, Math.min(LYR_KEEP.MOST*viewH, lyricZoneBottom + LYR_KEEP.MARGIN - lyrKeep.asked));
+      want = lyrKeep.most;   // the most a line of this song has needed: it only rises, and holds between lines, so the words never drift line by line
+    }
+  }
+  lyrKeep.lift += (want - lyrKeep.lift)*Math.min(1, dt/LYR_KEEP.TAU_S);
+  if(want === 0 && lyrKeep.lift < 0.5) lyrKeep.lift = 0;
+  const shown = Math.round(lyrKeep.lift);
+  if(shown !== lyrKeep.shown){ lyrKeep.shown = shown; lyricsEl.style.setProperty('--lyr-lift', String(shown)); }
+}
+// Per frame: ease the shadow towards what this style asks for.
+function lyricsBackStep(dt){
+  lyricsKeepStep(dt);
+  const line = lyr && lyrIdx >= 0 ? lyr.lines[lyrIdx] : null;
+  const words = lyricsEl.classList.contains('on') && !!(line && line.text);
+  const want = words ? (LYR_BACK[currentShape] || 0) : 0;
+  lyrRead.back += (want - lyrRead.back)*Math.min(1, dt/LYR_BACK_TAU_S);
+  const shown = Math.round(lyrRead.back*50)/50;   // in steps of 0.02: the page restyles only when it shows
+  if(shown !== lyrRead.shown){ lyrRead.shown = shown; lyricsEl.style.setProperty('--lyr-back', String(shown)); }
+  lyrRead.bright = !!LYR_BRIGHT[currentShape];   // by the style alone, not line by line: the halo never flicks at a break (backdropStep sets the class, with the Backdrop's own reason)
+}
+// Where across the screen the words' middle is: the screen's, or on a phone
+// with the panel open, the right half's (see #lyrics there). A take paints
+// the words where the page has them.
+function lyrMidX(){ const r = lyricsEl.getBoundingClientRect(); return r.width > 0 ? r.left + r.width/2 : viewW/2; }
+// The shadow, into a take, as it is on the page (see #lyrics::before).
+function paintLyricBackInto(c, S, box){
+  const a = box*lyrRead.shown;
+  if(a < 0.01) return;
+  const fs = parseFloat(getComputedStyle(lyricsEl).fontSize) || 30;
+  const rx = Math.min(lyricsEl.clientWidth || viewW, 1200)/2, ry = fs*LYR_BACK_EM/2;   // (no wider than the words' own layer: it clips the shadow on the page too)
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);   // a unit disc, stretched to the ellipse
+  g.addColorStop(0, 'rgba(0,0,0,0.72)'); g.addColorStop(0.5, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.save();
+  c.setTransform(S*rx, 0, 0, S*ry, S*lyrMidX(), S*(viewH/2 - lyrKeep.shown));
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+const LYR_BACK_EM = 7;   // the shadow's height, in the words' own size (#lyrics::before: keep in step)
 // The frame's wipe, with the picture in place of the dark: laid at the same
 // alpha, so the cords' trails fade into it exactly as they faded into black.
 // A kick's swell and a chorus's lift add some of the picture on top
@@ -2305,7 +2430,7 @@ function backdropStep(dt){
   bgLight += ((backdropOnScreen() ? backdrop.lightness : 0) - bgLight)*Math.min(1, dt/1.0);
   bgOn += ((backdropOnScreen() ? 1 : 0) - bgOn)*Math.min(1, dt/1.0);
   parallaxStep(dt);
-  const brightWords = bgLight > 0.35;   // the words' heavier halo (see #lyrics.bright-bg)
+  const brightWords = bgLight > 0.35 || lyrRead.bright;   // the words' heavier halo (see #lyrics.bright-bg): a bright Backdrop, or a style whose words sit on a light picture (LYR_BRIGHT)
   if(brightWords !== lyricsEl.classList.contains('bright-bg')) lyricsEl.classList.toggle('bright-bg', brightWords);
   const show = backdropOnScreen() && !!backdrop.credit;
   if(show !== bgCredit.classList.contains('on')) bgCredit.classList.toggle('on', show);
@@ -3927,6 +4052,7 @@ function setPanelMin(min){
   panelToggle.textContent = min ? '+' : '–';
   panelToggle.title = min ? 'expand' : 'collapse';
   chipWake();
+  requestAnimationFrame(lyricsPlaceAgain);   // on a phone the words move beside the open panel, a size smaller: new line heights (next frame: never before the page has set up)
 }
 // On a touch screen the folded chip sat over the top-left of the picture for
 // the whole song (over the station's truss, in Above the Storms). There it
@@ -3949,25 +4075,124 @@ panelToggle.addEventListener('click', (e)=>{
 panelEl.addEventListener('click', ()=>{
   if(panelEl.classList.contains('min')) setPanelMin(false);
 });
-// Title card 🎬 — when a track starts and the panel folds away, the song's
-// name appears bottom-center in soft cinematic type, holds a moment, then
-// melts away. Filenames are groomed for the screen: extension stripped,
-// leading track numbers dropped, underscores become spaces.
+// Now playing 🎬 — one card for every style (see #titleCard). As a song
+// begins (or a take opens) it comes up big in the middle with the cover and
+// the name, holds a few seconds, and goes. Then, only while Lumina is out
+// (the small card is hers), it settles small in the corner with who it is by
+// and the song's sound as a moving line, while the song is on. Small, it
+// hides in cinema, under the game's lanes, with the microphone as the sound, and
+// while the panel is open (the panel shows the song); on a touch screen it
+// fades a little after the folded chip, and a touch brings both back. The name: the
+// song's own tags where it has them, else its file name, groomed (extension
+// stripped, leading track numbers dropped, underscores become spaces).
 const titleCard = document.getElementById('titleCard');
 const titleCardName = document.getElementById('titleCardName');
 const titleCardArt = document.getElementById('titleCardArt');
-function showTitleCard(rawName){
-  const name = rawName
-    .replace(/\.[^.]+$/, '')
-    .replace(/^\d+\s*[-.]\s*/, '')
-    .replace(/_+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const titleCardSub = document.getElementById('titleCardSub');
+const titleCardArtist = document.getElementById('titleCardArtist');
+const NOW_CARD = {
+  BIG_MS: 4200,            // how long it stays big as a song begins
+  TOUCH_STAY_MS: 8000,     // on a touch screen, how long the small card stays after the folded chip has gone (a touch brings both back)
+  FADE_IN_S: 0.5, FADE_OUT_S: 0.35,
+  WAVE_PTS: 36,            // the points of its line
+  WAVE_SPAN: 1536,         // how much of the sound's wave it shows (samples: about a thirtieth of a second, a low note or two)
+  WAVE_TAU: 0.08,          // seconds: how softly the line follows the sound (longer is calmer)
+  WAVE_GAIN_MAX: 9,        // a quiet song is lifted at most this much
+};
+const nowCard = { chipSeen: 0, name: '', file: null, tags: null, tagsFile: null, bigUntil: 0, look: '', a: 0, shownA: -1, label: '',
+                  pts: new Float32Array(NOW_CARD.WAVE_PTS), raw: new Float32Array(NOW_CARD.WAVE_PTS), sum: null, peak: 0, d: '' };
+const nowWaveGlow = titleCard.querySelector('.tc-wave-glow'), nowWaveLine = titleCard.querySelector('.tc-wave-line');
+function groomSongName(rawName){
+  return String(rawName || '').replace(/\.[^.]+$/, '').replace(/^\d+\s*[-.]\s*/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function showTitleCard(rawName){   // a song begins, or a take opens on it
+  const name = groomSongName(rawName);
   if(!name) return;
-  titleCardName.textContent = name;
-  titleCard.style.opacity = 1;
-  clearTimeout(showTitleCard._t);
-  showTitleCard._t = setTimeout(()=>{ titleCard.style.opacity = 0; }, 4200);
+  nowCard.name = name; nowCard.file = lastFile;
+  nowCard.bigUntil = performance.now() + NOW_CARD.BIG_MS;
+  nowCardText();
+}
+function nowCardText(){
+  const f = lastFile;
+  if(f && nowCard.tagsFile !== f){ nowCard.tagsFile = f; nowCard.tags = null; readSongTags(f).then(t => { if(nowCard.tagsFile === f){ nowCard.tags = t || {}; nowCardText(); } }, () => {}); }
+  const tags = nowCard.tagsFile === f ? nowCard.tags : null;
+  const title = (tags && tags.title) || nowCard.name, artist = (tags && tags.artist) || '';
+  if(titleCardName.textContent !== title) titleCardName.textContent = title;
+  if(titleCardArtist.textContent !== artist) titleCardArtist.textContent = artist;
+}
+// Per frame (the studio's own loop): which look, how seen, the label, the line.
+// Whether Lumina is out (her switch on, and she is in sight, not fading
+// away): the small card in the corner is hers, and shows only then.
+function nowCardLumina(){ const A = window.LuminaAstro; return !!(astroOn && A && A.state && A.state.fade > 0.5); }
+function nowCardStep(now, dt){
+  // (a song loaded without its card being called, as when the browser would not
+  // start it by itself and Play started it: the card learns its name here)
+  if(lastFile && lastFile !== nowCard.file){ nowCard.file = lastFile; nowCard.name = groomSongName(lastFile.name); nowCardText(); }
+  const song = !!(lastFile && audioEl && audioEl.src && !micOn && nowCard.name);
+  const hush = document.body.classList.contains('cinema') || gameMode === 'play';
+  const big = song && now < nowCard.bigUntil;   // the big card shows as the old sign did, the game and cinema too (a take opens on it)
+  const folded = panelEl.classList.contains('min'), away = panelEl.classList.contains('away');
+  if(!away) nowCard.chipSeen = now;
+  const stays = !away || now - nowCard.chipSeen < NOW_CARD.TOUCH_STAY_MS;
+  const look = big ? 'big' : song && !hush && folded && stays && nowCardLumina() ? 'small' : '';   // the small card is Lumina's: only while she is out
+  // a new look comes in only once the old one is out of sight: it never jumps across the screen
+  const want = look && look === nowCard.look ? 1 : 0;
+  nowCard.a += Math.max(-dt/NOW_CARD.FADE_OUT_S, Math.min(dt/NOW_CARD.FADE_IN_S, want - nowCard.a));
+  if(nowCard.a <= 0.002){
+    nowCard.a = 0;
+    if(look !== nowCard.look){ nowCard.look = look; titleCard.classList.toggle('big', look === 'big'); titleCard.hidden = !look; }
+  }
+  const e = nowCard.a*nowCard.a*(3 - 2*nowCard.a);
+  if(Math.abs(e - nowCard.shownA) > 0.002 || (e === 0) !== (nowCard.shownA === 0)){ nowCard.shownA = e; titleCard.style.opacity = e.toFixed(3); }
+  if(!nowCard.look) return;
+  const label = audioEl && audioEl.paused ? (STORMS_ES ? 'En pausa' : 'Paused') : (STORMS_ES ? 'Sonando' : 'Now playing');
+  if(label !== nowCard.label){ nowCard.label = label; titleCardSub.textContent = label; }
+  if(nowCard.look === 'small') nowCardWave(dt, audioLive() && viz && viz.getWaveform ? viz.getWaveform() : null);
+}
+// The song's sound as a line: its low notes' shape (each point the wave
+// averaged over a short stretch, so the fast ripple of the high notes is
+// gone). Of all the stretches in reach, the one drawn is the one most like the
+// line already on the card (an oscilloscope's trigger, by likeness): the same
+// wave stays in the same place from frame to frame and flows from one shape to
+// the next. Its height follows the song's own loudness, slowly; its two ends
+// rest on the middle. (From Lumina's card, which this card now is.)
+function nowCardWave(dt, data){
+  const N = nowCard.pts.length, raw = nowCard.raw, pts = nowCard.pts;
+  let peak = 0;
+  if(data && data.length >= 512){
+    const len = data.length, span = Math.min(len - 256, NOW_CARD.WAVE_SPAN), step = span/N, w = Math.max(8, Math.round(step));
+    if(!nowCard.sum || nowCard.sum.length !== len + 1) nowCard.sum = new Float64Array(len + 1);
+    const sum = nowCard.sum;
+    for(let i = 0; i < len; i++) sum[i + 1] = sum[i] + data[i] - 128;
+    const avg = i => (sum[i + w] - sum[i])/w, last = len - span - w;
+    let had = 0;
+    for(let j = 0; j < N; j++) had += pts[j]*pts[j];
+    let s0 = 0, best = -Infinity;
+    if(had > 0.02){
+      for(let i = 0; i < last; i += 4){
+        let dot = 0;
+        for(let j = 0; j < N; j++) dot += avg(i + Math.round(j*step))*pts[j];
+        if(dot > best){ best = dot; s0 = i; }
+      }
+    } else {   // (a flat line has no likeness to keep: start where the slow wave climbs steepest through its middle)
+      for(let i = 4, prev = avg(0); i < last; i += 4){ const v = avg(i); if(prev < 0 && v >= 0 && v - prev > best){ best = v - prev; s0 = i; } prev = v; }
+    }
+    for(let j = 0; j < N; j++){ const v = avg(s0 + Math.round(j*step))/128; raw[j] = v; if(Math.abs(v) > peak) peak = Math.abs(v); }
+  } else raw.fill(0);
+  nowCard.peak += (peak - nowCard.peak)*Math.min(1, dt/(peak > nowCard.peak ? 0.12 : 2));
+  const gain = Math.min(NOW_CARD.WAVE_GAIN_MAX, 0.82/Math.max(nowCard.peak, 0.012));
+  const k = 1 - Math.exp(-dt/(reduceMotion ? NOW_CARD.WAVE_TAU*3 : NOW_CARD.WAVE_TAU));
+  let moved = 0;
+  for(let j = 0; j < N; j++){
+    const want = Math.max(-1, Math.min(1, raw[j]*gain))*Math.sin(Math.PI*j/(N - 1))*(reduceMotion ? 0.5 : 1);
+    const d = (want - pts[j])*k; pts[j] += d; moved += Math.abs(d);
+  }
+  if(moved < 0.0005 && nowCard.d) return;   // nothing to redraw (silence, or paused)
+  const W = 58, H = 26, mid = H/2, amp = H/2 - 2.5, X = j => 2 + (W - 4)*j/(N - 1), Y = j => mid - pts[j]*amp;
+  let d = 'M' + X(0).toFixed(1) + ' ' + Y(0).toFixed(2);
+  for(let j = 1; j < N - 1; j++) d += 'Q' + X(j).toFixed(1) + ' ' + Y(j).toFixed(2) + ' ' + ((X(j) + X(j + 1))/2).toFixed(1) + ' ' + ((Y(j) + Y(j + 1))/2).toFixed(2);
+  d += 'L' + X(N - 1).toFixed(1) + ' ' + Y(N - 1).toFixed(2);
+  nowCard.d = d; nowWaveLine.setAttribute('d', d); nowWaveGlow.setAttribute('d', d);
 }
 
 function panelSingPulse(){
@@ -4092,15 +4317,35 @@ const EAR_FIRST_S = 6;                  // listening this long before a first gu
 const EAR_SHOW_R = 0.12, EAR_HIDE_R = 0.08;   // a guess appears once the repetition is this strong, and goes below the second — weaker isn't a rhythm
 const EAR_SURE_R = 0.25, EAR_UNSURE_R = 0.15;   // the "~" comes off at the first, and only comes back below the second
 let kickShownBpm = 0;
+const EAR_JUMP_S = 2;   // more than this between two frames is a jump (a frame is 1/60 s of song; a slow one, a fraction of a second)
+let earSongAt = -1;     // where in the song the last frame was (-1: nowhere yet)
 const ear = { env: new Float32Array(EAR_N), n: 0, prev: null, lastNow: 0, slotEnd: 0, slot: 0,
               lowAvg: 0, highAvg: 0, guesses: [], bpm: 0, r: 0, sure: false, shown: false, askedAt: 0, acf: null };
 function earReset(){
   ear.n = 0; ear.prev = null; ear.lastNow = 0; ear.slotEnd = 0; ear.slot = 0;
   ear.lowAvg = ear.highAvg = 0; ear.guesses.length = 0;
   ear.bpm = 0; ear.r = 0; ear.sure = false; ear.shown = false; ear.askedAt = 0; ear.acf = null;
+  earSongAt = -1;
+}
+// A jump in the song (a skip, the seek bar, a game run starting over) is a new
+// place in the music. The ear's twenty seconds would stitch the old place onto
+// the new one, and it read a 112 song as 57, 61 or 75, sure of it, locked the
+// counter there and moved the scenes at that pace. So its record starts again
+// at the jump, and so do the kicks' gaps. The counter keeps its locked number
+// meanwhile, and the scenes their pace, until the new record has its say.
+// (EAR_JUMP_S and earSongAt are with the ear, above.)
+function earForget(){
+  ear.n = 0; ear.prev = null; ear.lastNow = 0; ear.slotEnd = 0; ear.slot = 0; ear.guesses.length = 0;
+  ear.bpm = 0; ear.r = 0; ear.sure = false; ear.shown = false; ear.acf = null;
+  lastBeatAt = 0; beatGaps.length = 0; kickShownBpm = 0;
 }
 function earListen(freqData, now){
   if(!audioLive() || !viz){ ear.prev = null; ear.lastNow = 0; return; }
+  if(!micOn && audioEl){   // (the mic has no place in a song to jump from)
+    const at = audioEl.currentTime;
+    if(earSongAt >= 0 && Math.abs(at - earSongAt) > EAR_JUMP_S) earForget();
+    earSongAt = at;
+  }
   const binHz = viz.binHz || 21.5;
   // Two bands, and nothing between them: the kick and the bass (20–250 Hz),
   // and the hats and the snare's snap (3–8 kHz). The singer lives in the gap
@@ -4226,6 +4471,8 @@ const BPM_CLEAR = 0.06;   // "clearly different": this far from the locked numbe
 // 67 read as 101 is exactly 1.5 — so it has to hold twice as long to win.
 const BPM_KIN = [0.5, 2/3, 0.75, 4/3, 1.5, 2];
 function bpmIsKin(a, b){ return b > 0 && BPM_KIN.some(k => Math.abs(a/b - k) < 0.04*k); }
+const BPM_SAME = 0.04;   // a reading this close to a locked tempo, or to its half or double, is that tempo
+function bpmSameTempo(raw, pulse){ return pulse > 0 && [0.5, 1, 2].some(k => Math.abs(raw - pulse*k) <= pulse*k*BPM_SAME); }
 const bpmShow = { val: 0, cand: 0, since: 0, halved: false, pulse: 0 };   // pulse: the locked tempo before any halving — the one the scenes may move at
 function bpmShowReset(){ bpmShow.val = bpmShow.cand = bpmShow.since = bpmShow.pulse = 0; bpmShow.halved = false; }
 function bpmHalfFits(bpm, already){
@@ -4246,6 +4493,14 @@ function showBpmCounter(now){
     const raw = read;
     bpmShow.halved = read > 110 && bpmHalfFits(read, bpmShow.halved);
     if(bpmShow.halved) read = Math.round(read/2);
+    // Locked, and the measuring still finds the tempo it locked on: the
+    // number stays. Only the half-time guess changed, or the reading landed
+    // on the same tempo's half or double (the same song counted another way),
+    // and that alone never moves a locked number: on a 112 song with its kick
+    // on 1 and 3 the guess comes and goes, and it once turned "113" into "55"
+    // halfway through. "Finds" allows 4% (frame-timed kick gaps read a 112
+    // song as 109 or 113). A real change of tempo still moves it.
+    if(bpmShow.val && bpmSameTempo(raw, bpmShow.pulse)) read = bpmShow.val;
     if(unsure || !bpmShow.cand || Math.abs(read - bpmShow.cand) > 2){ bpmShow.cand = read; bpmShow.since = now; }
     else if(now - bpmShow.since >= BPM_LOCK_MS*(bpmShow.val && bpmIsKin(read, bpmShow.val) ? 2 : 1)
             && (!bpmShow.val || Math.abs(read - bpmShow.val) > Math.max(4, bpmShow.val*BPM_CLEAR))){ bpmShow.val = read; bpmShow.pulse = raw; }
@@ -5118,57 +5373,63 @@ function recKeepUp(){
   if(recScaleNow){ recScaleNow = 0; refreshCanvasScale(); }
   else if(recFrameMs < 30) recFrameMs = 1000/30;
 }
-// The "Now playing" card — cover, label, name — into a take, where and as
-// faded as it is on the page (it's page text too, which a canvas can't see).
-// The neon is the page's: the same halos, in the same colour (--tc-glow),
-// wide and soft to tight and hot — keep it in step with the #titleCard CSS.
+// The "Now playing" card into a take, where and as faded as it is on the
+// page (it's page content too, which a canvas can't see): its glass (as on a
+// phone: no blur behind it), the room's hairline, the cover, the words and the
+// song's line. Keep in step with the #titleCard CSS.
 function paintTitleCardInto(c, S){
-  const alpha = +getComputedStyle(titleCard).opacity;
+  if(titleCard.hidden) return;
+  const cs = getComputedStyle(titleCard), alpha = +cs.opacity;
   if(alpha < 0.01) return;
-  const glow = (getComputedStyle(titleCard).getPropertyValue('--tc-glow') || '0,255,242').trim();
+  const r = titleCard.getBoundingClientRect();
+  const room = (cs.getPropertyValue('--room') || '150,140,255').trim(), rad = parseFloat(cs.borderTopLeftRadius) || 14;
+  const box = (x, y, w, h, k) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, k); else c.rect(x, y, w, h); };
   c.save();
   c.setTransform(S, 0, 0, S, 0, 0);
-  if(!titleCardArt.hidden && titleCardArt.complete && titleCardArt.naturalWidth){
-    const r = titleCardArt.getBoundingClientRect();
-    c.globalAlpha = alpha;
-    c.beginPath();
-    if(c.roundRect) c.roundRect(r.left, r.top, r.width, r.height, 6); else c.rect(r.left, r.top, r.width, r.height);
-    c.fillStyle = '#000';
-    c.shadowColor = 'rgba(' + glow + ',0.45)'; c.shadowBlur = 50*S; c.shadowOffsetY = 0;
-    c.fill();                                       // the picture's glow, wide...
-    c.shadowColor = 'rgba(' + glow + ',0.8)'; c.shadowBlur = 22*S;
-    c.fill();                                       // ...and close
-    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 24*S; c.shadowOffsetY = 6*S;
-    c.fill();                                       // casts the soft shadow under the picture
-    c.shadowColor = 'transparent';
-    c.clip();
-    c.drawImage(titleCardArt, r.left, r.top, r.width, r.height);
-    c.restore(); c.save(); c.setTransform(S, 0, 0, S, 0, 0);
+  c.globalAlpha = alpha;
+  c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 40*S; c.shadowOffsetY = 12*S;
+  box(r.left, r.top, r.width, r.height, rad); c.fillStyle = 'rgba(14,13,22,0.88)'; c.fill();
+  c.shadowColor = 'transparent';
+  c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.14)'; c.stroke();
+  box(r.left + 1, r.top + 1, r.width - 2, r.height - 2, rad - 1); c.strokeStyle = 'rgba(' + room + ',0.12)'; c.stroke();
+  if(!titleCardArt.hidden && getComputedStyle(titleCardArt).display !== 'none' && titleCardArt.complete && titleCardArt.naturalWidth){
+    const a = titleCardArt.getBoundingClientRect();
+    c.save(); box(a.left, a.top, a.width, a.height, 8); c.clip(); c.drawImage(titleCardArt, a.left, a.top, a.width, a.height); c.restore();
   }
-  c.textAlign = 'center';
+  const svg = titleCard.querySelector('.tc-wave');
+  if(nowCard.d && getComputedStyle(svg).display !== 'none' && typeof Path2D === 'function'){
+    const v = svg.getBoundingClientRect(), p = new Path2D(nowCard.d);
+    c.save(); c.translate(v.left, v.top); c.scale(v.width/58, v.height/26);
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgb(' + room + ')';
+    c.globalAlpha = alpha*0.22; c.lineWidth = 5; c.stroke(p);
+    c.globalAlpha = alpha; c.lineWidth = 1.7; c.stroke(p);
+    c.restore();
+  }
   c.textBaseline = 'middle';
-  for(const el of titleCard.querySelectorAll('.tc-sub, .tc-name')){
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+  for(const el of titleCard.querySelectorAll('.tc-sub, .tc-name, .tc-artist')){
     if(!el.textContent) continue;
-    c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-    if('letterSpacing' in c) c.letterSpacing = cs.letterSpacing;
-    const text = cs.textTransform === 'uppercase' ? el.textContent.toUpperCase() : el.textContent;
-    const x = r.left + r.width/2, y = r.top + r.height/2;
-    c.globalAlpha = alpha;
-    c.fillStyle = cs.color;
-    // Bottom to top, as the page paints its text-shadow list (one shadow a
-    // pass: canvas has one at a time): the dark halo, then the neon.
-    c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 16*S; c.shadowOffsetY = 2*S;
-    c.fillText(text, x, y);
-    c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 3*S; c.shadowOffsetY = 1*S;
-    c.fillText(text, x, y);
-    c.shadowOffsetY = 0;
-    const halo = el.classList.contains('tc-name') ? [[80, 0.5], [40, 0.8], [18, 1], [5, 1], [5, 1]] : [[16, 0.8], [6, 1]];
-    for(const [blur, a] of halo){
-      c.shadowColor = 'rgba(' + glow + ',' + a + ')'; c.shadowBlur = blur*S;
-      c.fillText(text, x, y);
+    const ts = getComputedStyle(el), t = el.getBoundingClientRect();
+    if(ts.display === 'none') continue;
+    c.font = ts.fontStyle + ' ' + ts.fontWeight + ' ' + ts.fontSize + ' ' + ts.fontFamily;
+    if('letterSpacing' in c) c.letterSpacing = ts.letterSpacing === 'normal' ? '0px' : ts.letterSpacing;   // (a canvas won't take "normal": the label's spacing would carry over)
+    const text = ts.textTransform === 'uppercase' ? el.textContent.toUpperCase() : el.textContent;
+    const centre = ts.textAlign === 'center' || titleCard.classList.contains('big');
+    c.textAlign = centre ? 'center' : 'left';
+    c.fillStyle = ts.color; c.globalAlpha = alpha;
+    // As the page lays it: the big card wraps a long name over as many lines as
+    // the page gave it; the small one keeps one line and cuts it short.
+    const lh = parseFloat(ts.lineHeight) || parseFloat(ts.fontSize)*1.25, rows = Math.max(1, Math.round(t.height/lh));
+    const lines = [];
+    if(rows > 1){
+      let line = '';
+      for(const w of text.split(' ')){ const tryLine = line ? line + ' ' + w : w; if(line && c.measureText(tryLine).width > t.width + 1){ lines.push(line); line = w; } else line = tryLine; }
+      if(line) lines.push(line);
+    } else lines.push(text);
+    for(let i = 0; i < lines.length; i++){
+      let ln = lines[i];
+      while(ln.length > 1 && c.measureText(ln).width > t.width + 1) ln = ln.slice(0, -2) + '…';   // (as the page cuts a long name)
+      c.fillText(ln, centre ? t.left + t.width/2 : t.left, t.top + t.height/2 + (i - (lines.length - 1)/2)*lh);
     }
-    c.shadowColor = 'transparent';
   }
   c.restore();
 }
@@ -7057,10 +7318,15 @@ function liftLanePointer(e){
 canvas.addEventListener('pointerup', liftLanePointer);
 canvas.addEventListener('pointercancel', liftLanePointer);
 
+const GAME_BED = 0.7;             // ← how dark the bed under the lanes is (0.55 let the Curtains' bright cords compete with the notes)
+const GAME_PHONE_SHARE = 0.86;    // ← how much of an upright phone's width the six lanes take (0.62 left them 40 points wide)
+const GAME_HOLD_GLOW = 0.6;       // ← a hold's tail: this share of its old light
 function laneGeom(){
   const w = viewW, h = viewH;
   // Eight keys take a third more room, so a lane is as wide as it is with six.
-  const n = laneCount(), totalW = Math.min(w*0.62, 660)*n/6;
+  // On a phone held upright the lanes take more of its width (62% left lanes
+  // forty points wide, narrower than a fingertip): GAME_PHONE_SHARE.
+  const n = laneCount(), share = h > w && w <= 520 ? GAME_PHONE_SHARE : 0.62, totalW = Math.min(Math.min(w*share, 660)*n/6, w - 24);   // (eight keys never wider than the screen)
   return { left: (w - totalW)/2, laneW: totalW/n, hitY: h*0.82 };
 }
 
@@ -7217,7 +7483,7 @@ function drawRhythm(now){
   // A dark bed under the whole field first: the rooms are bright now, and
   // the lanes must read against them (one rectangle).
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = 'rgba(4,4,10,0.55)';
+  ctx.fillStyle = 'rgba(4,4,10,' + GAME_BED + ')';
   ctx.fillRect(g.left, 0, W6, g.hitY + 16);
   // LANES: each a column of its own colour, dark at the top and lit toward the
   // hit line, walled by thin lines that brighten on the beat. Pressing a
@@ -7319,9 +7585,18 @@ function drawRhythm(now){
     ctx.fillStyle = 'rgba(255,255,255,' + (0.2 + flare*0.6 + (holdLane[i] ? 0.3 : 0)).toFixed(3) + ')';
     pill(cx - wdt/2 + 5, g.hitY - 1.5, wdt - 10, 3, 1.5);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = (flare > 0.3 || holdLane[i]) ? '#fff' : LANE_HEX[laneTint(i)];
     // V and N are on the row below S D F and J K L: their letters sit lower too.
     const eight = laneCount() === 8, drop = eight && (i === 3 || i === 4) ? RHYTHM.LOW_KEY_DROP : 0;
+    // Each letter on a small keycap of the panel's dark glass, rimmed in its
+    // lane's colour, the letter in white: a pink J on the pink floor of a
+    // chorus was all but gone. Pressed or held, the cap fills with the lane
+    // and its letter goes dark.
+    const capW = Math.min(g.laneW - 8, 28), capH = 22, capY = g.hitY + 34 + drop - 16, lit = flare > 0.3 || holdLane[i];
+    ctx.fillStyle = lit ? 'rgba(' + LANE_RGB[laneTint(i)] + ',0.85)' : 'rgba(14,13,22,0.78)';
+    pill(cx - capW/2, capY, capW, capH, 6);
+    ctx.strokeStyle = 'rgba(' + LANE_RGB[laneTint(i)] + ',0.7)';
+    ctx.stroke();
+    ctx.fillStyle = lit ? '#141320' : '#fff';   // (on a lit cap of gold or aqua a white letter was lost: dark there)
     ctx.fillText(laneKeys()[i].toUpperCase(), cx, g.hitY + 34 + drop);
     const word = !chartReady || chartKind === 'all' ? '' : (chartKind === 'drums' ? (eight ? DRUM.LABELS_8 : DRUM.LABELS)[i]
       : (chartKind === 'mix' ? (eight ? MIX.LABELS_8 : MIX.LABELS)[i] : (i === 0 ? 'LOW' : (i === laneCount() - 1 ? 'HIGH' : ''))));
@@ -7394,10 +7669,12 @@ function drawRhythm(now){
       const yTail = Math.max(-20, g.hitY * (1 - (holdEnd - gnow)/RHYTHM.TRAVEL_MS));
       const live = n.holding ? 0.85 + 0.15*Math.sin(now*0.025) : 1;
       const len = Math.max(0, y - yTail);
-      ctx.fillStyle = 'rgba(' + rgb + ',' + (alpha*0.3*live).toFixed(3) + ')';
-      ctx.fillRect(x + g.laneW*0.22, yTail, g.laneW*0.56, len);
-      ctx.fillStyle = 'rgba(' + rgb + ',' + (alpha*0.7*live).toFixed(3) + ')';
-      ctx.fillRect(x + g.laneW*0.4, yTail, g.laneW*0.2, len);
+      // (a long bass note's tail filled its lane with light: the soft column is
+      // fainter and narrower, the bright core thinner; GAME_HOLD_GLOW)
+      ctx.fillStyle = 'rgba(' + rgb + ',' + (alpha*0.3*GAME_HOLD_GLOW*live).toFixed(3) + ')';
+      ctx.fillRect(x + g.laneW*0.3, yTail, g.laneW*0.4, len);
+      ctx.fillStyle = 'rgba(' + rgb + ',' + (alpha*0.7*GAME_HOLD_GLOW*live).toFixed(3) + ')';
+      ctx.fillRect(x + g.laneW*0.44, yTail, g.laneW*0.12, len);
     }
     ctx.globalAlpha = Math.min(1, alpha*1.1);
     ctx.drawImage(missed ? judgeGlow.miss : laneGlow[laneTint(n.lane)], x - g.laneW*0.2, y - 28, g.laneW*1.4, 56);
@@ -9133,7 +9410,7 @@ function pictureColour(src){
 // whose colour walks restyles a handful of boxes and nothing else.
 let roomLitEls = null;
 function roomLit(){
-  return roomLitEls || (roomLitEls = ['panel','hint','tapSheet','calSheet','scoreHud','gamePause','summary']
+  return roomLitEls || (roomLitEls = ['panel','hint','tapSheet','calSheet','scoreHud','gamePause','summary','titleCard']
     .map(id => document.getElementById(id)).filter(Boolean));
 }
 const ROOM_PALE = 0.3;     // how far toward white the panel's accent sits from the room's pure colour
@@ -9152,7 +9429,7 @@ function roomGlowRgb(){
 }
 // The lettering follows the room on screen (Journey included).
 let lyrRoom = '';
-function lyricRoomClass(shape){ return shape === 'Tree' ? 'room-tree' : shape === 'Synapse' ? 'room-synapse' : ''; }
+function lyricRoomClass(shape){ return shape === 'Tree' ? 'room-tree' : shape === 'Synapse' ? 'room-synapse' : shape === 'StormsCupola' ? 'room-cupola' : ''; }
 function followRoomLettering(){
   const want = lyricRoomClass(currentShape);
   if(want === lyrRoom || lyricsEl.classList.contains('swapping')) return;
@@ -9180,9 +9457,6 @@ function tuneLyricsToRoom(){
   // they sit in the room's light without shouting (--room, in the stylesheet).
   const room = vivid.map(v => Math.round(v + (255 - v)*ROOM_PALE) & ~15).join(',');
   if(room !== tuneLyricsToRoom._room){ tuneLyricsToRoom._room = room; for(const el of roomLit()) el.style.setProperty('--room', room); }
-  // The title card's neon is the same colour; it shows before the words do,
-  // and whether or not there are any, so it is set here, ahead of the words.
-  if(rgb !== tuneLyricsToRoom._card){ tuneLyricsToRoom._card = rgb; titleCard.style.setProperty('--tc-glow', rgb); }
   if(!lyricsEl.classList.contains('on')) return;
   const first = !lyrGlowNext;
   const u = clamp01((chorusness - 0.56)/0.18);       // Journey calls a chorus at 0.64
@@ -9352,7 +9626,8 @@ function placeLyrics(i){
     }
   }
 }
-window.addEventListener('resize', ()=>{ if(lyr && lyrIdx !== LYR_NONE) placeLyrics(lyrIdx); });
+function lyricsPlaceAgain(){ if(lyr && lyrIdx !== LYR_NONE) placeLyrics(lyrIdx); }
+window.addEventListener('resize', lyricsPlaceAgain);
 
 // --- The lyrics in a recording ---
 // Each line on the page is painted into the take where the page has it right
@@ -9366,6 +9641,7 @@ function paintLyricsInto(c, S){
   if(!lyr || !lyricsEl.firstChild) return;
   const box = +getComputedStyle(lyricsEl).opacity;   // L, Play mode and a song without words all fade this
   if(box < 0.004) return;
+  paintLyricBackInto(c, S, box);   // the words' shadow first, as on the page
   for(const el of lyricsEl.children){
     if(!el.textContent) continue;   // a rest: nothing to paint
     const spr = lyricSprite(el, S); // made even while unseen, so a line rolling in is ready
@@ -9374,7 +9650,7 @@ function paintLyricsInto(c, S){
     if(a < 0.004) continue;
     const m = /matrix\(([^)]+)\)/.exec(cs.transform);
     const v = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
-    const cx = viewW/2, cy = viewH/2 + el.offsetHeight/2 + v[5];   // its centre (top:50%, scaled about the middle)
+    const cx = lyrMidX(), cy = viewH/2 + el.offsetHeight/2 + v[5] - lyrKeep.shown;   // its centre (top:50%, scaled about the middle; lifted if a style keeps the words above its line)
     const w = spr.w*v[0], h = spr.h*v[3];                    // its scale across and down (a line going widens)
     c.setTransform(S, 0, 0, S, 0, 0);
     // The sung line word by word: everything at the unlit level, then the
@@ -11582,7 +11858,8 @@ const DRIP_WORDS_SOFT_PX = 50;    // ← the dimming comes on over this far abov
 let dripWordsK = 0;               // 0 … 1: words are showing (eased in drawCurtainsIntelligent)
 function dripWordsAlpha(y){
   if(dripWordsK < 0.004 || !(lyricZoneTop < lyricZoneBottom)) return 1;
-  const inside = sstep(lyricZoneTop - DRIP_WORDS_SOFT_PX, lyricZoneTop, y)*(1 - sstep(lyricZoneBottom, lyricZoneBottom + DRIP_WORDS_SOFT_PX, y));
+  const zt = lyricZoneTop - lyrKeep.shown, zb = lyricZoneBottom - lyrKeep.shown;   // (where the words are shown: lifted, if a style keeps them above its line)
+  const inside = sstep(zt - DRIP_WORDS_SOFT_PX, zt, y)*(1 - sstep(zb, zb + DRIP_WORDS_SOFT_PX, y));
   return 1 - (1 - DRIP_BEHIND_WORDS)*inside*dripWordsK;
 }
 function drawCurtainDrips(part = 'all'){
@@ -11955,7 +12232,7 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
   // LYRIC_CLEAR_PX of the top line. The zone comes from placeLyrics, so it
   // follows the words and the window; eased over ~0.4 s so a line arriving
   // shortens a cord rather than cutting it.
-  const floorTarget = lyricsOn && lyr && lyricZoneTop < Infinity ? Math.max(40, lyricZoneTop - LYRIC_CLEAR_PX) : h*2;
+  const floorTarget = lyricsOn && lyr && lyricZoneTop < Infinity ? Math.max(40, lyricZoneTop - lyrKeep.shown - LYRIC_CLEAR_PX) : h*2;   // (lifted words: a dissolve from Above the Storms, and the moments after)
   if(cordFloorY === Infinity) cordFloorY = floorTarget;
   cordFloorY += (floorTarget - cordFloorY)*Math.min(1, dt/400);
   dripWordsK += ((floorTarget < h*2 ? 1 : 0) - dripWordsK)*Math.min(1, dt/400);   // the drips' dimming comes and goes with the same ease
@@ -19637,6 +19914,7 @@ function drawStorms(now, out, down){
   storms.run += step;
   const rot = storms.skyRot, cl = Math.cos(S.lean), sl = Math.sin(S.lean);
   stormsWondersStep(dt, G, move, playing, ending, STORMS.SKY_TURN*dt*skyPace, out ? 1 : down ? 2 : 0);   // the small wonders: whether a shooting star, the satellite or the Moon is due
+  if(!out && !down) lyricsKeepAbove(G.apex.y - G.mn*0.02);   // the words keep above the horizon and its bright rim (on a wide screen it is at the middle)
   if(out){ stormsOutDraw(now, G, move); return; }           // looking out: the same Earth, clouds and lightning, drawn the other way up and in daylight
   if(down){ stormsCupolaDraw(now, G, move); return; }       // through the Cupola: the same ground, cloud and lightning, from straight above, under the window frame
   ctx.save();
@@ -19806,6 +20084,19 @@ function astroRest(){
   if(window.LuminaAstro) LuminaAstro.dispose();
   if(!astroOn) astro.live = false;
 }
+// Her place, clear of the words: her bubble (u, its radius), her drift and a
+// little air stay out of their band (z, from lyricsSafeZone): on the side of
+// it she was nearer, or else the other, wherever she is still whole on the
+// screen; with room on neither side (a phone on its side) she stays.
+function astroClearOfWords(hy, u, reach, W, H, z){
+  if(!z) return hy;
+  const clear = u*1.5 + (reach || Math.min(W, H)*0.045)*1.6 + u*0.35;
+  if(hy + clear <= z.top || hy - clear >= z.bottom) return hy;   // already clear
+  const up = z.top - clear, down = z.bottom + clear;
+  const upFits = up - u*1.5 >= 0, downFits = down + u*1.5 <= H;
+  if(hy < (z.top + z.bottom)/2 ? upFits : upFits && !downFits) return up;
+  return downFits ? down : hy;
+}
 // A frame of her, in the view being drawn: 0 the forward view, 1 looking out, 2 through the Cupola.
 // P, sx, sy: that view's station plan and where its picture sits this frame (its sway), so her tether stays clipped on.
 function astroPaint(now, view, P, sx, sy, show){
@@ -19828,6 +20119,7 @@ function astroPaint(now, view, P, sx, sy, show){
     if(view === 0){ hx = ax + u*(tall ? 1.3 : -2.5); hy = ay + u*(tall ? 3.2 : 0.6); }   // beside the station, clear of the words in the middle
     else { hx = W*(tall ? 0.42 : 0.30); hy = H*0.66; }                                   // in the black below the Earth
     hx = Math.max(u*1.3, Math.min(W - u*1.3, hx));
+    hy = astroClearOfWords(hy, u, reach, W, H, lyricsSafeZone());   // clear of the words
   }
   if(view < 3) astro.homes[view] = [hx, hy];
   // In One orbit's dissolve both views are drawn each frame: she floats at the arriving view's place in both.
@@ -19838,7 +20130,6 @@ function astroPaint(now, view, P, sx, sy, show){
       bass: smoothBass, treb: smoothTreb, lead: smoothVoice, loud: chorusness, playing: audioLive(),
       solo: typeof gsolo === 'object' && !!gsolo && gsolo.k > 0.5,   // the song's own found solos, where the studio has them (One orbit's 🎸 Solos)
       reduce: reduceMotion, show: astroOn && show && gameMode !== 'play', dpr: Math.max(baseScale(), renderScale), es: STORMS_ES, alpha,
-      song: astroSong(),
     });
     astroStoryStep(now, A);
   }catch(e){                                               // no WebGL here, or its context was lost for good: she bows out, the scene carries on
@@ -19849,22 +20140,6 @@ function astroPaint(now, view, P, sx, sy, show){
     return;
   }
   if(!astroOn && A.state.fade <= 0.003) astroRest();
-}
-// What her small "now playing" card shows: the song's name (its tags', or its file
-// name's), who it is by where the file says, and the song's own wave from the
-// studio's analyser. Null with no song, or while the room's microphone is the sound.
-const astroNowSong = { key: null, tags: null, title: '', artist: '', playing: false, wave: () => (viz && viz.getWaveform ? viz.getWaveform() : null) };
-function astroSong(){
-  const f = lastFile;
-  if(!f || micOn || !audioEl || !audioEl.src) return null;
-  const tags = astro.tagsFile === f && astro.tags ? astro.tags : null;
-  if(astroNowSong.key !== f || astroNowSong.tags !== tags){   // (worked out once for a song, and again when its tags have been read)
-    astroNowSong.key = f; astroNowSong.tags = tags;
-    astroNowSong.title = (tags && tags.title) || songTitleFromName(f.name);
-    astroNowSong.artist = (tags && tags.artist) || '';
-  }
-  astroNowSong.playing = audioLive();
-  return astroNowSong;
 }
 // --- The story behind a sad song ---------------------------------------------
 // Where this copy has Mood Mode: with it on and a Storms style chosen, Mood
@@ -20145,6 +20420,8 @@ function draw(){
   coverLean += (coverLeanTarget - coverLean)*Math.min(1, leanDt/1500);
   backdropStep(leanDt/1000);
   lyricPoolStep(leanDt/1000);
+  lyricsBackStep(leanDt/1000);
+  nowCardStep(now, leanDt/1000);
   updateVU(bass, voice, treble);
   smoothBass += (bass - smoothBass) * 0.2;
 

@@ -80,13 +80,6 @@ const ASTRO = {
   WORDS_WITHIN_MS: 2000,   // …a long answer hurrying, so its last word has begun by about now
   WORD_RISE: 0.42,         // …and rises this far (in letter heights)
   OUT_MS: 420,             // the soft fade when a bubble goes
-  // the small "now playing" card (the song's name and its wave)
-  NOW: 1,                  // 0: no card
-  NOW_AFTER_MS: 5200,      // a new song: the card waits this long, for the studio's own title sign to fade
-  WAVE_PTS: 36,            // the points of its line
-  WAVE_SPAN: 1536,         // how much of the sound's wave it shows (samples: about a thirtieth of a second, a low note or two)
-  WAVE_TAU: 0.08,          // seconds: how softly the line follows the sound (longer is calmer)
-  WAVE_GAIN_MAX: 9,        // a quiet song is lifted at most this much
   // the story behind a sad song (Mood Mode)
   STORY_AFTER_S: 6,        // the mood must have stood at sad this long before she offers
   OFFER_MS: 15000,         // her offer waits this long for a tap, then goes
@@ -265,7 +258,6 @@ const S = {
   sw: 0,                       // the clock of the galaxy in her orb (stands still under Reduce Motion)
   lagx: 0, lagy: 0,
   w: 0, h: 0, reduce: false, es: false,
-  realAt: 0,                   // when her last frame was drawn (the page's real clock), for her bubbles' own clock
 };
 
 // One step of her clock (once per frame, however many views are drawn).
@@ -358,7 +350,7 @@ function render(dpr){
 //   o: { w, h (the view, CSS px), ax, ay, hx, hy (where she floats), reach, bass, treb, lead, loud, playing, solo, reduce, show, dpr, es }
 function frame(ctx, now, o){
   if(!THREE) return;
-  if(S.seen !== now){ S.seen = now; step(now, o); S.realAt = performance.now(); NP.src = o.song || null; NP.ok = !!o.show && S.fade > 0.5; }
+  if(S.seen !== now){ S.seen = now; step(now, o); }
   const F = S.fade*(o.alpha === undefined ? 1 : o.alpha);    // (o.alpha: this drawing's own strength, for a view that is fading in)
   if(F <= 0.003){ follow(); return; }
   if(S.drawn !== now){ S.drawn = now; render(o.dpr); }
@@ -458,24 +450,9 @@ const CSS = `
   #astroAsk .aa-a{background:linear-gradient(160deg,rgba(58,36,96,0.95),rgba(24,14,44,0.97));}
 }
 @media (max-width:480px){ #astroAsk .aa-q{font-size:13px;padding:9px 13px;min-height:42px;} }
-#astroNow{position:fixed;left:calc(14px + env(safe-area-inset-left, 0px));bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:7;pointer-events:none;box-sizing:border-box;
-  display:flex;align-items:center;gap:10px;max-width:min(290px,calc(100vw - 28px));padding:8px 13px 8px 10px;
-  border:1px solid rgba(226,190,255,0.32);border-radius:14px;background:linear-gradient(160deg,rgba(58,36,96,0.5),rgba(20,12,38,0.7));color:#fff;
-  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
-  box-shadow:0 8px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);opacity:0;will-change:transform;font-family:inherit;}
-#astroNow[hidden]{display:none;}
-#astroNow svg{flex:none;display:block;width:58px;height:26px;overflow:visible;}
-#astroNow .an-text{min-width:0;display:flex;flex-direction:column;gap:1px;}
-#astroNow .an-lab{font-size:9.5px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:rgba(255,198,234,0.88);line-height:1.3;}
-#astroNow .an-title{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#astroNow .an-artist{font-size:11px;line-height:1.25;color:rgba(238,236,246,0.68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#astroNow .an-artist:empty{display:none;}
-@media (pointer:coarse){ #astroNow{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,rgba(52,32,88,0.92),rgba(20,12,38,0.95));} }
 `;
 // cur: the bubble in use (its questions, her answer, or her offer); old: ones fading away; mode: 'q', 'a', 'o' or ''.
 const Q = { el: null, cur: null, old: [], mode: '', deck: [] };
-const NP = { el: null, lab: null, title: null, artist: null, line: null, glow: null, src: null, ok: false, key: null, a: 0, showAt: 0,
-  text: '', state: '', pts: null, raw: null, peak: 0, box: null, wa: -1, off: 0 };
 const MOUSE = { x: 0, y: 0, on: false };                                        // where a mouse pointer last was (a finger does not rest)
 let raf = 0, tickAt = 0;
 function asking(){ return !!Q.mode; }
@@ -493,7 +470,7 @@ function askUI(){
   window.addEventListener('pointermove', e => { if(e.pointerType === 'mouse'){ MOUSE.x = e.clientX; MOUSE.y = e.clientY; MOUSE.on = true; } }, { capture: true, passive: true });
   document.documentElement.addEventListener('pointerleave', () => { MOUSE.on = false; });
   window.addEventListener('blur', () => { MOUSE.on = false; });
-  window.addEventListener('resize', () => { if(Q.cur){ Q.cur.w = Q.cur.box.offsetWidth; Q.cur.h = Q.cur.box.offsetHeight; Q.cur.sided = false; } NP.box = null; });
+  window.addEventListener('resize', () => { if(Q.cur){ Q.cur.w = Q.cur.box.offsetWidth; Q.cur.h = Q.cur.box.offsetHeight; Q.cur.sided = false; } });
 }
 // What she has been asked since the page opened (asked), and the last few of them, newest last (turns):
 // she does not offer a question twice until every one has been asked, and after an answer she
@@ -562,12 +539,13 @@ function finishItems(b){
 }
 function land(el){ el._t = ''; el.style.transform = ''; el._o = '1.000'; el.style.opacity = '1'; }   // a piece that has arrived
 // Where a bubble belongs: under her if there is room, over her if not (an answer over her, unless that would reach
-// the top corner's buttons), always whole on the screen and clear of the small card in the corner. Which side is
+// the top corner's buttons), always whole on the screen and clear of the studio's small now playing card in the corner. Which side is
 // settled once, when it opens; after that it only glides.
 function place(b, dt){
   const vw = window.innerWidth, vh = window.innerHeight, gap = S.unit*1.2 + 12;
   let floor = vh - 10;
-  if(NP.a > 0.3 && S.x - b.w/2 < cardBox().right + 10) floor = Math.min(floor, cardBox().top - 10);
+  const card = nowCardBox();   // the studio's "now playing" card, small in the corner
+  if(card && S.x - b.w/2 < card.right + 10) floor = Math.min(floor, card.top - 10);
   if(!b.sided){
     b.sided = true;
     b.below = b.kind !== 'a' ? S.y + gap + b.h <= floor || S.y - gap - b.h < 10 : !(S.y - gap - b.h >= 48);
@@ -720,106 +698,15 @@ function follow(){
   wake();
 }
 
-// --- Now playing -----------------------------------------------------------------
-// A small glass card in the corner while she is out: the song's name, and its
-// sound as a line that moves with the music. The line is the song's own wave
-// (the studio's analyser, about a thirtieth of a second of its low notes),
-// held in place from frame to frame by its likeness to the line already
-// drawn, and eased so it flows instead of flickering.
-function cardUI(){
-  if(NP.el) return;
-  askUI();
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = document.createElement('div'); el.id = 'astroNow'; el.hidden = true; el.setAttribute('aria-hidden', 'true');   // (the song's name is already in the panel for a screen reader)
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 58 26');
-  const defs = document.createElementNS(NS, 'defs'), lg = document.createElementNS(NS, 'linearGradient'); lg.id = 'astroNowInk';
-  for(const [off, col] of [['0', '#ff9ad8'], ['0.55', '#c9a4ff'], ['1', '#9fd4ff']]){ const st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', off); st.setAttribute('stop-color', col); lg.appendChild(st); }
-  lg.setAttribute('gradientUnits', 'userSpaceOnUse'); lg.setAttribute('x1', '0'); lg.setAttribute('x2', '58'); lg.setAttribute('y1', '0'); lg.setAttribute('y2', '0');
-  defs.appendChild(lg); svg.appendChild(defs);
-  const path = (wide, alpha) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'url(#astroNowInk)'); p.setAttribute('stroke-width', wide);
-    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', alpha); svg.appendChild(p); return p; };
-  NP.glow = path('5', '0.2'); NP.line = path('1.7', '1');
-  const text = document.createElement('div'); text.className = 'an-text';
-  NP.lab = document.createElement('div'); NP.lab.className = 'an-lab';
-  NP.title = document.createElement('div'); NP.title.className = 'an-title';
-  NP.artist = document.createElement('div'); NP.artist.className = 'an-artist';
-  text.appendChild(NP.lab); text.appendChild(NP.title); text.appendChild(NP.artist);
-  el.appendChild(svg); el.appendChild(text); document.body.appendChild(el);
-  NP.el = el; NP.pts = new Float32Array(ASTRO.WAVE_PTS); NP.raw = new Float32Array(ASTRO.WAVE_PTS);
-}
-const NO_BOX = { right: -1e9, top: 1e9 };
-function cardBox(){
-  if(!NP.el || NP.el.hidden) return NO_BOX;
-  if(!NP.box){ const r = NP.el.getBoundingClientRect(); NP.box = { right: r.right, top: r.top - NP.off }; }   // (where it rests, not where its way in has it now)
-  return NP.box;
-}
-function cardStep(dt, live){
-  const src = live ? NP.src : null, nowMs = performance.now();
-  if(!src && !NP.el) return;
-  cardUI();
-  if(src && src.key !== NP.key && NP.a <= 0.02){                               // a new song: its name goes in while the card is out of sight
-    NP.showAt = nowMs + ASTRO.NOW_AFTER_MS;                                    // (the studio's own title sign has the screen first, and the song's tags are read by then)
-    NP.key = src.key; NP.text = '';
-  }
-  const mine = !!src && src.key === NP.key;
-  if(mine){
-    const text = (src.title || '') + '\n' + (src.artist || '');
-    if(text !== NP.text){ NP.text = text; NP.title.textContent = src.title || ''; NP.artist.textContent = src.artist || ''; NP.box = null; }
-    const state = src.playing ? 'on' : 'off';
-    if(state !== NP.state){ NP.state = state; NP.lab.textContent = src.playing ? (S.es ? 'Sonando' : 'Now playing') : (S.es ? 'En pausa' : 'Paused'); }
-  }
-  const want = ASTRO.NOW && mine && NP.ok && !!src.title && nowMs >= NP.showAt && !document.body.classList.contains('cinema') ? 1 : 0;   // (cinema: everything of the page hides, the card too)
-  NP.a += Math.max(-dt/0.3, Math.min(dt/0.5, want - NP.a));
-  if(NP.a <= 0.002 && !want){ if(!NP.el.hidden){ NP.el.hidden = true; NP.box = null; NP.wa = -1; } return; }
-  if(NP.el.hidden){ NP.el.hidden = false; NP.box = null; }
-  const e = NP.a*NP.a*(3 - 2*NP.a);
-  if(Math.abs(e - NP.wa) > 0.002){ NP.wa = e; NP.el.style.opacity = e.toFixed(3); NP.off = e > 0.998 ? 0 : (1 - e)*8; NP.el.style.transform = NP.off ? 'translate3d(0,' + NP.off.toFixed(2) + 'px,0)' : ''; }
-  wave(dt, mine && src.playing && src.wave ? src.wave() : null);
-}
-function wave(dt, data){
-  const N = NP.pts.length, raw = NP.raw;
-  let peak = 0;
-  if(data && data.length >= 512){
-    // The low notes' shape: each point is the wave averaged over a short stretch (so the fast ripple of the high
-    // notes is gone). Of all the stretches in reach, the one drawn is the one most like the line already on the
-    // card (an oscilloscope's trigger, by likeness): the same wave stays in the same place from frame to frame,
-    // so the line flows from one shape to the next instead of jumping, and easing it does not flatten it.
-    const len = data.length, span = Math.min(len - 256, ASTRO.WAVE_SPAN), step = span/N, w = Math.max(8, Math.round(step));
-    if(!NP.sum || NP.sum.length !== len + 1) NP.sum = new Float64Array(len + 1);
-    const sum = NP.sum, pts = NP.pts;
-    for(let i = 0; i < len; i++) sum[i + 1] = sum[i] + data[i] - 128;
-    const avg = i => (sum[i + w] - sum[i])/w, last = len - span - w;
-    let had = 0;
-    for(let j = 0; j < N; j++) had += pts[j]*pts[j];
-    let s0 = 0, best = -Infinity;
-    if(had > 0.02){
-      for(let i = 0; i < last; i += 4){
-        let dot = 0;
-        for(let j = 0; j < N; j++) dot += avg(i + Math.round(j*step))*pts[j];
-        if(dot > best){ best = dot; s0 = i; }
-      }
-    } else {                                                                   // (a flat line has no likeness to keep: start where the slow wave climbs steepest through its middle)
-      for(let i = 4, prev = avg(0); i < last; i += 4){ const v = avg(i); if(prev < 0 && v >= 0 && v - prev > best){ best = v - prev; s0 = i; } prev = v; }
-    }
-    for(let j = 0; j < N; j++){
-      const v = avg(s0 + Math.round(j*step))/128;
-      raw[j] = v; if(Math.abs(v) > peak) peak = Math.abs(v);
-    }
-  } else raw.fill(0);
-  // its height follows the song's own loudness, slowly: a quiet song still moves, a loud one never fills the card
-  NP.peak += (peak - NP.peak)*Math.min(1, dt/(peak > NP.peak ? 0.12 : 2));
-  const gain = Math.min(ASTRO.WAVE_GAIN_MAX, 0.82/Math.max(NP.peak, 0.012)), k = 1 - Math.exp(-dt/(S.reduce ? ASTRO.WAVE_TAU*3 : ASTRO.WAVE_TAU));
-  let moved = 0;
-  for(let j = 0; j < N; j++){
-    const want = Math.max(-1, Math.min(1, raw[j]*gain))*Math.sin(Math.PI*j/(N - 1))*(S.reduce ? 0.5 : 1);   // (its two ends rest on the middle)
-    const d = (want - NP.pts[j])*k; NP.pts[j] += d; moved += Math.abs(d);
-  }
-  if(moved < 0.0005 && NP.d) return;                                           // nothing to redraw (silence, or paused)
-  const W = 58, H = 26, mid = H/2, amp = H/2 - 2.5, X = j => 2 + (W - 4)*j/(N - 1), Y = j => mid - NP.pts[j]*amp;
-  let d = 'M' + X(0).toFixed(1) + ' ' + Y(0).toFixed(2);
-  for(let j = 1; j < N - 1; j++) d += 'Q' + X(j).toFixed(1) + ' ' + Y(j).toFixed(2) + ' ' + ((X(j) + X(j + 1))/2).toFixed(1) + ' ' + ((Y(j) + Y(j + 1))/2).toFixed(2);
-  d += 'L' + X(N - 1).toFixed(1) + ' ' + Y(N - 1).toFixed(2);
-  NP.d = d; NP.line.setAttribute('d', d); NP.glow.setAttribute('d', d);
+// --- The studio's "now playing" card -----------------------------------------------
+// Her small card in the corner is drawn by the studio, and shows only while
+// she is out (#titleCard in sound_studio.html: the song's name, who it is by, and its
+// sound as a moving line). Her bubbles keep clear of it while it is small and
+// in sight: its box, or null.
+function nowCardBox(){
+  const el = document.getElementById('titleCard');
+  if(!el || el.hidden || el.classList.contains('big') || +el.style.opacity < 0.3) return null;
+  return el.getBoundingClientRect();
 }
 
 // --- Their clock -----------------------------------------------------------------
@@ -829,10 +716,8 @@ function wave(dt, data){
 function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
 function tick(now){
   raf = 0;
-  const slept = !!tickAt && now - tickAt > 300;                                // (the page was out of sight: the scene has not had its frame yet either)
   const dt = Math.max(0, Math.min(0.25, (now - (tickAt || now))/1000));         // (real time, even where the screen draws slowly: a fade takes as long at 15 frames a second as at 120)
   tickAt = now;
-  const live = slept || performance.now() - S.realAt < 700;                    // the scene is still drawing her
   if(Q.cur) bubbleStep(Q.cur, dt);
   for(let i = Q.old.length - 1; i >= 0; i--){
     const b = Q.old[i];
@@ -840,8 +725,7 @@ function tick(now){
     if(b.out >= b.outMs){ b.box.remove(); Q.old.splice(i, 1); }
   }
   if(Q.el && !Q.cur && !Q.old.length && !Q.el.hidden) Q.el.hidden = true;
-  cardStep(dt, live);
-  if(Q.cur || Q.old.length || NP.a > 0.002 || (live && NP.src && NP.ok)) raf = requestAnimationFrame(tick);
+  if(Q.cur || Q.old.length) raf = requestAnimationFrame(tick);
   else tickAt = 0;
 }
 
@@ -849,7 +733,6 @@ function dispose(){
   closeAsk(true);
   if(raf){ cancelAnimationFrame(raf); raf = 0; }
   tickAt = 0;
-  if(NP.el){ NP.el.hidden = true; NP.a = 0; NP.wa = -1; NP.box = null; NP.key = null; NP.src = null; NP.showAt = 0; }
   if(gl){
     gl.scene.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
     gl.renderer.dispose();
@@ -860,5 +743,5 @@ function dispose(){
   S.placed = false; S.fade = 0; S.last = 0; S.loop = -1;
 }
 
-window.LuminaAstro = { ASTRO, frame, hit, ask, offer, closeAsk, asking, loop, dispose, state: S, bubbles: Q, card: NP, thread: T, ready: !!THREE };
+window.LuminaAstro = { ASTRO, frame, hit, ask, offer, closeAsk, asking, loop, dispose, state: S, bubbles: Q, thread: T, ready: !!THREE };
 })();

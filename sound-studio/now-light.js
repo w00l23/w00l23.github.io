@@ -257,6 +257,7 @@ const NOWLIGHT = {
   // goes out, the picture dips to dark (END_DARK), and both are at the
   // strip's beginning when it comes up again.
   EYE_DIST: 12,          // how far in front of the film the eye stands
+  EYE_DIST_TALL: 8.5,    // ...on a screen held upright (as tall as wide and more, all the way at twice as tall): nearer, so the cards are not small in its narrow view
   EYE_UP: 1.1,           // ...and how far above the strip's middle
   AIM_UP: 1.7,           // it looks this far above the strip, so the strip sits under the middle of the screen (where the words are)
   FOLLOW_TAU: 6,         // seconds for the eye to catch the light up
@@ -2456,11 +2457,22 @@ function create(THREE, doc, random){
   // (The order things are drawn in: the stars, the glow, the film over it, the
   // frames last. The film and the frames keep their depth, so a near part of
   // the strip hides a far one; the glow is simply under them all.)
+  // Its picture is worked out number by number and kept solid (the light's colour times its strength, on black),
+  // not drawn as a see-through gradient: Safari keeps a see-through canvas as colour-times-strength in whole
+  // numbers, and where the light is faint, getting the colour back from that goes wrong by a lot. On an iPhone
+  // that showed as dark green specks all through the glow. Added to the scene, a solid picture gives the same light.
   function glowTex(stops){
-    const c = doc.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    for(const [at0, a] of stops) gr.addColorStop(at0, 'rgba(255,' + Math.round(255*N.LIGHT[1]/N.LIGHT[0]) + ',' + Math.round(255*N.LIGHT[2]/N.LIGHT[0]) + ',' + a + ')');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    const SZ = 256, c = doc.createElement('canvas'); c.width = c.height = SZ;
+    const g = c.getContext('2d'), img = g.createImageData(SZ, SZ), d = img.data;
+    const G = N.LIGHT[1]/N.LIGHT[0], B = N.LIGHT[2]/N.LIGHT[0], mid = (SZ - 1)/2;
+    for(let y = 0; y < SZ; y++) for(let x = 0; x < SZ; x++){
+      const r = Math.min(1, Math.hypot(x - mid, y - mid)/(SZ/2));
+      let k = 0; while(k < stops.length - 2 && r > stops[k + 1][0]) k++;
+      const a0 = stops[k], a1 = stops[k + 1], a = a0[1] + (a1[1] - a0[1])*Math.max(0, Math.min(1, (r - a0[0])/(a1[0] - a0[0])));
+      const o = (y*SZ + x)*4;
+      d[o] = Math.round(255*a); d[o + 1] = Math.round(255*G*a); d[o + 2] = Math.round(255*B*a); d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
     return new THREE.CanvasTexture(c);
   }
   const glowMap = glowTex([[0, 1], [0.16, 0.62], [0.36, 0.26], [0.62, 0.08], [1, 0]]);
@@ -2818,7 +2830,8 @@ function create(THREE, doc, random){
     at(cam.c, 0, lp).sub(fp);                              // the dance has moved the strip this far from there: the eye goes with it, in part and slowly
     if(first) cam.sway.copy(lp); else cam.sway.lerp(lp, 1 - Math.exp(-dt/N.DANCE.EYE_S));
     fp.addScaledVector(cam.sway, N.DANCE.EYE);
-    eye.copy(fp).addScaledVector(out, N.EYE_DIST); eye.y += N.EYE_UP;
+    const tall = clamp01(cam.h/Math.max(1, cam.w) - 1);   // 0 on a screen as wide as tall or wider, 1 at twice as tall
+    eye.copy(fp).addScaledVector(out, N.EYE_DIST + (N.EYE_DIST_TALL - N.EYE_DIST)*tall); eye.y += N.EYE_UP;
     if(!reduce){ eye.addScaledVector(along, N.DRIFT[0]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[0])); eye.y += N.DRIFT[1]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[1]); }
     aim.copy(fp); aim.y += N.AIM_UP;
     // ...and through the ending it draws back, slowly, until the whole film is in view (not with Reduce Motion)
