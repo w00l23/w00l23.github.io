@@ -29,6 +29,11 @@
   #brightRow{margin-top:6px;}
   #orbitRow{margin-top:5px;}
   #orbitRow[hidden]{display:none;}
+  #soloRow{margin-top:5px;}
+  #soloRow[hidden]{display:none;}
+  #soloBtn{width:auto;font-size:11px;font-weight:600;padding:5px 9px;white-space:nowrap;}
+  #soloBtn.on{background:var(--on);border-color:var(--on-line);color:#fff;}
+  #soloNote{font-size:10px;color:var(--mute);line-height:1.5;margin-top:3px;}
   /* Lumina Astronaut 🧑‍🚀: her switch (and Ask), under the styles while Above the Storms is on. */
   #astroRow{margin-top:5px;margin-bottom:0;}
   #astroRow[hidden],#astroAskBtn[hidden]{display:none;}
@@ -482,7 +487,10 @@
   .q-item.cur{color:#fff;border-left-color:rgb(var(--room));background:rgba(var(--room),0.18);}
   #transport{margin-top:9px;display:flex;flex-direction:column;gap:3px;}
   #transport[hidden]{display:none;}
-  .tr-row{display:flex;align-items:center;gap:7px;}
+  .tr-row{display:flex;align-items:center;gap:7px;position:relative;}
+  /* Mood Mode's memory of the song: a thin strip of its moods under the seek bar (placed by script, never in the way of the pointer). */
+  #mmStrip{position:absolute;top:auto;bottom:-3px;height:3px;border-radius:2px;pointer-events:none;opacity:0.9;}   /* (top:auto: every canvas is pinned to the top by the rule at the head of this sheet) */
+  #mmStrip[hidden]{display:none;}
   .tr-time{font-size:10px;color:var(--mute);width:28px;flex:none;font-variant-numeric:tabular-nums;}
   .tr-time.end{text-align:right;}
   .tr-row input[type=range]{flex:1;min-width:0;height:14px;margin:0;}
@@ -502,7 +510,7 @@
   /* The lyrics picker rides under Add Music, a size smaller; its on/off
      switch only shows once the song has words. */
   .lyr-row{display:flex;gap:5px;margin-bottom:4px;}
-  #nlRow[hidden], #nlSilkRow[hidden], #nlGhostRow[hidden]{display:none;}   /* (.lyr-row's display would show them in every style) */
+  #nlRow[hidden], #nlSilkRow[hidden], #nlGhostRow[hidden], #nlEyeRow[hidden]{display:none;}   /* (.lyr-row's display would show them in every style) */
   .lyr-row .add-music{flex:1;min-width:0;margin:0;padding:7px 8px;font-size:11px;border-radius:9px;}
   .lyr-row .add-music span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lyr-row .lyr-file{display:flex;align-items:center;justify-content:center;width:34px;margin:0;
@@ -518,14 +526,15 @@
   #lyricsToggle{width:38px;font-size:11px;font-weight:600;}
   #lyricsToggle[hidden]{display:none;}
   /* The small switches that are on (lyrics, water, the mood effects, haze). */
-  #lyricsToggle.on,#waterBtn.on,.fx-btn.on,#bgHaze.on{background:var(--on);border-color:var(--on-line);color:#fff;}
+  #lyricsToggle.on,#waterBtn.on,#mmBtn.on,.fx-btn.on,#bgHaze.on{background:var(--on);border-color:var(--on-line);color:#fff;}
   /* The Backdrop's picture: its picker rides under Visual Style while either
      kind of Curtains is the style, with a × to forget it; the credit sits in
      the corner while the picture shows. */
   #bgRow{margin-top:6px;margin-bottom:0;}
   #roomRow{margin-top:5px;margin-bottom:0;}
   #roomRow[hidden]{display:none;}
-  #waterBtn{flex:1;width:auto;font-size:11px;font-weight:600;padding:5px 0;}
+  #waterBtn,#mmBtn{flex:1;width:auto;font-size:11px;font-weight:600;padding:5px 0;}
+  #mmRow[hidden]{display:none;}
   /* The mood effects — Disco, Smoke, Nostalgic — ride under the water switch
      while a kind of Curtains is the style; each is a toggle that stacks. */
   #fxRow{margin-top:5px;margin-bottom:0;}
@@ -580,8 +589,8 @@
        they were not there. The panel scrolls as one piece instead. */
     #shapes{max-height:none;overflow:visible;padding-right:0;gap:6px;}
     .skip-btn{min-height:42px;}
-    .skip-btn:not(.fx-btn):not(#waterBtn):not(#lyrTime button){min-width:42px;}
-    .fx-btn,#waterBtn{min-height:42px;font-size:12px;}
+    .skip-btn:not(.fx-btn):not(#waterBtn):not(#mmBtn):not(#lyrTime button){min-width:42px;}
+    .fx-btn,#waterBtn,#mmBtn{min-height:42px;font-size:12px;}
     .lyr-row .add-music,.add-music{min-height:44px;}
     #lyrTime button{min-height:40px;font-size:12px;}
     #queueClear{padding:12px 10px;margin:-12px -10px;}
@@ -681,7 +690,7 @@
       <button id="nextBtn" class="skip-btn" title="next song (.)" aria-label="next song" hidden>⏭</button>
     </div>
     <div id="transport" hidden>
-      <div class="tr-row"><span class="tr-time" id="trNow">0:00</span><input type="range" id="seekBar" min="0" max="1000" value="0" aria-label="position in the song"><span class="tr-time end" id="trLen">0:00</span></div>
+      <div class="tr-row"><span class="tr-time" id="trNow">0:00</span><input type="range" id="seekBar" min="0" max="1000" value="0" aria-label="position in the song"><canvas id="mmStrip" hidden aria-hidden="true"></canvas><span class="tr-time end" id="trLen">0:00</span></div>
       <div class="tr-row"><span class="vu-label">Vol</span><input type="range" id="volBar" min="0" max="100" value="100" aria-label="volume"><span class="vu-val" id="volVal">100</span></div>
     </div>
     <div class="lyr-row lyr-main">
@@ -710,6 +719,9 @@
       <div class="row" id="themes"></div>
       <label>Visual style</label>
       <div class="row" id="shapes"></div>
+      <div class="lyr-row" id="mmRow" hidden>
+        <button id="mmBtn" class="skip-btn" title="Mood Mode: the picture follows the song's mood (calm, sad, epic, dreamy), read live from its tempo, energy, balance and change. In any kind of Curtains the room stays and the mood steers its colours, pace, cords, drips and flowers; in other styles a scene of its own takes the frame (shift+M)" aria-pressed="false">🎶 Mood Mode</button>
+      </div>
       <div class="lyr-row" id="bgRow" hidden>
         <label class="add-music" id="bgPick" title="a picture of your own behind these Curtains"><span id="bgLabel">🖼 Background image</span>
           <input type="file" id="bgFile" accept="image/*" hidden></label>
@@ -739,7 +751,12 @@
       <div class="lyr-row" id="nlSilkRow" hidden>
         <button id="nlSilk" class="add-music" aria-pressed="false" title="slow, glossy water over the pictures; under the light a gold beam and its reflection (still, with Reduce Motion)"><span>💧 Silk Water</span></button>
       </div>
+      <div class="lyr-row" id="nlEyeRow" hidden>
+        <button id="nlEye" class="add-music loaded" aria-pressed="true" title="for a song's last half minute the picture slowly turns to the butterfly's eye (richer colour, a share of violet, a soft sheen), and back after the last note. Only while Vision is off: an eye you chose yourself stays as it is"><span>🦋 Butterfly ending</span></button>
+      </div>
       <div class="tr-row" id="orbitRow" hidden><span class="vu-label">Dim</span><input type="range" id="orbitWashBar" min="0" max="85" value="20" aria-label="how dark the solar system sits behind the words"><span class="vu-val" id="orbitWashVal">20</span></div>
+      <div class="tr-row" id="soloRow" hidden><button id="soloBtn" class="skip-btn" aria-pressed="true" title="react to solos: in a guitar solo the day side comes in slowly and the station lights up in green, blue and red with the guitar. Needs the song's stems (tools/stems.py). T turns the view by hand">🎸 Solos</button><input type="range" id="soloSensBar" min="0" max="100" value="50" aria-label="how readily a guitar solo is found"><span class="vu-val" id="soloSensVal">50</span></div>
+      <div id="soloNote" hidden></div>
       <div class="tr-row" id="bgLevelRow" hidden><span class="vu-label">Backdrop</span><input type="range" id="bgLevelBar" min="40" max="100" value="85" aria-label="how bright the Backdrop's picture is"><span class="vu-val" id="bgLevelVal">85</span></div>
       <label>Picture</label>
       <div class="row" id="picture"></div>
@@ -784,8 +801,8 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-10T02:01:58Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div id="buildStamp" data-built="2026-12-10T07:15:47Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
@@ -878,6 +895,8 @@
 <!-- The Backdrop's own sky, as a data URL: a picture a file:// page can draw
      without tainting the canvas. Missing it only means no built-in picture. -->
 <script src="backdrop-sky.js"></script>
+<!-- Mood Mode 🎶: its listening and its scene. Missing it only means no switch. -->
+<script src="mood-mode.js"></script>
 <script>
 const canvas = document.getElementById('c');
 // `let`, not `const`: while one scene is dissolving into another (see
@@ -1597,7 +1616,9 @@ function paintBloom(){
   const pw = Math.max(1, Math.round(viewW/2)), ph = Math.max(1, Math.round(viewH/2));
   if(popCanvas.width !== pw || popCanvas.height !== ph){ popCanvas.width = pw; popCanvas.height = ph; }
   const a = bloomA.getContext('2d'), b = bloomB.getContext('2d');
-  a.globalCompositeOperation = 'copy'; a.drawImage(beeOn ? beeCanvas : canvas, 0, 0, w, h);   // with an eye on (Vision), the glow is that eye's picture's
+  const eye = beeCanvas.width ? eyeShare() : 0;
+  a.globalCompositeOperation = 'copy'; a.globalAlpha = 1; a.drawImage(eye >= 1 ? beeCanvas : canvas, 0, 0, w, h);   // with an eye on (Vision), the glow is that eye's picture's
+  if(eye > 0 && eye < 1){ a.globalCompositeOperation = 'source-over'; a.globalAlpha = eye; a.drawImage(beeCanvas, 0, 0, w, h); a.globalAlpha = 1; }   // (an eye that is still coming, at an ending: by as much as is there)
   a.globalCompositeOperation = 'multiply'; a.drawImage(bloomA, 0, 0); a.drawImage(bloomA, 0, 0); a.drawImage(bloomA, 0, 0);   // v⁴: only real highlights survive, not a bright cloud
   b.globalCompositeOperation = 'copy'; b.drawImage(bloomA, 0, 0, bloomB.width, bloomB.height);
   a.globalCompositeOperation = 'copy'; a.drawImage(bloomB, 0, 0, w, h);                            // down and up again: the blur
@@ -1619,7 +1640,7 @@ function paintBloom(){
   // (Where there is no glow this leaves black, which the layer's 'screen'
   // blend shows as nothing at all.)
   if(POP_TINT > 0){
-    const [r, g, b] = beeOn ? beeRgb(roomGlowRgb()) : roomGlowRgb();
+    const room = roomGlowRgb(), seen = eye > 0 ? beeRgb(room) : room, [r, g, b] = eye >= 1 ? seen : eye > 0 ? [0, 1, 2].map(i => room[i] + (seen[i] - room[i])*eye) : room;   // (an eye that is still coming: the colour between)
     popCtx.globalCompositeOperation = 'multiply'; popCtx.globalAlpha = POP_TINT;
     popCtx.fillStyle = 'rgb(' + (r|0) + ',' + (g|0) + ',' + (b|0) + ')';
     popCtx.fillRect(0, 0, pw, ph);
@@ -1711,7 +1732,7 @@ const EYES = {
 };
 let vision = (()=>{ const p = loadPrefs(); return VISIONS.includes(p.vision) ? p.vision : (p.bee === true ? 'bee' : 'off'); })();   // off unless one was left on (the old bee switch still counts)
 let beeOn = vision !== 'off';           // an eye is on (the name is from when the bee was the only one)
-const bee = { kind: vision === 'off' ? 'bee' : vision, deepFor: 0, deep: null, bandsFor: '', bands: null, pulse: 0.5, dir: 0, turnAt: 0, avg: 0, at: 0, until: 0, hue: null, rays: null, gaps: null, raysFor: '' };
+const bee = { kind: vision === 'off' ? 'bee' : vision, lent: 0, ease: 1, deepFor: 0, deep: null, bandsFor: '', bands: null, pulse: 0.5, dir: 0, turnAt: 0, avg: 0, at: 0, until: 0, hue: null, rays: null, gaps: null, raysFor: '' };
 const beeCanvas = document.getElementById('bee'), beeCtx = beeCanvas.getContext('2d');
 const beeViolet = document.createElement('canvas'), beeMask = document.createElement('canvas'), beeGlow = document.createElement('canvas'), beeSoft = document.createElement('canvas');
 const beeBtn = document.createElement('div');
@@ -1725,6 +1746,9 @@ function setVision(kind){
   savePref('vision', vision);
   syncBeeUI();
 }
+// How much of an eye is on the picture, 0..1: all of it with Vision on, and
+// while the eye is lent (Now Light's ending) as much as is lent.
+function eyeShare(){ return beeOn ? 1 : bee.lent; }
 function stepVision(){ setVision(VISIONS[(VISIONS.indexOf(vision) + 1) % VISIONS.length]); }
 function setBee(on){ setVision(on ? 'bee' : 'off'); }
 function syncBeeLabel(){
@@ -1796,7 +1820,7 @@ function beePulseStep(now, dt){
 function paintBee(now){
   const w = canvas.width, h = canvas.height;
   if(!w || !h) return;
-  if(!beeOn && now >= bee.until){ beeCanvas.hidden = true; beeCanvas.width = beeCanvas.height = 0; return; }   // the fade is over: put away, memory given back
+  if(!beeOn && !(bee.lent > 0) && now >= bee.until){ beeCanvas.hidden = true; beeCanvas.width = beeCanvas.height = 0; return; }   // the fade is over: put away, memory given back
   if(beeCanvas.width !== w || beeCanvas.height !== h){ beeCanvas.width = w; beeCanvas.height = h; }
   const st = beeCanvas.style, cs = canvas.style;    // the layer sits exactly on the scene: its size, the shake, Pop's contrast
   if(st.width !== cs.width){ st.width = cs.width; st.height = cs.height; }
@@ -1848,7 +1872,7 @@ function paintBee(now){
   m.globalCompositeOperation = 'difference'; m.fillStyle = '#fff'; m.fillRect(0, 0, gw, gh);
   c.globalCompositeOperation = 'multiply'; c.globalAlpha = BEE.GUIDE_DARK;
   c.drawImage(beeMask, 0, 0, w, h);
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, BEE.GUIDE_GLOW*(1 + BEE.PULSE*(bee.pulse - 0.5)*2));
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, BEE.GUIDE_GLOW*bee.ease*(1 + BEE.PULSE*(bee.pulse - 0.5)*2));
   c.drawImage(beeGlow, 0, 0, w, h);
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
@@ -1932,13 +1956,13 @@ function paintEye(kind, c, w, h){
     g.globalCompositeOperation = 'multiply'; g.fillStyle = bee.bands; g.fillRect(0, 0, gw, gh);
     m.globalCompositeOperation = 'difference'; m.fillStyle = '#fff'; m.fillRect(0, 0, gw, gh);
     m.globalCompositeOperation = 'lighter'; m.drawImage(beeGlow, 0, 0);
-    c.globalCompositeOperation = 'multiply'; c.globalAlpha = F.TINT; c.drawImage(beeMask, 0, 0, w, h); c.globalAlpha = 1;
+    c.globalCompositeOperation = 'multiply'; c.globalAlpha = F.TINT*bee.ease; c.drawImage(beeMask, 0, 0, w, h); c.globalAlpha = 1;
     g.globalCompositeOperation = 'copy'; g.drawImage(beeSoft, 0, 0, gw, gh);
     g.globalCompositeOperation = 'multiply';
     g.fillStyle = bee.bands; light = F.SHEEN;
   }
   g.fillRect(0, 0, gw, gh);
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, light*(1 + BEE.PULSE*(bee.pulse - 0.5)*2));
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, light*bee.ease*(1 + BEE.PULSE*(bee.pulse - 0.5)*2));   // (bee.ease: over Now Light's film the added light eases off as its own light grows)
   c.drawImage(beeGlow, 0, 0, w, h);
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
@@ -1981,6 +2005,160 @@ function setOrbitWash(v){
 orbitWashBar.addEventListener('input', ()=> setOrbitWash(orbitWashBar.value));
 orbitWashBar.addEventListener('change', ()=>{ savePref('orbitWash', orbitWash); orbitWashBar.blur(); });
 setOrbitWash(loadPrefs().orbitWash ?? ORBIT_SIM_WASH);
+// ---- One orbit and the guitar solo ----------------------------------------
+// A song that has been split into stems (tools/stems.py) comes with how loud
+// its guitar and its voice are, five times a second, the whole way through
+// (the chart's `loud`). A solo is read from those two alone: the guitar loud
+// and the voice quiet for GSOLO.MIN_S or more. It ends when the voice comes
+// back, or the guitar stops. Because the whole song is known beforehand, a
+// solo is known from its first note, and how long it will last.
+// In One orbit (and nowhere else) a solo does three things:
+//   it starts the turn to the day side, more slowly than a chorus does;
+//   the station takes its light (stormsHeat: green, blue and red in waves along
+//     the wings, a thin light along its edges, sparks), swelling and settling with the
+//     guitar's own loudness, slowly: a short note barely lifts it, a long held
+//     one (a bend) is one long swell. Nothing of it in the sky or on the Earth;
+//   when it ends, that light is gone in about 2 s and the view eases back to the night.
+// Everything is drawn in the scene itself, so it is in a recording as it is
+// on screen, Clean video or not.
+const GSOLO = {
+  MIN_S: 3,                  // ← the guitar loud and the voice quiet for this long is a solo
+  GAP_S: 1.2,                // a break this short inside one (a shout, a breath between phrases) does not end it
+  SMOOTH_S: 1,               // both stems are read through an average this long
+  GUITAR: [75, 30],          // ← "loud": the guitar at least this, with the slider at 0 … at 100 (100 = the stem's own loud moments)
+  VOICE: [8, 30],            // ← "quiet": the voice at most this, with the slider at 0 … at 100
+  VIEW_MIN_S: 10,            // ← the view only turns for a solo with this long still to go (a shorter one has the station's light alone)
+  DAY_MIN_S: 8,              // ← the day side, once the turn is over, is seen at least this long before the ease home (a solo shorter than its own turn)
+  REST_S: 10,                // ← and once home, the night is kept at least this long before another solo turns it again
+  FINALE_CLEAR_S: 4,         // no turn (a solo's, or by hand) that would not be over this long before the song's ending begins
+  HOLD_MAX_S: 80,            // a solo keeps the day side this long at most (JOURNEY_MAX_STAY_MS), then the journey's own patience is back
+  FADE_MS: 13000,            // ← the solo's turn, and the turn by hand (T): slower than the journey's own 7 s
+  IN_S: 2.5, OUT_S: 0.7,     // ← how long the solo's light takes to arrive, and to leave when it ends (0.7: gone in about 2 s, eased, no snap)
+  UP_S: 0.9, DOWN_S: 2.2,    // ← how slowly the swell follows the guitar up, and down
+  BASE: 0.3,                 // ← how much of the light is there through the whole solo; the rest follows the guitar
+  // The solo's light lives on the station alone (stormsHeat): nothing of it in the sky or on the Earth.
+  PANEL: 0.8,                // ← the solar wings: lit in the solo's colours, up to this strong at a solo's peak
+  COLORS: [[64, 255, 112], [56, 156, 255], [255, 60, 52]],   // ← those colours, in their turn: a toxic green, an electric blue, a hot red
+  CYCLE_S: 3.2,              // ← each has the station this long before the next comes in (a quiet passage: one at a time)
+  ALL: [0.55, 1],            // ← from this much of a solo up to its peak, the three spread out until all are there at once
+  WAVE_S: 2.4,               // ← the waves of light going along each wing: one every this long
+  FLICKER: 0.4, FLICKER_HZ: 2.6,   // ← at the peak the wings flicker, overloaded: by this share at most, never faster than this (kept under 3 a second)
+  RIM: 1,                    // ← the thin light along the station's edges, in the same colours, up to this strong
+  RIM_PX: 1.6,               // ← and this wide, in screen points
+  RIM_NOTE: 0.7,             // ← a new note lifts it by up to this, at once, and it settles again (HIT_S)
+  HIT_S: [0.07, 0.4],        // ← how fast the edge's light follows a note up, and down
+  TINT_MS: 90,               // the edge's picture takes its colour again this often
+  SPARKS_S: 9, SPARK_MAX: 40, SPARK: 0.95,   // ← the sparks off the wings, in the colour of the moment: this many a second at a solo's peak, never more than this many at once, this bright
+  SPARK_LIFE_S: [1.8, 3.4], SPARK_DRIFT: [6, 16],   // ← each lives this long and drifts this fast (points a second)
+  LAMP: 0.4,                 // ← and the station's windows a little fuller with it (the voice's: 0.5)
+};
+const soloRow = document.getElementById('soloRow'), soloBtn = document.getElementById('soloBtn'), soloSensBar = document.getElementById('soloSensBar'), soloSensVal = document.getElementById('soloSensVal'), soloNote = document.getElementById('soloNote');
+let soloOn = loadPrefs().soloOn !== false, soloSens = 50;
+// file/chart: the song the spans are for; spans: its solos, [{a, b}] in seconds; k: 0..1, a solo under way (eased);
+// f: the guitar's loudness, followed slowly; glow: what the scene adds, 0..1; span: the solo playing now, if any
+const gsolo = { file: null, chart: null, spans: [], k: 0, f: 0, hit: 0, glow: 0, ph: 0, span: null, last: 0 };
+function soloSpans(chart, sens){
+  const g = chart && chart.stems.guitar, v = chart && chart.stems.voice;
+  if(!g || !g.loud || g.level < STEMS.HEARD) return [];
+  const sung = !!(v && v.level >= STEMS.HEARD);
+  if(sung && !v.loud) return [];                       // a singer, and no word on when: nothing can be said
+  const step = STEMS.LOUD_S, n = g.loud.length, k = clamp01(sens/100);
+  const gateG = GSOLO.GUITAR[0] + (GSOLO.GUITAR[1] - GSOLO.GUITAR[0])*k, gateV = GSOLO.VOICE[0] + (GSOLO.VOICE[1] - GSOLO.VOICE[0])*k;
+  const half = Math.max(0, Math.round(GSOLO.SMOOTH_S/step) >> 1), gapN = Math.round(GSOLO.GAP_S/step), minN = Math.round(GSOLO.MIN_S/step);
+  const spans = [];
+  let a = -1, last = -1;                               // the run being read: its first step, and its last step that was a solo
+  for(let i = 0; i <= n; i++){
+    let on = false;
+    if(i < n){
+      let gs = 0, vs = 0, c = 0;
+      for(let j = Math.max(0, i - half); j <= Math.min(n - 1, i + half); j++){ gs += g.loud[j]; vs += sung ? (v.loud[j] || 0) : 0; c++; }
+      on = gs/c >= gateG && vs/c <= gateV;
+    }
+    if(on){ if(a < 0) a = i; last = i; }
+    else if(a >= 0 && (i >= n || i - last > gapN)){
+      if(last + 1 - a >= minN) spans.push({ a: a*step, b: (last + 1)*step });
+      a = -1;
+    }
+  }
+  return spans;
+}
+function soloAt(t){
+  for(const sp of gsolo.spans) if(t >= sp.a && t < sp.b) return sp;
+  return null;
+}
+// The guitar's loudness at a moment of the song, 0..1 (1 = its own loud moments), read between the chart's steps.
+function soloLoud(t){
+  const L = gsolo.chart.stems.guitar.loud, x = t/STEMS.LOUD_S - 0.5, i = Math.max(0, Math.min(L.length - 1, Math.floor(x))), u = clamp01(x - i);
+  return clamp01((L[i] + ((L[Math.min(L.length - 1, i + 1)] - L[i])*u))/100);
+}
+// Once a frame: is a solo playing, and how much light it gives now.
+function soloStep(now){
+  const dt = Math.min(0.1, Math.max(0, now - (gsolo.last || now))/1000);
+  gsolo.last = now;
+  let span = null, loud = 0;
+  if(soloOn && journeyName === 'StormsTrip' && gsolo.spans.length && !micOn && audioEl && audioEl.src){
+    span = soloAt(audioEl.currentTime);
+    if(span && audioLive()) loud = soloLoud(audioEl.currentTime);
+  }
+  gsolo.span = span;
+  if(journeyName !== 'StormsTrip' || (!span && gsolo.k < 0.002 && gsolo.f < 0.002)){ gsolo.k = gsolo.f = gsolo.hit = gsolo.glow = 0; return; }   // (another style: none of it, at once)
+  const live = span && audioLive() ? 1 : 0, slow = reduceMotion ? 4 : 1;
+  gsolo.k += (live - gsolo.k)*(1 - Math.exp(-dt/(live ? GSOLO.IN_S : GSOLO.OUT_S)));
+  gsolo.f += (loud - gsolo.f)*(1 - Math.exp(-dt/((loud > gsolo.f ? GSOLO.UP_S : GSOLO.DOWN_S)*slow)));
+  gsolo.hit += (loud - gsolo.hit)*(1 - Math.exp(-dt/GSOLO.HIT_S[loud > gsolo.hit ? 0 : 1]));   // the guitar's loudness followed fast: its notes (the station's edge)
+  gsolo.glow = gsolo.k*(GSOLO.BASE + (1 - GSOLO.BASE)*gsolo.f);
+  if(!reduceMotion) gsolo.ph += 0.3*sstep(GSOLO.ALL[0], GSOLO.ALL[1], gsolo.glow)*dt;   // how far the colours have run along the wings (it only ever goes on: no jump as the level moves)
+}
+function soloTime(s){ return Math.floor(s/60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+// The small line under the switch: what this song's stems say.
+function soloNoteSync(){
+  const show = journeyName === 'StormsTrip';
+  soloRow.hidden = !show;
+  let txt = '';
+  if(show && gsolo.file){
+    const c = gsolo.chart, g = c && c.stems.guitar, v = c && c.stems.voice;
+    if(!c) txt = 'Solos: no stems for this song yet';
+    else if(!g || g.level < STEMS.HEARD) txt = 'Solos: no guitar in this song';
+    else if(!g.loud || (v && v.level >= STEMS.HEARD && !v.loud)) txt = 'Solos: this song was split before solos were read (run tools/stems.py on it again)';
+    else if(!gsolo.spans.length) txt = 'Solos: none found' + (soloSens < 100 ? ' (the slider finds more)' : '');
+    else txt = (gsolo.spans.length === 1 ? '1 solo: ' : gsolo.spans.length + ' solos: ') + gsolo.spans.slice(0, 6).map(sp => soloTime(sp.a)).join(' · ') + (gsolo.spans.length > 6 ? ' …' : '');
+  }
+  soloNote.textContent = txt;
+  soloNote.hidden = !txt;
+}
+function soloSpansMake(){
+  gsolo.spans = soloSpans(gsolo.chart, soloSens);
+  soloNoteSync();
+}
+// The song changed, or a chart file was read: this song's solos, from its chart.
+function soloSync(){
+  const f = lastFile;
+  if(f !== gsolo.file){ gsolo.file = f; gsolo.chart = null; gsolo.spans = []; gsolo.span = null; gsolo.k = gsolo.f = gsolo.hit = gsolo.glow = 0; }
+  soloNoteSync();
+  if(!f) return;
+  stemChartFor(f).then((chart)=>{
+    if(f !== lastFile) return;   // another song took over meanwhile
+    gsolo.chart = chart;
+    soloSpansMake();
+  });
+}
+function setSoloOn(on){
+  soloOn = !!on;
+  soloBtn.classList.toggle('on', soloOn);
+  soloBtn.setAttribute('aria-pressed', soloOn ? 'true' : 'false');
+  soloSensBar.disabled = !soloOn;
+}
+function setSoloSens(v){
+  soloSens = Math.max(0, Math.min(100, Math.round(v)));
+  if(!Number.isFinite(soloSens)) soloSens = 50;
+  soloSensBar.value = soloSens;
+  soloSensVal.textContent = soloSens;
+}
+soloBtn.onclick = ()=>{ setSoloOn(!soloOn); savePref('soloOn', soloOn); soloBtn.blur(); };
+soloSensBar.addEventListener('input', ()=>{ setSoloSens(soloSensBar.value); soloSpansMake(); });
+soloSensBar.addEventListener('change', ()=>{ savePref('soloSens', soloSens); soloSensBar.blur(); });
+setSoloOn(soloOn);
+setSoloSens(loadPrefs().soloSens ?? 50);
 // The picture's own slider (BACKDROP, shown only in the Backdrop): how much
 // of the picture's light is let through, 40..100. It starts a little under
 // full, because the room's light is added on top of the picture all song long.
@@ -2309,6 +2487,7 @@ const LYR_BACK = {          // ← how much shadow each style's words get (0-1);
   StormsCupola: 0.1,        // the round window: dark, with a city's lights now and then
   Tree: 0.15, Curtains: 0.1,
 };
+const LYR_BACK_MOOD = 0.6;   // ← Mood Mode's own picture (a flat field of light): its words' shadow
 const LYR_BRIGHT = { StormsOut: true };   // ← styles whose words sit on a light picture: the heavier halo
 const LYR_BACK_TAU_S = 1.2;               // seconds for the shadow to follow: it never snaps
 const lyrRead = { back: 0, shown: -1, bright: false };
@@ -2354,7 +2533,12 @@ function lyricsBackStep(dt){
   lyricsKeepStep(dt);
   const line = lyr && lyrIdx >= 0 ? lyr.lines[lyrIdx] : null;
   const words = lyricsEl.classList.contains('on') && !!(line && line.text);
-  const want = words ? (LYR_BACK[currentShape] || 0) : 0;
+  // Mood Mode's own picture is a flat field of light: over it the words' tight
+  // dark halo merged into a box round the line. Where it has the frame the
+  // soft shadow comes in too (LYR_BACK_MOOD), as far as its picture shows
+  // (its own fade, both ways; over the Curtains it keeps the room and has none).
+  const mood = typeof moodMode === 'object' ? clamp01(moodMode.a) : 0;
+  const want = words ? (LYR_BACK[currentShape] || 0)*(1 - mood) + LYR_BACK_MOOD*mood : 0;
   lyrRead.back += (want - lyrRead.back)*Math.min(1, dt/LYR_BACK_TAU_S);
   const shown = Math.round(lyrRead.back*50)/50;   // in steps of 0.02: the page restyles only when it shows
   if(shown !== lyrRead.shown){ lyrRead.shown = shown; lyricsEl.style.setProperty('--lyr-back', String(shown)); }
@@ -2432,7 +2616,7 @@ function backdropStep(dt){
   parallaxStep(dt);
   const brightWords = bgLight > 0.35 || lyrRead.bright;   // the words' heavier halo (see #lyrics.bright-bg): a bright Backdrop, or a style whose words sit on a light picture (LYR_BRIGHT)
   if(brightWords !== lyricsEl.classList.contains('bright-bg')) lyricsEl.classList.toggle('bright-bg', brightWords);
-  const show = backdropOnScreen() && !!backdrop.credit;
+  const show = backdropOnScreen() && !!backdrop.credit && !moodModeFull();
   if(show !== bgCredit.classList.contains('on')) bgCredit.classList.toggle('on', show);
 }
 // The credit, into a take, as faded as it is on the page.
@@ -2550,6 +2734,7 @@ function syncBackdropUI(){
   roomRow.hidden = !isCurtains(currentShape);
   fxRow.hidden = roomRow.hidden;   // the mood effects ride with the water switch
   orbitRow.hidden = currentShape !== 'Orbit';   // Music Orbit's DIM slider
+  soloNoteSync();                                // One orbit's Solos switch and its line
   astroRow.hidden = !isStorms(currentShape);    // Lumina's switch: Above the Storms, in any of its views
   if(astroRow.hidden) astroRest();              // another style: her picture's memory is given back until the Storms return
   bgLevelRow.hidden = !(has && currentShape === 'Backdrop');   // the picture's own BACKDROP slider
@@ -3757,6 +3942,11 @@ let curtainGold = 0;             // 0 .. 1: how major the song reads, eased over
 const CURTAIN_DEEP = [58, 96, 255], CURTAIN_ICE = [196, 226, 255];
 let curtainDeep = 0;             // 0 .. 1, from the settled bass level
 function tintRgb(rgb, to, k){ return k <= 0 ? rgb : [rgb[0] + (to[0] - rgb[0])*k | 0, rgb[1] + (to[1] - rgb[1])*k | 0, rgb[2] + (to[2] - rgb[2])*k | 0]; }
+// What Mood Mode asks of the Curtains this frame (see moodModeStep, and
+// CURTAIN in mood-mode.js). While it is off, k is 0 and every dial is exactly
+// 1, so the room is untouched. k is how far the switch has faded in; hue,
+// spread and lift are the mood's colour; the rest multiply what the room does.
+const cmood = { k: 0, hue: 0, spread: 1, lift: 0, pace: 1, fill: 1, reach: 1, light: 1, thick: 1, drips: 1, blooms: 1, glow: 1 };
 function curtainHsl(offset, sat, light){
   const [lo, hi] = curtainStoryHues(), E = CURTAIN_HUE_EDGE;
   let h = lo + (hi - lo)*curtainStoryPos() + offset + coverLean + backdropLean;
@@ -3780,6 +3970,13 @@ function curtainHsl(offset, sat, light){
   if(k > 0.001){
     h += (CURTAIN_PEAK_HUE - h)*k;
     light -= (0.12 - 0.14*curtainGold)*k;
+  }
+  // Mood Mode, steering the room: the whole family gathers round the mood's
+  // own colour, each strand keeping its place in it (the short way round the
+  // wheel, by as much as the switch has faded in).
+  if(cmood.k > 0){
+    h += ((((cmood.hue + offset*cmood.spread - h) % 360) + 540) % 360 - 180)*cmood.k;
+    light += cmood.lift*cmood.k;
   }
   if(h > CURTAIN_HUE_CEIL) h = CURTAIN_HUE_CEIL;   // whatever leaned on it: no red
   return [h, vivid, Math.max(0.2, Math.min(0.9, light))];
@@ -5334,7 +5531,9 @@ function paintRecFrame(){
   recCtx.globalAlpha = 1;
   recCtx.globalCompositeOperation = 'copy';
   if('filter' in recCtx) recCtx.filter = popOn ? popFilter(pop.w) : 'none';   // Safari's canvas has no filter: its takes get the bloom and edges only
-  recCtx.drawImage(beeOn ? beeCanvas : canvas, 0, 0, w, h);   // an eye on (Vision): the take is that eye's picture
+  const eye = beeCanvas.width ? eyeShare() : 0;
+  recCtx.drawImage(eye >= 1 ? beeCanvas : canvas, 0, 0, w, h);   // an eye on (Vision): the take is that eye's picture
+  if(eye > 0 && eye < 1){ recCtx.globalCompositeOperation = 'source-over'; recCtx.globalAlpha = eye; recCtx.drawImage(beeCanvas, 0, 0, w, h); recCtx.globalAlpha = 1; }   // (an eye that is still coming: by as much as is on screen)
   if('filter' in recCtx) recCtx.filter = 'none';
   recCtx.globalCompositeOperation = 'source-over';
   paintPopInto(recCtx, w, h);
@@ -5729,6 +5928,7 @@ function onBassHit(hit){
     if(!chartReady && !chartBuilding) spawnNoteFromHit('bass', hit);
     return;
   }
+  if(moodModeOwnsFrame()){ if(moodMode.api) moodMode.api.kick(hit.ratio); return; }   // Mood Mode has the frame: the kick is its own (a ring, in an epic passage)
   if(currentShape === 'Waves') return; // ambient mode: the swell IS the response — no rockets, no shake
   if(isCurtains(currentShape)){ backdropKick(hit); fxKick(hit); return; } // nothing about the kick reaches the cords — no shake, no rockets, no level; the bass arrives there only as a level settled over seconds (see drawCurtainsIntelligent). Only the picture behind them, when there is one, lifts for a moment — and the Disco and Smoke effects, when they're on, which ask for the beat by name.
   if(currentShape === 'Synapse'){
@@ -5792,6 +5992,7 @@ function onVoiceHit(hit){
     if(v > b*0.85) spawnNoteFromHit('voice', hit);
     return;
   }
+  if(moodModeOwnsFrame()) return;       // Mood Mode has the frame: no hearts
   if(isFullScene(currentShape)) return; // the rooms: the scene itself carries the voice — no hearts
   const freqData = viz.freqData;
   const bassLevel = bandLevel(freqData, viz.bass.lo, viz.bass.hi);
@@ -7252,10 +7453,11 @@ window.addEventListener('keydown', (e)=>{
     if(k === 's'){ e.preventDefault(); if(e.shiftKey && moodFx.smoke.on) fogShot(); else setFx('smoke', !moodFx.smoke.on); return; }
     if(k === 'n'){ e.preventDefault(); setFx('nostalgic', !moodFx.nostalgic.on); return; }
     if(k === 'l'){ e.preventDefault(); setLyricsOn(!lyricsOn); return; }
-    if(k === 'm'){ e.preventDefault(); toggleMic(); return; }
+    if(k === 'm'){ e.preventDefault(); if(e.shiftKey) setMoodMode(!moodMode.on); else toggleMic(); return; }
     if(k === 'b'){ e.preventDefault(); if(e.shiftKey) stepVision(); else stepCurtainsKind(); return; }
     if(k === 'a' && e.shiftKey && isStorms(currentShape)){ e.preventDefault(); setAstro(!astroOn); return; }   // Lumina Astronaut (Above the Storms only)
     if(k === 'w'){ e.preventDefault(); setWater(!waterOn); return; }
+    if(k === 't'){ e.preventDefault(); journeyTurnByHand(); return; }   // One orbit: the other view, slowly
     if(k === 'g'){ e.preventDefault(); sdPanelToggle(!sdPanel.el || sdPanel.el.hidden); return; }   // the stardust readout
     if(k === ']' || k === '}'){ e.preventDefault(); nudgeLyrics(1, k === '}'); return; }
     if(k === '[' || k === '{'){ e.preventDefault(); nudgeLyrics(-1, k === '{'); return; }
@@ -8062,6 +8264,7 @@ function freshScene(){
   treeBuilt = false; // and a new tree, grown from the roots for this song
   orbitBuilt = false; // and a new arrangement of planets
   moodEnergy = moodFast = moodSlow = chorusness = prevChorus = sectionSurge = songWarm = 0; // read THIS song from scratch, not the last one's energy
+  if(moodMode.api) moodMode.api.newSong();
   moodBias = 0.5; // and open the colour story neutral rather than on the last song's mood
   curtainPeak = curtainAmethyst = curtainGold = curtainDeep = 0; // no colour carried over from the last song
   stardustReset(); // and listen for this song's key and solos from scratch
@@ -8088,6 +8291,7 @@ function loadTrack(file){
   resetBpm();
   resetRhythm(); // new track = fresh score/combo/notes
   lastFile = file;
+  soloSync();               // this song's solos, if its stems are known (One orbit)
   chartKind = instrument;   // a new song: its chart will say what it was really made from
   if(gameMode === 'play') stemNoteSync();
   loadSongCover(file);
@@ -8410,6 +8614,7 @@ function onSongUnplayable(){
     playQueueAt(i);
   }else{                                  // it was the last (or only) one: stop here
     lastFile = null;
+    soloSync();                           // (and its solos with it)
     queueIdx = queue.length ? queue.length - 1 : -1;
     libWaiting = queue.length > 0;        // the song before it is ready, not playing
     stemNoteSync();                       // the Stems line was about the song that just left: now the one before it
@@ -8550,6 +8755,9 @@ const STEMS = {
   WAIT_MS: 3000,           // how long a chart build waits for the browser's store before going on without stems
   MAX_HITS: 20000,         // hits or notes read for one stem of one song
   NOTED: ['voice', 'bass', 'guitar'],           // the stems that come with notes
+  LOUD: ['guitar', 'voice'],                    // the stems that come with their loudness through the song (One orbit's solos: GSOLO)
+  LOUD_S: 0.2,                                  // ...one number every this long (LOUD.HOP_S in tools/stems.py), 100 = the stem's own loud moments
+  MAX_LOUD: 18000,                              // ...and no more of them than this (an hour)
   HEARD: 0.05,             // a stem quieter than this share of the song is not in the song (no guitar, no singer)
 };
 const stemCharts = new Map();   // a song's key → its chart (null = looked, none kept)
@@ -8614,6 +8822,13 @@ function stemChartClean(c){
       notes.sort((a, b) => a.t - b.t);
       if(notes.length) out.stems[name].notes = notes;
     }
+    // A guitar or voice stem's loudness through the song: whole numbers, 0..200, one every STEMS.LOUD_S.
+    // (From the file a plain list; from the browser's store the bytes made here.)
+    if(STEMS.LOUD.includes(name) && (Array.isArray(s.loud) || s.loud instanceof Uint8Array) && s.loud.length){
+      const loud = new Uint8Array(Math.min(STEMS.MAX_LOUD, s.loud.length));
+      for(let i = 0; i < loud.length; i++) loud[i] = Math.max(0, Math.min(200, Math.round(+s.loud[i] || 0)));
+      out.stems[name].loud = loud;
+    }
   }
   return Object.keys(out.stems).length ? out : null;
 }
@@ -8659,6 +8874,7 @@ async function stemImport(list, quiet){
     if(gameMode === 'play' && run.state === 'reading') startRun();   // ...and a song being read right now is read again with it
   }
   stemNoteSync();
+  if(songs) soloSync();   // and One orbit's solos, if this song's chart was in the file
   return { songs, kept };
 }
 // In the Mac app the chart file is picked up by itself: the app hands over
@@ -9446,7 +9662,8 @@ function followRoomLettering(){
 function tuneLyricsToRoom(){
   followRoomLettering();
   if(picTick++ % 4 === 0) samplePictureColour();      // once a second is plenty for a colour eased over seconds
-  const vivid = picHue === null ? roomGlowRgb()
+  const vivid = moodModeOwnsFrame() && moodMode.api ? moodMode.api.glowRgb()   // Mood Mode's own scene: its first colour (in the Curtains the room's colour is already the mood's)
+              : picHue === null ? roomGlowRgb()
               : hslToRgb(picHue, Math.max(0.85, Math.min(1, picSat)), LYR_GLOW_L);
   // Coarse steps on purpose: a new value here has every line's glow drawn
   // again at the roll (a blurred halo per line), so the room has to have
@@ -11180,7 +11397,7 @@ function drawCurtainGlow(now, vSteady, tSteady, useTheme){
     const r = p.size*near*(1 + vSteady*0.12); // a barely-there swell toward a voice
     if(x < -r*2 || x > w+r*2 || y < -r*2 || y > h+r*2) continue; // off-frame, skip the draw
     const tw = (1 - twAmp) + twAmp*Math.sin(now*p.twSpeed + p.twPhase);
-    ctx.globalAlpha = Math.min(0.85, GLOW_BRIGHTNESS*tw*near*lift*(useTheme ? 1 : hazeTrim));   // (Waves borrows this field and has no haze to budget)
+    ctx.globalAlpha = Math.min(0.85, GLOW_BRIGHTNESS*cmood.glow*tw*near*lift*(useTheme ? 1 : hazeTrim));   // (Waves borrows this field and has no haze to budget)
     ctx.drawImage(curtainGlowSprites[p.tint % tints], x-r, y-r, r*2, r*2);
   }
   ctx.restore();
@@ -12122,7 +12339,7 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
   // the TEMPO, not the sway width — the same lesson the calm handling above
   // learned: less movement reads as frozen, slower movement reads as calm.
   const speedTarget = (pulseBpm ? Math.min(1.6, Math.max(0.72, pulseBpm/104)) : 1)
-                      * (reduceMotion ? 0.55 : 1);
+                      * (reduceMotion ? 0.55 : 1) * cmood.pace;   // (Mood Mode's pace: 1 unless it is on)
   if(drawCurtainsIntelligent._speed === undefined) drawCurtainsIntelligent._speed = speedTarget;
   drawCurtainsIntelligent._speed += (speedTarget - drawCurtainsIntelligent._speed) * 0.02;
   const speedMul = drawCurtainsIntelligent._speed;
@@ -12141,9 +12358,10 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
   drawCurtainsIntelligent._arc += (arcTarget - drawCurtainsIntelligent._arc) * 0.01; // also absorbs a seek
   const arc = drawCurtainsIntelligent._arc;
   const closing = clamp01((arc - 0.86)/0.14);   // the last seventh: the room lets go
-  const activeFrac = clamp01(0.34 + chorusness*0.64 + surge*0.15 + moodEnergy*0.5
-                             + arc*0.10 - closing*0.30 - bgLight*BG_BRIGHT_FEWER);   // fewer on a bright picture
-  cordThin = 1 - bgLight*BG_BRIGHT_THIN;   // ...and thinner, near and far
+  const activeFrac = clamp01(clamp01(0.34 + chorusness*0.64 + surge*0.15 + moodEnergy*0.5
+                             + arc*0.10 - closing*0.30 - bgLight*BG_BRIGHT_FEWER)   // fewer on a bright picture
+                             * cmood.fill);                                          // ...and as many as Mood Mode's mood asks (1 unless it is on)
+  cordThin = (1 - bgLight*BG_BRIGHT_THIN)*cmood.thick;   // ...and thinner, near and far
   // Every level feeding the curtains is a SLOW settle, not the instant hit —
   // no per-beat snap anywhere. smoothBass/smoothVoice/smoothTreb already
   // track fast (needed for the VU meters etc), but feeding that straight in
@@ -12326,7 +12544,7 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
     // Depth softens everything rather than scaling it raw — a far cord
     // should read as "set back", never as "basically gone".
     const len = Math.min(cordFloorY, h*s.len01*(0.52 + cov*0.45 + moodEnergy*0.5)*bandLen
-                *(0.06 + 0.94*reach)*(0.45 + 0.55*s.depthScale));   // and never into the words' clear zone
+                *(0.06 + 0.94*reach)*(0.45 + 0.55*s.depthScale)*cmood.reach);   // and never into the words' clear zone
     // A cord that has only just started reaching is a couple of pixels long.
     // Below this there's nothing to draw, and strokeCord's top-fade divides by
     // its own length — at zero that's a NaN alpha, which canvas silently keeps
@@ -12351,7 +12569,8 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
     const bright = (0.3 + cov*0.5 + moodEnergy*0.5 + chorusness*0.45 + surge*0.6 + hold*0.25)*bandLight
                    * s.litSmooth * (0.34 + 0.66*s.depthScale) * (0.94 + arc*0.10) * (1 - closing*0.35)
                    * (1 + CURTAIN_BREATH*cordBreath(s, x0, now, dt))    // the words' breath, when a line has just begun
-                   * (1 + stardustCordGlow(x0));                        // a held note in a solo, lighting the cords near it
+                   * (1 + stardustCordGlow(x0))                         // a held note in a solo, lighting the cords near it
+                   * cmood.light;                                       // Mood Mode's mood (1 unless it is on)
     // The cord's line, computed once and used by both passes. The sway is a
     // pair of sin() calls per point and there was never a reason to pay for
     // the whole polyline twice.
@@ -12471,8 +12690,8 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
     // is a floor, not a metronome — the dice below still decide when inside
     // the window it actually happens, so the spacing stays irregular.
     if(curtainDrips.length < DRIP_MAX && bright > 0.22 &&
-       now - lastDripAt[s.region] > DRIP_MIN_GAP_MS*1.5*(1 + calm*0.8)/(0.6 + hold*1.4) &&
-       Math.random() < 0.00012*(0.15 + cov*1.4 + hold*1.5)*(0.4 + beatPull*2.4)){
+       now - lastDripAt[s.region] > DRIP_MIN_GAP_MS*1.5*(1 + calm*0.8)/(0.6 + hold*1.4)/cmood.drips &&
+       Math.random() < 0.00012*cmood.drips*(0.15 + cov*1.4 + hold*1.5)*(0.4 + beatPull*2.4)){   // (a sad mood in Mood Mode lets go more often)
       const d = takeDrip();
       d.x = tipX; d.y = tipY;
       d.vx = (Math.random()-0.5)*0.005; d.vy = 0.010;
@@ -12525,7 +12744,7 @@ function drawCurtainsIntelligent(now, bassLvl, voiceLvl, trebLvl){
     // section is full (moodEnergy) and the voice is present (vSteady) —
     // the same slow-settled levels as everything else here, so it never
     // reads as triggered by a single note, just as the song feeling magical.
-    const magicChance = 0.00003 * s.litSmooth * (0.3 + moodEnergy*0.5 + cov*0.6 + chorusness*0.8 + surge*3 + hold*2.5); // choruses, a fresh drop, and a held note bloom more
+    const magicChance = 0.00003 * cmood.blooms * s.litSmooth * (0.3 + moodEnergy*0.5 + cov*0.6 + chorusness*0.8 + surge*3 + hold*2.5); // choruses, a fresh drop, and a held note bloom more
     if(curtainBlooms.length < 14 && Math.random() < magicChance){
       const bt = 0.35 + Math.random()*0.6; // somewhere along the lower two-thirds of the cord
       const bsway = cordSway(s, bt, swayAmp);
@@ -15359,6 +15578,7 @@ function fwShowCover(d){
 // --- Idle demo: keep the sky alive before/between songs ---
 let lastIdleBurst = 0;
 function maybeIdleFirework(now){
+  if(moodModeOwnsFrame()) return;       // Mood Mode idles on its own too
   if(isFullScene(currentShape)) return; // the rooms idle on their own
   const playing = audioLive();
   if(playing) return;
@@ -17359,6 +17579,7 @@ const nowLight = { state: 'idle', api: null, lead: 0, solo: 0, last: 0, restTime
                    end: { e: 0, landed: 0 },                // the ending: how far into it, and when the last note went
                    photos: null, photoNote: '',
                    silk: loadPrefs().nlSilk === true,       // Silk Water: off until it is switched on
+                   eye: loadPrefs().nlEye !== false, eyeAt: 0, eyeShown: '', ease: null,   // the butterfly's eye for the ending: on until it is switched off (and the last opacity written; the easing of an eye's sheen over the film)
                    ghost: loadPrefs().nlGhost !== false };  // the ghost side: on until it is switched off           // your photos ({ name, url, img }); null: not asked the database yet
 function nowLightLoad(){
   if(nowLight.state !== 'idle') return;
@@ -17410,9 +17631,10 @@ function nowLightEnding(now, dt, fresh){
 const nlRow = document.getElementById('nlRow'), nlPick = document.getElementById('nlPick'), nlLabel = document.getElementById('nlLabel'),
       nlFile = document.getElementById('nlFile'), nlClear = document.getElementById('nlClear'),
       nlSilkRow = document.getElementById('nlSilkRow'), nlSilk = document.getElementById('nlSilk'),
-      nlGhostRow = document.getElementById('nlGhostRow'), nlGhost = document.getElementById('nlGhost');
+      nlGhostRow = document.getElementById('nlGhostRow'), nlGhost = document.getElementById('nlGhost'),
+      nlEyeRow = document.getElementById('nlEyeRow'), nlEye = document.getElementById('nlEye');
 function nowLightPhotosUI(){
-  nlRow.hidden = nlSilkRow.hidden = nlGhostRow.hidden = currentShape !== 'NowLight';   // (Silk Water's switch and the ghost side's show with them)
+  nlRow.hidden = nlSilkRow.hidden = nlGhostRow.hidden = nlEyeRow.hidden = currentShape !== 'NowLight';   // (Silk Water's switch, the ghost side's and the ending's eye's show with them)
   if(nlRow.hidden) return;
   if(nowLight.photos === null) nowLightPhotosRead();
   const n = (nowLight.photos || []).length;
@@ -17492,6 +17714,51 @@ function nowLightGhost(on){
 function nowLightGhostUI(){ nlGhost.classList.toggle('loaded', nowLight.ghost); nlGhost.setAttribute('aria-pressed', nowLight.ghost ? 'true' : 'false'); }
 nlGhost.onclick = ()=>{ nowLightGhost(!nowLight.ghost); nlGhost.blur(); };
 nowLightGhostUI();
+// The butterfly's eye for the ending. A switch, on at first. With it on, Now
+// Light on screen and Vision off, the page's own butterfly eye (Vision's) is
+// lent to the song's ending: it comes slowly as the ending begins
+// (NowLight.endingEye: all there about twelve seconds in), stays through the
+// last note and its hold, and goes as the ending lets go. An eye you chose
+// yourself in Vision is never touched: then nothing is lent.
+const NOW_LIGHT_EYE = { KIND: 'fly', TAU_S: 0.6 };   // ← which eye; how softly its share follows the ending (so its switch turned off, or a skip, is a fade and not a cut)
+function nowLightEye(on){
+  nowLight.eye = !!on;
+  savePref('nlEye', nowLight.eye);
+  nowLightEyeUI();
+}
+function nowLightEyeUI(){ nlEye.classList.toggle('loaded', nowLight.eye); nlEye.setAttribute('aria-pressed', nowLight.eye ? 'true' : 'false'); }
+nlEye.onclick = ()=>{ nowLightEye(!nowLight.eye); nlEye.blur(); };
+nowLightEyeUI();
+function nowLightEyeGiveBack(){ bee.lent = 0; nowLight.eyeShown = ''; beeCanvas.style.opacity = ''; beeCanvas.style.transition = ''; }
+// Once a frame, before the eye is painted: how much of it the ending has.
+function nowLightEyeStep(now){
+  const dt = Math.min(0.1, (now - (nowLight.eyeAt || now))/1000);
+  nowLight.eyeAt = now;
+  const mood = typeof moodModeOwnsFrame === 'function' && moodModeOwnsFrame();   // (Mood Mode's own picture over the film: no eye, and no easing)
+  const film = currentShape === 'NowLight' && !mood && !!nowLight.api && !!window.NowLight;
+  // any eye over the film: its added light eases off as the film's own light grows, so the cards stay clear (elsewhere: all of it, at once)
+  if(film && window.NowLight.createEyeEase){
+    if(!nowLight.ease) nowLight.ease = window.NowLight.createEyeEase();
+    bee.ease = nowLight.ease.step(dt, nowLight.api.light.glow, nowLight.api.light.bloom);
+  } else { if(nowLight.ease) nowLight.ease.reset(); bee.ease = 1; }
+  const lent = bee.lent > 0 || !!beeCanvas.style.opacity;
+  if(beeOn){ if(lent) nowLightEyeGiveBack(); return; }     // your own eye is on: the layer is its
+  if(currentShape !== 'NowLight'){ if(lent) nowLightEyeGiveBack(); return; }   // another style chosen: it arrives at once, and as itself
+  if(now < bee.until && !(bee.lent > 0)) return;           // your own eye is still fading out: after it
+  const can = nowLight.eye && film && !!window.NowLight.endingEye;
+  const want = can ? window.NowLight.endingEye(nowLight.end.e) : 0;
+  let k = bee.lent + (want - bee.lent)*(1 - Math.exp(-dt/NOW_LIGHT_EYE.TAU_S));
+  if(Math.abs(want - k) < 0.005) k = want;                 // (the last half of a hundredth is not seen: it arrives)
+  if(!(k > 0)){ if(lent) nowLightEyeGiveBack(); return; }
+  if(!(bee.lent > 0)){                                     // it begins: shown by its share (no fade of the switch's own)
+    beeCanvas.hidden = false;
+    beeCanvas.style.transition = 'none';
+  }
+  bee.kind = NOW_LIGHT_EYE.KIND;                           // the butterfly's, whatever eye was on last
+  bee.lent = k;
+  const shown = k.toFixed(3);
+  if(nowLight.eyeShown !== shown){ nowLight.eyeShown = shown; beeCanvas.style.opacity = shown; }
+}
 function drawNowLight(now){
   const fresh = !nowLight.last || now - nowLight.last > 1000;   // just come on screen
   const dt = Math.min(0.1, (now - (nowLight.last || now))/1000) || 0.016;
@@ -17821,7 +18088,7 @@ const STORMS = {
 const storms = { geo: null, sky: null, station: null, wings: null, lamp: null, plan: null, wingsAt: [0, 0], turns: null, dawn: 0, sun: null, ray: null, stars: null, isles: null, sprites: null, bigSprite: null,
                  bgGrad: null, vigGrad: null, groundGrad: null, hazeGrad: null, glowGrad: null, glowTop: 0, glowBottom: 0,
                  seed: (Math.random()*1e9) | 0, skyRot: 0, travel: 0, t: 0, pace: 1, last: 0, bakeMs: 0,
-                 voice: 0, treb: 0, voiceF: { mean: 0, dev: 0 }, trebF: { mean: 0, dev: 0 }, glowWide: null, glowWideTop: 0,
+                 voice: 0, treb: 0, voiceF: { mean: 0, dev: 0 }, trebF: { mean: 0, dev: 0 }, glowWide: null, glowWideTop: 0, sparks: [], sparkPics: null,
                  bass: 0, bassF: { mean: 0, dev: 0 }, loud: 0, loudF: { mean: 0, dev: 0 }, run: 0, flashes: [], flashPool: [], flashAt: -1e9, cells: [], chain: [], urge: 0, urgeAt: 1, bassSlow: 0, readyAt: 0, lively: 0, build: 0, lvlFast: 0, lvlSlow: 0, dramaAt: -1e9, glints: [], glintNext: 0,
                  sprite: null, spriteAt: -1e9, surgeSeen: 0,
                  arm: { at: 0, to: 0, t0: 0, dur: 1, next: 12 }, armPic: null, armAt: null, glintPic: null, navPic: null,
@@ -18320,6 +18587,7 @@ function stormsParts(c, P, dawn){
       c.strokeStyle = rim(1.8); c.lineWidth = hair*1.2; c.beginPath(); line(at(0.03, -1), at(1, -1)); line(at(1, -1), at(1, 1)); c.stroke();
       return;
     }
+    if(P.panels){ const q0 = at(0.05, -1), q1 = at(1, -1), q2 = at(1, 1), q3 = at(0.05, 1); P.panels.push([q0[0], q0[1], q1[0], q1[1], q2[0], q2[1], q3[0], q3[1], aft ? 1 : 0]); }   // where a solo's light lies on it (stormsHeat)
     // a solar wing: two blankets either side of its mast, a fine grid of cells, a thin gold glint along one edge
     for(const [v0, v1] of [[-1, -0.07], [0.07, 1]]){
       quad(0.05, 1, v0, v1);
@@ -18456,7 +18724,7 @@ function stormsStationPaint(c, P, part, turns, dawn){
   if(part === 'wings'){
     // each end of the truss carries two wings forward and two aft; the outer of a pair shows a little narrower
     const [tl, tr] = turns;
-    P.edges = [];
+    P.edges = []; P.panels = [];
     for(const [ax, len, t] of [[150, 150, tl*0.82], [252, 150, tl], [1192, 150, tr], [1296, 150, tr*0.82]]) panel(ax, len, 31, t, true);
     for(const [ax, len, t] of [[150, 268, tl*0.82], [252, 252, tl], [1192, 252, tr], [1296, 268, tr*0.82]]) panel(ax, len, 31, t, false);
     return;
@@ -18633,6 +18901,7 @@ function stormsWingTurns(out){
   return out;
 }
 function stormsStationBake(G, dpr){
+  if(storms.plan && storms.plan.heatRim) storms.plan.heatRim.width = storms.plan.heatRim.height = 0;   // (the old screen's solo edge, given back)
   const P = stormsStationPlan(G, dpr), turns = stormsWingTurns([0, 0]);
   storms.plan = P; storms.wingsAt = turns; storms.dawn = storms.dawn || 0;
   storms.wings = stormsStationLayer(G, P, storms.wings, 'wings', turns, storms.dawn);
@@ -19084,8 +19353,106 @@ function stormsSpriteDraw(now, G){
 // What lives on the station each frame, over its picture: a glint along a wing now and then (`glint`: whether one
 // may set out now), the small lights, and the windows' glow. `P` is the plan of the view it is drawn in (its wings'
 // edges, its lights, its windows), and (sx, sy) where its picture sits this frame.
-function stormsStationLife(now, P, sx, sy, glint){
+// A guitar solo, on the station (One orbit, GSOLO; gsolo.glow is how much of it there is now, following the guitar's
+// loudness). Three things, all of them on the station and nothing in the sky or on the Earth: the solar wings are lit
+// in the solo's colours (green, blue, red in their turn), waves of it going along each; a thin light in the same
+// colours lies along the station's edges and jumps a little with each note; and small sparks in the colour of the
+// moment drift off the wings. Little of it in a quiet passage (the square of the glow) and one colour at a time;
+// toward a solo's peak the three spread out along the station until all are there at once, and the wings flicker.
+// `pic` is the station's picture in this view: its edge is found from it once (P.heatRim), so each frame of a solo
+// costs one more picture, a few filled shapes and the sparks.
+// A colour of the solo's turn: h counts the colours round (0 the first, 1 the next ...), with the mix between two.
+function stormsHeatRGB(h){
+  const C = GSOLO.COLORS, n = C.length, x = ((h % n) + n) % n, i = Math.floor(x), u = x - i, t = u*u*(3 - 2*u), a = C[i], b = C[(i + 1) % n];
+  return Math.round(a[0] + (b[0] - a[0])*t) + ',' + Math.round(a[1] + (b[1] - a[1])*t) + ',' + Math.round(a[2] + (b[2] - a[2])*t);
+}
+function stormsHeatRim(pic, dpr){
+  const w = pic.width, h = pic.height, t = Math.max(1, Math.round(GSOLO.RIM_PX*dpr));
+  const make = (ww, hh) => { const cv = document.createElement('canvas'); cv.width = ww; cv.height = hh; return cv; };
+  const inner = make(w, h), ic = inner.getContext('2d');                // the picture drawn in from its edge on every side
+  ic.drawImage(pic, 0, 0); ic.globalCompositeOperation = 'destination-in';
+  for(const [dx, dy] of [[t, 0], [-t, 0], [0, t], [0, -t]]) ic.drawImage(pic, dx, dy);
+  const cv = make(w, h), c = cv.getContext('2d');                       // what is left of it without that: its edge
+  c.drawImage(pic, 0, 0); c.globalCompositeOperation = 'destination-out'; c.drawImage(inner, 0, 0);
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);           // (white: stormsHeat gives it the colour of the moment)
+  c.globalCompositeOperation = 'source-over';
+  for(const [x, y, ww, hh] of [[0, 0, w, t + 1], [0, h - t - 1, w, t + 1], [0, 0, t + 1, h], [w - t - 1, 0, t + 1, h]]) c.clearRect(x, y, ww, hh);   // (not where the picture itself ends)
+  const sw = Math.max(1, w >> 2), sh = Math.max(1, h >> 2), soft = make(sw, sh);      // and a soft share of it, kept inside the station
+  soft.getContext('2d').drawImage(cv, 0, 0, sw, sh);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55; c.drawImage(soft, 0, 0, w, h);
+  c.globalCompositeOperation = 'destination-in'; c.globalAlpha = 1; c.drawImage(pic, 0, 0);
+  inner.width = inner.height = soft.width = soft.height = 0;
+  return cv;
+}
+function stormsHeat(now, P, sx, sy, pic){
+  if(!P.panels) return;
+  if(pic && !P.heatRim && soloOn && gsolo.spans.length && journeyName === 'StormsTrip') P.heatRim = stormsHeatRim(pic, P.dpr);   // once for a view, before any solo needs it
+  const sp = storms.sparks, i = gsolo.glow;
+  if(!(i > 0.005)){ sp.length = 0; P.heatLast = now; return; }
+  const e = i*i, st = storms.t, move = reduceMotion ? 0 : 1, TWO = Math.PI*2, dt = Math.min(0.1, Math.max(0, now - (P.heatLast || now))/1000);
+  P.heatLast = now;                                         // (each view its own clock: in a dissolve both are drawn in one frame)
+  const NC = GSOLO.COLORS.length, hue = st/GSOLO.CYCLE_S, all = sstep(GSOLO.ALL[0], GSOLO.ALL[1], i), peak = all*all*move;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if(P.heatRim){                                            // the edges: their picture keeps its shape and takes the colours again, a few times a second
+    const R = P.heatRim;
+    if(now - (P.heatTintAt || 0) > GSOLO.TINT_MS || now < (P.heatTintAt || 0)){
+      P.heatTintAt = now;
+      const c = R.getContext('2d'), g = c.createLinearGradient(0, 0, R.width, 0);
+      for(let j = 0; j <= 6; j++) g.addColorStop(j/6, 'rgb(' + stormsHeatRGB(hue + all*NC*j/6) + ')');
+      c.globalCompositeOperation = 'source-in'; c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 0, R.width, R.height);
+    }
+    ctx.globalAlpha = Math.min(1, GSOLO.RIM*(e + GSOLO.RIM_NOTE*move*gsolo.k*Math.max(0, gsolo.hit - gsolo.f)));   // a new note: up at once, and settling
+    ctx.drawImage(R, sx, sy, R.width/P.dpr, R.height/P.dpr);
+  }
+  ctx.translate(sx + P.m + P.ox, sy + P.m + P.oy); ctx.scale(P.k, P.k);
+  // the wings: waves of the colours going along each
+  const own = P !== storms.outPlan;                         // (the forward view's wings are their own picture: their edge is drawn here)
+  ctx.lineWidth = GSOLO.RIM_PX/P.k; ctx.lineJoin = 'round';
+  for(let n = 0; n < P.panels.length; n++){
+    const q = P.panels[n], far = q[8] ? 0.6 : 1, h0 = hue + all*n*0.37;
+    const g = ctx.createLinearGradient((q[0] + q[6])/2, (q[1] + q[7])/2, (q[2] + q[4])/2, (q[3] + q[5])/2);
+    for(let j = 0; j <= 6; j++){
+      const u = j/6, w = 0.5 + 0.5*Math.sin(TWO*(u*1.5 - move*st/GSOLO.WAVE_S) + n*1.7);
+      g.addColorStop(u, 'rgba(' + stormsHeatRGB(h0 + all*NC*u*0.8 - gsolo.ph) + ',' + (0.3 + 0.7*w).toFixed(3) + ')');
+    }
+    const fl = 1 - GSOLO.FLICKER*peak*(0.5 + 0.25*(Math.sin(st*TWO*GSOLO.FLICKER_HZ + n*2.1) + Math.sin(st*TWO*GSOLO.FLICKER_HZ*0.62 + n)));   // (two slow sines added, not multiplied: nothing in it faster than FLICKER_HZ)
+    ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath();
+    ctx.globalAlpha = Math.min(1, GSOLO.PANEL*e*far*fl); ctx.fillStyle = g; ctx.fill();
+    if(own){ ctx.globalAlpha = Math.min(1, GSOLO.RIM*e*far*0.8); ctx.strokeStyle = 'rgb(' + stormsHeatRGB(h0) + ')'; ctx.stroke(); }
+  }
+  // the sparks: small, off a wing and away into the dark, in the colour of the moment (at the peak: any of them)
+  if(move && P.panels.length && sp.length < GSOLO.SPARK_MAX && Math.random() < GSOLO.SPARKS_S*e*dt){
+    const q = P.panels[Math.floor(Math.random()*P.panels.length)], a = Math.random(), b = Math.random(), an = Math.random()*TWO;
+    const x0 = q[0] + (q[2] - q[0])*a, y0 = q[1] + (q[3] - q[1])*a, x1 = q[6] + (q[4] - q[6])*a, y1 = q[7] + (q[5] - q[7])*a;
+    const v = GSOLO.SPARK_DRIFT[0] + Math.random()*(GSOLO.SPARK_DRIFT[1] - GSOLO.SPARK_DRIFT[0]);
+    const x = x0 + (x1 - x0)*b, y = y0 + (y1 - y0)*b, px = sx + P.m + P.ox + x*P.k, py = sy + P.m + P.oy + y*P.k;
+    if(px > 0 && px < viewW && py > 0 && py < viewH)        // (a wing runs off the screen: none where it cannot be seen)
+      sp.push({ P, x, y, vx: Math.cos(an)*v/P.k, vy: Math.sin(an)*v/P.k, at: now, c: Math.floor(Math.random() < all ? Math.random()*NC : hue + 0.5) % NC,
+                life: (GSOLO.SPARK_LIFE_S[0] + Math.random()*(GSOLO.SPARK_LIFE_S[1] - GSOLO.SPARK_LIFE_S[0]))*1000, r: 2.6 + 2.4*Math.random() });
+  }
+  if(sp.length){
+    if(!storms.sparkPics) storms.sparkPics = GSOLO.COLORS.map(([r, g2, b]) => {      // one small soft picture for each colour: a pale heart, the colour round it
+      const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+      const c = cv.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16), rgb = r + ',' + g2 + ',' + b;
+      g.addColorStop(0, 'rgba(' + Math.round(r + (255 - r)*0.7) + ',' + Math.round(g2 + (255 - g2)*0.7) + ',' + Math.round(b + (255 - b)*0.7) + ',0.95)');
+      g.addColorStop(0.2, 'rgba(' + rgb + ',0.7)'); g.addColorStop(0.5, 'rgba(' + rgb + ',0.16)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      c.fillStyle = g; c.fillRect(0, 0, 32, 32); return cv; });
+    const gone = Math.sqrt(gsolo.k);
+    for(let n = sp.length - 1; n >= 0; n--){
+      const s = sp[n], u = (now - s.at)/s.life;
+      if(u >= 1 || !move){ sp.splice(n, 1); continue; }
+      if(s.P !== P) continue;                               // (the other view's, in a dissolve)
+      const age = u*s.life/1000, r = s.r/P.k;
+      ctx.globalAlpha = Math.min(1, GSOLO.SPARK*gone*Math.sin(Math.PI*Math.sqrt(u)));
+      ctx.drawImage(storms.sparkPics[s.c], s.x + s.vx*age - r, s.y + s.vy*age - r, r*2, r*2);
+    }
+  }
+  ctx.restore();
+}
+function stormsStationLife(now, P, sx, sy, glint, pic){
   const st = storms.t, move = reduceMotion ? 0 : 1, TWO = Math.PI*2;
+  stormsHeat(now, P, sx, sy, pic);                          // a guitar solo's light on it (One orbit)
   // A glint along a wing now and then (the scene's own clock: none with Reduce Motion), and those alight.
   if(glint && STORMS.WING_GLINT > 0 && P.edges && P.edges.length && st >= storms.glintNext){
     if(storms.glintNext > 0) stormsGlint(Math.floor(Math.random()*P.edges.length), now, STORMS.WING_GLINT_S[0], 0.6);
@@ -19107,7 +19474,7 @@ function stormsStationLife(now, P, sx, sy, glint){
   // The windows' glow: a small warm halo over each, a little fuller while
   // someone sings (it follows the airglow's own eased voice, so it never snaps).
   if(STORMS.LAMP > 0 && P.lamps){
-    const lv = STORMS.LAMP*(0.5 + 0.06*Math.sin(st*TWO/31) + STORMS.LAMP_VOICE*storms.voice);
+    const lv = STORMS.LAMP*(0.5 + 0.06*Math.sin(st*TWO/31) + STORMS.LAMP_VOICE*storms.voice + GSOLO.LAMP*gsolo.glow);
     ctx.globalCompositeOperation = 'lighter';
     for(const [lx, ly, lr, ls] of P.lamps){
       const rr = lr*P.k;
@@ -19283,7 +19650,7 @@ function stormsRevealWing(G){
 // Its cost is under the forward view's: no sky to draw (no Milky Way, no stars, no aurora), no towns.
 function stormsOutPlan(G, dpr){
   const k = G.tall ? G.W/700 : Math.min(G.W/1440, G.H/900);       // its design is laid out on a sheet W/k by H/k: 1440 by 900 on a wide screen, 700 across on a tall one
-  return { k, ox: 0, oy: 0, dpr, m: 4, hair: Math.max(0.55, 1.12/(k*dpr)), DW: G.W/k, DH: G.H/k, tall: G.tall, edges: [], lamps: [], nav: [], lit: null, day: 0 };
+  return { k, ox: 0, oy: 0, dpr, m: 4, hair: Math.max(0.55, 1.12/(k*dpr)), DW: G.W/k, DH: G.H/k, tall: G.tall, edges: [], panels: [], lamps: [], nav: [], lit: null, day: 0 };
 }
 // Its station, painted from the shared parts. Positions are shares of the sheet (so the parts keep to their edges
 // on any screen); sizes go by its short side, `u`.
@@ -19291,7 +19658,7 @@ function stormsOutPaint(c, P){
   const K = stormsParts(c, P, 0), { hair, rim, tone, hull, box } = K, W = P.DW, H = P.DH, tall = P.tall, u = Math.min(W, H);
   const unit = (x, y) => { const l = Math.hypot(x, y); return [x/l, y/l]; };
   const look = (day, lit) => { P.day = day; P.lit = lit; };       // how the next parts are lit: 0 a silhouette … 1 in full sun, and where the light comes from
-  P.edges = []; P.lamps = []; P.nav = [];
+  P.edges = []; P.panels = []; P.lamps = []; P.nav = [];
   // RIGHT. A second wing, further off; the white module beyond; then the tall wing on its mast, with the box it unrolled from.
   const root = tall ? [W*0.83, H*0.86] : [W*0.775, H*0.80], tip = tall ? [W*0.70, H*0.20] : [W*0.715, H*0.07];
   const wd = unit(tip[0] - root[0], tip[1] - root[1]), wn = [-wd[1], wd[0]], wl = Math.hypot(tip[0] - root[0], tip[1] - root[1]), w0 = u*0.058;
@@ -19350,6 +19717,7 @@ function stormsOutPaint(c, P){
 // Its pictures, for this screen: the station (one picture), and the daylight's gradients, in the forward view's own
 // coordinates (they are drawn turned over with the rest of the Earth).
 function stormsOutBake(G){
+  if(storms.outPlan && storms.outPlan.heatRim) storms.outPlan.heatRim.width = storms.outPlan.heatRim.height = 0;
   const P = stormsOutPlan(G, storms.plan.dpr), dpr = P.dpr, { W, H, R } = G, gx = G.C.x, gy = G.C.y;
   const cv = storms.outPic || document.createElement('canvas'), w = Math.max(2, Math.ceil((W + P.m*2)*dpr)), h = Math.max(2, Math.ceil((H + P.m*2)*dpr));
   if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
@@ -19827,7 +20195,7 @@ function stormsOutDraw(now, G, move){
   // The station, round the frame: one picture, only ever moved (the same sway), and what lives on it.
   const sway = Math.min(STORMS.SWAY, W*0.003)*move, sx = -P.m + Math.sin(st*TWO/19)*sway, sy = -P.m + Math.sin(st*TWO/27 + 1)*sway*0.8;
   ctx.drawImage(storms.outPic, sx, sy, storms.outPic.width/P.dpr, storms.outPic.height/P.dpr);
-  stormsStationLife(now, P, sx, sy, !!move);
+  stormsStationLife(now, P, sx, sy, !!move, storms.outPic);
   if(astro.live) astroPaint(now, 1, P, sx, sy, true);       // Lumina, on her tether
   ctx.restore();
 }
@@ -20043,7 +20411,7 @@ function drawStorms(now, out, down){
   ctx.drawImage(storms.wings, sx, sy, storms.wings.width/P.dpr, storms.wings.height/P.dpr);
   ctx.drawImage(storms.station, sx, sy, storms.station.width/P.dpr, storms.station.height/P.dpr);
   ctx.drawImage(storms.armPic, sx + P.m + P.ox + STORMS_ARM.box[0]*P.k, sy + P.m + P.oy + STORMS_ARM.box[1]*P.k, storms.armPic.width/P.dpr, storms.armPic.height/P.dpr);
-  stormsStationLife(now, P, sx, sy, move && !rv.on);        // the glints, the small lights, the windows' glow
+  stormsStationLife(now, P, sx, sy, move && !rv.on, storms.station);        // the glints, the small lights, the windows' glow
   if(astro.live) astroPaint(now, 0, P, sx, sy, !rv.on);     // Lumina, on her tether (she waits for the reveal to finish)
   if(rv.on && rv.w > 0.001) stormsRevealWing(G);            // the reveal's solar wing, nearer than all of it, swinging through the corner
   ctx.restore();
@@ -20225,18 +20593,32 @@ const JOURNEY_MIN_STAY_MS = 30000;
 const JOURNEY_MAX_STAY_MS = 80000;
 const JOURNEY_FINALE_AT = 0.86;            // of the song: from here on it's the Tree
 let journeyArrived = 0, journeyLast = 0, journeyHigh = 0, journeyLow = 0, journeyTurn = 0;
+// One orbit and a guitar solo (GSOLO). mode: 'brought' (the solo turned the view to the day side: it is kept there, and eased
+// home when the solo ends), 'held' (the day side was already up: it only stays), or '' ; span: the solo last answered, so one
+// solo turns the view once, and a turn by hand (T) during one is left alone; at: when it was answered.
+// restUntil: no solo turns the view before this (the night, just come home to, is given a while).
+const journeySolo = { mode: '', span: null, at: 0, restUntil: 0 };
+// The same solo? (The slider, or a chart read again, makes the spans anew: the same stretch of the song is the same solo.)
+function sameSolo(x, y){ return !!(x && y && x.a < y.b && y.a < x.b); }
+// Seconds until the song's last stretch begins (Infinity: no ending to wait for; 0 or less: in it).
+function journeyFinaleIn(J){
+  if(!J.finale || micOn || !(audioEl && audioEl.duration > 0)) return Infinity;
+  if(J.finaleS) return STORMS.ENDING > 0 && audioEl.duration >= STORMS.ENDING_MIN_SONG_S ? audioEl.duration - audioEl.currentTime - J.finaleS : Infinity;
+  return audioEl.duration*JOURNEY_FINALE_AT - audioEl.currentTime;
+}
 
 function journeyBegin(){
   const J = JOURNEYS[journeyName];
   if(J.opens || (currentShape !== J.home && J.full.indexOf(currentShape) < 0)) currentShape = J.home;
   journeyArrived = performance.now();
   journeyLast = 0; journeyHigh = 0; journeyLow = 0; journeyTurn = 0;
+  journeySolo.mode = ''; journeySolo.span = null; journeySolo.restUntil = 0;
 }
 
 // Start the dissolve into another room. The outgoing room carries on from the
 // frame that is on screen now (so its trails don't blink), the incoming one
 // starts from the dark.
-function journeyGo(room, now){
+function journeyGo(room, now, ms){   // (ms: this dissolve's own length, if not the journey's)
   if(room === currentShape || sceneFade) return;
   const w = canvas.width, h = canvas.height;
   if(!journeyGo._a){
@@ -20252,7 +20634,7 @@ function journeyGo(room, now){
   // From here on the rooms paint onto these in their own units, like the screen.
   actx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   bctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
-  sceneFade = { from: currentShape, t0: now, ms: JOURNEYS[journeyName].fade, k: 0, a, b, actx, bctx };
+  sceneFade = { from: currentShape, t0: now, ms: ms || JOURNEYS[journeyName].fade, k: 0, a, b, actx, bctx };
   currentShape = room;
   journeyArrived = now;
   journeyHigh = journeyLow = 0;
@@ -20275,6 +20657,50 @@ function journeyPrebuild(){
     else if(!synapseNodes.length || synapseW !== viewW) buildSynapseScene();
   });
 }
+// Is the song in its last stretch, where the journey keeps to its finale room?
+function journeyInFinale(J){
+  return !!(J.finale && audioLive() && !micOn && audioEl.duration > 0 && (J.finaleS ? STORMS.ENDING > 0 && audioEl.duration >= STORMS.ENDING_MIN_SONG_S && audioEl.duration - audioEl.currentTime < J.finaleS
+                                                                             : audioEl.currentTime/audioEl.duration > JOURNEY_FINALE_AT));
+}
+// One orbit, a guitar solo playing (see GSOLO): the day side comes in slowly at its start, is kept while it lasts, and eases
+// home when it ends. True while the solo has the say, so the journey's own patience waits.
+function journeySoloStep(now, J){
+  const S = journeySolo, span = gsolo.span;
+  if(S.mode){
+    if(span && !sameSolo(span, S.span)) S.at = now;            // (the song was moved into another solo: its own hold)
+    if(span && now - S.at < GSOLO.HOLD_MAX_S*1000){ S.span = span; return true; }   // still playing: the view stays
+    if(!span && S.mode === 'brought' && currentShape !== J.home){
+      if(now - journeyArrived < GSOLO.FADE_MS + GSOLO.DAY_MIN_S*1000) return true;   // a short solo: the day side it brought is seen a while first
+      S.mode = ''; S.span = null; S.restUntil = now + GSOLO.FADE_MS + GSOLO.REST_S*1000;
+      journeyGo(J.home, now, GSOLO.FADE_MS);                   // it ended: home, as slowly as it came
+      return true;
+    }
+    S.mode = '';
+    return false;                                              // (a solo that outlasts its hold: the journey's own patience from here)
+  }
+  if(!span){ S.span = null; return false; }
+  if(sameSolo(span, S.span)){ S.span = span; return false; }   // answered already (or turned away from by hand)
+  if(!audioLive() || now < S.restUntil || span.b - audioEl.currentTime < GSOLO.VIEW_MIN_S) return false;
+  if(currentShape === J.home){
+    if(journeyFinaleIn(J) < GSOLO.FADE_MS/1000 + GSOLO.FINALE_CLEAR_S) return false;   // the song's ending is too near for a turn: the station's light alone
+    S.span = span; S.at = now; S.mode = 'brought';
+    journeyGo(J.full[journeyTurn % J.full.length], now, GSOLO.FADE_MS);
+    journeyTurn++;
+  } else { S.span = span; S.at = now; S.mode = 'held'; }
+  return true;
+}
+// T: One orbit turns to its other view now, slowly. Not while the night view is still opening, nor in the song's ending
+// (or so near it that the turn would run into it).
+function journeyTurnByHand(){
+  if(journeyName !== 'StormsTrip' || sceneFade || storms.rv.on) return false;
+  const J = JOURNEYS[journeyName], now = performance.now();
+  if(audioLive() && journeyFinaleIn(J) < GSOLO.FADE_MS/1000 + GSOLO.FINALE_CLEAR_S) return false;
+  const home = currentShape === J.home;
+  journeyGo(home ? J.full[journeyTurn % J.full.length] : J.home, now, GSOLO.FADE_MS);
+  if(home) journeyTurn++;
+  journeySolo.mode = ''; journeySolo.span = gsolo.span;   // a solo under way has been answered: the hand has the say
+  return true;
+}
 function updateJourney(now){
   const dt = Math.min(100, now - (journeyLast || now));
   journeyLast = now;
@@ -20282,8 +20708,7 @@ function updateJourney(now){
   const J = JOURNEYS[journeyName];
   journeyPrebuild();
   const playing = audioLive();
-  if(J.finale && playing && !micOn && audioEl.duration > 0 && (J.finaleS ? STORMS.ENDING > 0 && audioEl.duration >= STORMS.ENDING_MIN_SONG_S && audioEl.duration - audioEl.currentTime < J.finaleS
-                                                                             : audioEl.currentTime/audioEl.duration > JOURNEY_FINALE_AT)){
+  if(journeyInFinale(J)){
     journeyGo(J.finale, now);
     return;
   }
@@ -20300,6 +20725,7 @@ function updateJourney(now){
     journeyArrived = Math.max(journeyArrived, now + J.after - JOURNEY_MIN_STAY_MS);
     return;
   }
+  if(journeyName === 'StormsTrip' && journeySoloStep(now, J)) return;   // a guitar solo has the say while it lasts
   if(stayed < JOURNEY_MIN_STAY_MS) return;
   if(currentShape === J.home){
     if(journeyHigh > 1500 || stayed > JOURNEY_MAX_STAY_MS){
@@ -20380,6 +20806,153 @@ function readPace(now){
   FRAME_MS = 1000/Math.max(30, want);
   pace.done = true;
 }
+// --- Mood Mode 🎶: a picture made from the song's mood ---------------------------
+// The scene and its listening are mood-mode.js (calm, sad, epic and dreamy,
+// blended from the tempo, the energy, the balance of the bands and how fast
+// the sound changes; all of it local). This is only the switch: off by
+// default and remembered, Shift+M, faded in and out over MM_FADE_S. While it
+// is off nothing of it runs and every style draws exactly as it did. While it
+// is on, the style underneath rests (it is not drawn, and kicks launch
+// nothing), the words and the panel take its colour, and a take films it like
+// any other frame. Play mode keeps the lanes: Mood Mode waits until it is over.
+// In any kind of Curtains (not on a Journey) the room is kept instead, and
+// the mood steers it through cmood: its colours, pace, fill, reach, light,
+// drips and flowers. With Reduce Motion only its colours.
+// `?moodcheck` on the address shows what it hears.
+const MM_FADE_S = 1.2;
+const moodMode = { on: loadPrefs().moodMode === true, a: 0, c: 0, api: null, labelAt: 0, lead: '' };   // a: its own scene's fade; c: its hold on the Curtains
+const CMOOD_DIALS = ['pace', 'fill', 'reach', 'light', 'thick', 'drips', 'blooms', 'glow'];
+// The songs it remembers: while a song (not the mic) plays with the switch on,
+// what is heard is kept second by second (mood-mode.js, createMemory) under
+// the song's name and length, in this browser only, the newest MM_MEM_KEEP of
+// them. A song mostly known is read a few seconds ahead and against its own
+// whole level, and its moods are drawn as a strip under the seek bar.
+const MM_MEM_KEY = 'soundStudio.moodMemory', MM_MEM_KEEP = 150;
+const mmStrip = document.getElementById('mmStrip');
+Object.assign(moodMode, { mem: null, memKey: '', cover: 0, savedAt: 0, stripAt: 0, tickAt: 0, wordsAt: 0 });
+function moodMemAll(){ try{ return JSON.parse(localStorage.getItem(MM_MEM_KEY)) || {}; }catch(e){ return {}; } }
+function moodMemSave(){
+  if(!moodMode.mem || !moodMode.memKey || moodMode.mem.cover() <= 0) return;
+  try{
+    const all = moodMemAll();
+    all[moodMode.memKey] = Object.assign(moodMode.mem.pack(), { at: Date.now() });
+    const keys = Object.keys(all);
+    if(keys.length > MM_MEM_KEEP) keys.sort((a, b) => (all[a].at || 0) - (all[b].at || 0)).slice(0, keys.length - MM_MEM_KEEP).forEach(k => delete all[k]);
+    localStorage.setItem(MM_MEM_KEY, JSON.stringify(all));
+  }catch(e){}
+}
+// The playing song's memory (made, or brought back, as the song changes), or null: the mic, or no length yet.
+function moodMemFor(){
+  if(micOn || !audioEl || !lastFile || !isFinite(audioEl.duration) || !(audioEl.duration > 5)){
+    if(moodMode.mem){ moodMemSave(); moodMode.mem = null; moodMode.memKey = ''; moodMode.cover = 0; moodMode.stripAt = 0; }
+    return null;
+  }
+  const key = lyricStem(lastFile.name) + '|' + Math.round(audioEl.duration);
+  if(key !== moodMode.memKey){
+    moodMemSave();
+    moodMode.memKey = key; moodMode.mem = window.MoodMode.createMemory(audioEl.duration, moodMemAll()[key]);
+    moodMode.cover = moodMode.mem.cover(); moodMode.stripAt = 0;
+  }
+  return moodMode.mem;
+}
+// The strip: one column a pixel of the seek bar, each the blend of the four moods' first colours there; blank where the song has not been heard.
+function paintMoodStrip(bpm){
+  const mem = moodMode.mem, w = seekBar.offsetWidth;
+  if(!mem || !moodMode.on || w < 8 || mem.cover() <= 0){ if(!mmStrip.hidden) mmStrip.hidden = true; return; }
+  mmStrip.hidden = false; mmStrip.style.left = seekBar.offsetLeft + 'px'; mmStrip.style.width = w + 'px';
+  if(mmStrip.width !== w){ mmStrip.width = w; mmStrip.height = 3; }
+  const c = mmStrip.getContext('2d'), L = window.MoodMode.LOOK, M = window.MoodMode.MOODS;
+  c.clearRect(0, 0, w, 3);
+  for(let x = 0; x < w; x++){
+    const wt = mem.weights((x + 0.5)/w*mem.dur, bpm);
+    if(!wt) continue;
+    let r = 0, g = 0, b = 0;
+    for(let m = 0; m < 4; m++){ const k = L[M[m]].rgb[0]; r += wt[m]*k[0]; g += wt[m]*k[1]; b += wt[m]*k[2]; }
+    c.fillStyle = 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')'; c.fillRect(x, 0, 1, 3);
+  }
+}
+// The words being sung, and the next few seconds of them, counted by mood (or nothing: no lyrics, or the mic).
+function moodWordsNow(){
+  if(!lyr || !audioEl || micOn) return null;
+  const t = lyricClock(), out = [0, 0, 0, 0];
+  for(const line of lyr.lines){
+    if(line.t > t + 5) break;
+    if(!line.text || (line.end || line.t + 6) < t - 1) continue;
+    const m = line._mm || (line._mm = window.MoodMode.wordMoods(line.text));
+    for(let k = 0; k < 4; k++) out[k] += m[k];
+  }
+  return out;
+}
+window.addEventListener('pagehide', moodMemSave);
+const mmBtn = document.getElementById('mmBtn'), mmRow = document.getElementById('mmRow');
+const mmReadout = /\bmoodcheck\b/.test(location.search);
+function moodModeActive(){ return moodMode.on && gameMode !== 'play' && !!window.MoodMode; }
+function moodModeInCurtains(){ return moodModeActive() && isCurtains(currentShape) && !journeyOn; }   // the room is kept, and steered
+function moodModeOwnsFrame(){ return moodModeActive() && !(isCurtains(currentShape) && !journeyOn); }   // its own scene has, or is taking, the frame
+function moodModeFull(){ return moodMode.a >= 1; }
+function syncMoodModeUI(){
+  mmRow.hidden = !window.MoodMode;   // the file didn't come with this copy: no switch
+  mmBtn.classList.toggle('on', moodMode.on);
+  mmBtn.setAttribute('aria-pressed', moodMode.on ? 'true' : 'false');
+  mmBtn.textContent = '🎶 Mood Mode' + (moodMode.on && moodMode.lead ? ' · ' + moodMode.lead : '');
+}
+function setMoodMode(on){
+  moodMode.on = !!on && !!window.MoodMode;
+  if(!moodMode.on){ moodMode.lead = ''; moodMemSave(); mmStrip.hidden = true; }   // what it heard is kept; the strip goes with the switch
+  savePref('moodMode', moodMode.on);
+  syncMoodModeUI();
+}
+mmBtn.addEventListener('click', (e)=>{ e.stopPropagation(); setMoodMode(!moodMode.on); mmBtn.blur(); });
+syncMoodModeUI();
+// Per frame. Off and faded out, this returns at its first line.
+function moodModeStep(now, dtMs){
+  const want = moodModeOwnsFrame() ? 1 : 0, wantC = moodModeInCurtains() ? 1 : 0;
+  if(!want && !wantC && moodMode.a <= 0 && moodMode.c <= 0) return 0;
+  if(!moodMode.api) moodMode.api = window.MoodMode.create();
+  const dt = dtMs/1000;
+  moodMode.a = reduceMotion ? want : Math.max(0, Math.min(1, moodMode.a + (want ? 1 : -1)*dt/MM_FADE_S));
+  moodMode.c = reduceMotion ? wantC : Math.max(0, Math.min(1, moodMode.c + (wantC ? 1 : -1)*dt/MM_FADE_S));
+  // The Curtains' dials: the mood's, by as much as the hold has faded in; all back to exactly 1 when it lets go.
+  const k = cmood.k = moodMode.c;
+  if(k > 0){
+    const C = moodMode.api.curtain();
+    cmood.hue = C.hue; cmood.spread = C.spread; cmood.lift = C.lift;
+    for(const d of CMOOD_DIALS) cmood[d] = reduceMotion ? 1 : 1 + (C[d] - 1)*k;   // Reduce Motion: the colours only
+  } else if(cmood.pace !== 1 || cmood.glow !== 1 || cmood.fill !== 1){
+    for(const d of CMOOD_DIALS) cmood[d] = 1;
+  }
+  const bpm = pulseMs ? 60000/pulseMs : (ear.bpm && ear.shown ? ear.bpm : 0);   // the kicks' tempo, or the tempo listener's once it shows one
+  // The song's memory: read ahead from it once most of the song is known, and add this moment to it.
+  const live = audioLive(), mem = moodModeActive() ? moodMemFor() : null, at = mem ? audioEl.currentTime : 0;
+  const ahead = mem && live && moodMode.cover >= window.MoodMode.MM.KNOWN ? mem.features(at + window.MoodMode.MM.LEAD_S, bpm) : null;
+  if(now - moodMode.wordsAt > 250){ moodMode.wordsAt = now; moodMode.api.words(moodModeActive() && live ? moodWordsNow() : null); }
+  moodMode.api.listen(viz && live ? viz.freqData : null, viz ? viz.binHz : 0, bpm, dt, reduceMotion, ahead);
+  if(mem && live){
+    mem.note(at, moodMode.api.raw());
+    if(now - moodMode.tickAt > 1000){ moodMode.tickAt = now; moodMode.cover = mem.cover(); }
+    if(now - moodMode.savedAt > 15000){ moodMode.savedAt = now; moodMemSave(); }
+  }
+  if(now - moodMode.stripAt > 3000){ moodMode.stripAt = now; paintMoodStrip(bpm); }
+  if(now - moodMode.labelAt > 1000){   // the switch says which mood is leading, once a second
+    moodMode.labelAt = now;
+    const lead = audioLive() ? moodMode.api.lead() : '';
+    if(lead !== moodMode.lead){ moodMode.lead = lead; syncMoodModeUI(); }
+    if(mmReadout){
+      const d = moodMode.api.debug(), pc = v => Math.round(v*100);
+      noteEl.textContent = 'calm ' + pc(d.w[0]) + ' · sad ' + pc(d.w[1]) + ' · epic ' + pc(d.w[2]) + ' · dreamy ' + pc(d.w[3]) + '  |  energy ' + pc(d.f.energy) + ' · air ' + pc(d.f.bright)
+                         + ' · bass ' + pc(d.f.bass) + ' · change ' + pc(d.f.change) + ' · ' + (d.raw.bpm ? Math.round(d.raw.bpm) + ' BPM' : 'no tempo yet') + ' · ' + d.lights + ' lights'
+                         + '  |  song known ' + pc(moodMode.cover) + (d.ahead ? ', read ' + window.MoodMode.MM.LEAD_S + ' s ahead' : '') + ' · words ' + d.lean.map(v => pc(v)).join('/');
+      noteEl.classList.add('on');
+    }
+  }
+  return moodMode.a;
+}
+function moodModePaint(now, dtMs, a){
+  const line = lyr && lyrIdx >= 0 ? lyr.lines[lyrIdx] : null;
+  moodMode.api.paint(ctx, viewW, viewH, dtMs/1000, { alpha: a, reduce: reduceMotion, quality: fxQuality,
+                     words: lyricsEl.classList.contains('on') && !!(line && line.text) });
+}
+
 function draw(){
   rafId = requestAnimationFrame(draw);
   const now = performance.now();
@@ -20424,6 +20997,7 @@ function draw(){
   nowCardStep(now, leanDt/1000);
   updateVU(bass, voice, treble);
   smoothBass += (bass - smoothBass) * 0.2;
+  const mmA = moodModeStep(now, leanDt);   // Mood Mode: 0 while it is off (and then nothing of it runs), 1 once it has the frame
 
   // This background-clear rectangle runs every frame, for every visual style,
   // BEFORE any shape-specific code below — so it was a hidden whole-screen
@@ -20438,7 +21012,7 @@ function draw(){
   // instead of a speck. The rooms paint their own dark and keep the quick wipe.
   const bgAlpha = fireworkSky() ? 0.5 + Math.min(smoothOverall*VISUAL_INTENSITY, 0.12)
                                 : 0.24 + Math.min(smoothOverall*VISUAL_INTENSITY*0.14, 0.1);
-  if(!sceneFade) wipeFrame(bgAlpha, currentShape);   // a dissolve wipes its own two rooms (drawSceneFade)
+  if(!sceneFade && mmA < 1) wipeFrame(bgAlpha, currentShape);   // a dissolve wipes its own two rooms (drawSceneFade); Mood Mode, once it has the frame, wipes its own
 
   // Nebula disabled — it washed the sky out too bright (additive 'lighter'
   // fills accumulate because the background fade never fully clears).
@@ -20491,8 +21065,11 @@ function draw(){
   const biasTarget = songWarm < 1 ? 0.5 : clamp01(chorusness*0.8 + clamp01(moodSlow*2.6)*0.2);
   const biasStep = (biasTarget - moodBias) * 0.012, biasCap = MOOD_TURN_PER_S/60;
   moodBias += Math.max(-biasCap, Math.min(biasCap, biasStep));
-  if(journeyOn) updateJourney(now);
-  if(sceneFade){
+  soloStep(now);                                 // (only reads the solos: Lumina's loop reads it under Mood Mode too)
+  if(journeyOn && mmA < 1) updateJourney(now);
+  if(mmA >= 1){
+    // Mood Mode has the whole frame: the style under it rests until the switch goes off.
+  } else if(sceneFade){
     drawSceneFade(now, bgAlpha);
   } else if(!drawRoom(currentShape, now)){
   // Scene transition: the further into the song, the more the city arrives
@@ -20526,6 +21103,7 @@ function draw(){
   // the theme's second color that pumped with the vocal level. Overwhelming.
   // The panel pulse + heart fireworks already say "the singer is singing".)
 
+  if(mmA > 0) moodModePaint(now, leanDt, mmA);   // Mood Mode's own scene: over the style while the switch fades, in its place after
   maybeIdleFirework(now);
   // Bass/voice hit detection itself runs inside AudioVisualizerAnalyzer's own
   // loop (see onBassHit/onVoiceHit above) — nothing to drive here.
@@ -20648,6 +21226,7 @@ function draw(){
   // Cinema mode: letterbox bars ease in whenever the panel is collapsed.
   cinemaAlpha += ((panelEl.classList.contains('min') || document.body.classList.contains('cinema') ? 1 : 0) - cinemaAlpha)*0.04;
   if(cinemaAlpha > 0.01) drawLetterbox(cinemaAlpha);
+  nowLightEyeStep(now);                           // Now Light's ending may borrow the butterfly's eye
   if(beeOn || !beeCanvas.hidden) paintBee(now);   // Vision (bee, cat, deep sea, butterfly), before Pop's bloom reads it
   if(popOn) paintBloom();
   recTick(now);   // the take's frame, when one is due
