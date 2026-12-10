@@ -308,7 +308,7 @@ const NOWLIGHT = {
     STAY_S: [4, 6],       // a shape stays at least this long: before or after a solo's spiral, and otherwise
     MORPH_S: [2, 4],      // seconds one shape takes to become another
     SWAY: 2.5,            // ← how far the tail (the strip away from the light's card) swings: this many times the shapes' own sizes (the twist is not made bigger: no frame turns its edge to the eye)
-    KICK: 0.3, KICK_IN_S: 0.25, KICK_BACK_S: 0.8,   // a bass hit swells the tail up to this much wider (about half of it shows: it is easing back as it rises), at its widest about this long after the hit, and back over about the second; it starts and stops gently, so the strip's two sides never jolt
+    KICK: 0.15, KICK_IN_S: 0.4, KICK_BACK_S: 1.2,  // a bass hit swells the tail up to this much wider (about half of it shows: it is easing back as it rises), at its widest about this long after the hit, and back over about the second; it starts and stops gently, so the strip's two sides never jolt (at a quick tempo the swells run together into one slow breath)
     LOUD_WIDE: 0.3, LOUD_SLOW: 0.55, LOUD_S: 1.5,     // a loud part: the swing this much wider and this much slower, eased in and out over about this long
     CALM: 1, CALM_W: 2.4, STEADY: 1.8, CALM_S: 2.5,   // round the light's card the strip moves this much less: not at all within STEADY frames of the light (its card and its two neighbours, edge to edge), and it eases back over about CALM_W frames past that; it comes and goes (the light going out at the strip's end, coming up at its beginning) over about CALM_S
     SPIRAL_GROW: 7,       // the spiral is at its widest this many frames from the light
@@ -1961,10 +1961,13 @@ function createDance(base){
   const D = { P: new Float32Array(base.C), A: new Float32Array(M*3), amt: 0, phase: 0, t: 0,
               shape: 'arc', since: 1e9, cur: Object.assign({}, SHAPES.arc), from: Object.assign({}, SHAPES.arc), to: SHAPES.arc, k: 1, morphS: N.MORPH_S[0], morphs: 0,
               loud: false, loudT: 0, quietT: 0, loudFor: 0, soloT: 0, turn: -1, tilt: 0,
-              hit: 0, aim: 0, kick: 0, kickV: 0, beat: undefined, wide: 0, here: -1, cu: 0 };   // here, cu: the calm round the light, eased, and where it is   // hit, aim, kick, kickV: a bass hit, what it asks of the tail (eased), and the tail's kick from it, and how fast that is going; beat: the light's count of them; wide: how loud the part is, eased
+              hit: 0, aim: 0, kick: 0, kickV: 0, beat: undefined, wide: 0, wideV: 0, amtV: 0, here: -1, cu: 0 };   // here, cu: the calm round the light, eased, and where it is   // hit, aim, kick, kickV: a bass hit, what it asks of the tail (eased), and the tail's kick from it, and how fast that is going; beat: the light's count of them; wide: how loud the part is, eased
   for(let i = 0; i < M*3; i++) D.A[i] = base.B[i]*base.filmH;
   const tw = new Float32Array(M), ends = new Float32Array(M), tmp = [0, 0, 0];
   for(let i = 0; i < M; i++){ const U = base.U0 + i*base.dU; ends[i] = sstep(N.ENDS[0], N.ENDS[1], U)*(1 - sstep(base.n - N.ENDS[1], base.n - N.ENDS[0], U)); }   // (the light goes out at one end and comes up at the other: the calm round it comes and goes there, so nothing there is left to be thrown about)
+  // eases D[key] toward `to` like a soft spring that never overshoots (D[key + 'V'] is how fast it is going), settled in
+  // about tau: unlike a plain easing it never sets off or stops all at once, which the strip's far parts would show as a jolt
+  function ease(key, to, tau, dt){ const w = 2/tau, e = D[key] - to, c = D[key + 'V'] + w*e, ew = Math.exp(-w*dt); D[key] = to + (e + c*dt)*ew; D[key + 'V'] = (D[key + 'V'] - w*c*dt)*ew; }
   function choose(dt, o){
     // (the song's size is only believed while a song plays and has been read: a new song begins quiet, and nothing is counted through a pause)
     if(!o.playing || o.warm === false){ D.loud = false; D.loudT = D.quietT = D.loudFor = D.soloT = 0; return 'arc'; }
@@ -1992,7 +1995,7 @@ function createDance(base){
     // how big: the bass, and the song's size; none with Reduce Motion, none by the ending's end
     const size = o.playing ? N.SIZE[0] + N.SIZE[1]*clamp01(o.bass || 0) + N.SIZE[2]*clamp01(o.energy || 0) : N.REST;
     const to = o.reduce ? 0 : N.AMOUNT*size*(1 - sstep(N.END[0], N.END[1], clamp01(o.ending || 0)));
-    D.amt += (to - D.amt)*lerp(o.reduce ? N.STILL_S : N.AMOUNT_S); if(D.amt < 2e-3 && to === 0) D.amt = 0;   // (under a five-hundredth of its size it is the arc: nothing to see in the last step)
+    ease('amt', to, o.reduce ? N.STILL_S : N.AMOUNT_S, dt); if(D.amt < 0) D.amt = 0; if(D.amt < 2e-3 && to === 0){ D.amt = 0; D.amtV = 0; }   // (under a five-hundredth of its size it is the arc: nothing to see in the last step)
     // a bass hit: a small kick, eased in and eased back (none with Reduce Motion, or nothing playing). It goes
     // through three easings, so it never starts or stops all at once: a kick that leapt (as it once did, in
     // 50 ms) jolted the far parts of the strip on every beat, a hiccup at both sides of the screen
@@ -2002,11 +2005,10 @@ function createDance(base){
     if(o.reduce || !o.playing) D.hit = 0;
     D.hit *= Math.exp(-dt/(N.KICK_BACK_S/3));             // (by about KICK_BACK_S past its widest it is all but back)
     D.aim += (D.hit - D.aim)*lerp(N.KICK_IN_S/3);
-    { const w = 3/N.KICK_IN_S, e = D.kick - D.aim, c = D.kickV + w*e, ew = Math.exp(-w*dt);   // the kick follows like a soft spring that never overshoots: its pace changes smoothly too
-      D.kick = D.aim + (e + c*dt)*ew; D.kickV = (D.kickV - w*c*dt)*ew; }
+    ease('kick', D.aim, N.KICK_IN_S*2/3, dt);
     if(D.hit === 0 && D.kick < 1e-4 && D.aim < 1e-4){ D.kick = D.aim = D.kickV = 0; }
     // a loud part: a wider, slower swing
-    D.wide += ((D.loud && !o.reduce ? 1 : 0) - D.wide)*lerp(N.LOUD_S);
+    ease('wide', D.loud && !o.reduce ? 1 : 0, N.LOUD_S, dt); D.wide = clamp01(D.wide);
     // how far its waves have travelled: with the tempo, slower through a loud part (they stop where they are with Reduce Motion)
     if(!o.reduce){ D.phase += TAU2*dt*Math.max(0, o.pace || 0)*N.TRAVEL*(1 - N.LOUD_SLOW*D.wide); if(D.phase > TAU2*10) D.phase -= TAU2*10; }
     const swing = N.SWAY*(1 + N.LOUD_WIDE*D.wide)*(1 + N.KICK*D.kick);   // the tail's swing (its place; not its twist)
@@ -2018,7 +2020,7 @@ function createDance(base){
     const leapt = Math.abs(lightU - D.cu) > 2;
     if(!leapt || D.here < 0.01) D.cu = lightU;
     { const to = leapt ? 0 : hereTo, most = dt/N.CALM_S; D.here += Math.max(-most, Math.min(most, to - D.here)); }   // (at an even pace: no sudden start)
-    const here = D.here, calmU = D.cu;
+    const here = D.here*D.here*(3 - 2*D.here), calmU = D.cu;   // (eased at both ends of its way, so the calm never sets off or stops all at once)
     if(D.amt === 0){ P.set(C); for(let i = 0; i < M*3; i++) A[i] = B[i]*base.filmH; D.tilt = 0; return D; }
     for(let i = 0; i < M; i++){
       const U = base.U0 + i*base.dU, far = Math.max(0, Math.abs(U - calmU) - N.STEADY)/N.CALM_W, a = D.amt*ends[i]*(1 - N.CALM*here*Math.exp(-far*far));
