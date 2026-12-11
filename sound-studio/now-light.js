@@ -1333,6 +1333,10 @@ function fitPhoto(src, doc, width){
   if(!sw || !sh) throw new Error('Now Light: not a picture');
   const c = doc.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), r = coverRect(sw, sh);
+  // On black first, so a picture with see-through parts (a cut-out PNG) is made solid: a frame's picture is read
+  // as colour only, and Safari gets the colour of a nearly see-through pixel badly wrong (the glow's green specks).
+  // It is also how the kept copy (a JPEG) comes back after a reload, so the photo looks the same both times.
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if(sw >= sh){ g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, W, H); return c; }
   const tiny = doc.createElement('canvas'); tiny.width = 16; tiny.height = 12;
