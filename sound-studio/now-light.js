@@ -378,6 +378,20 @@ const NOWLIGHT = {
     DUST: 0.5,            // ...and a few gold specks, adrift
     END_GOLD: 0.45,       // the ending's frames have this much of the gold
   },
+  // The song's words on the film (a switch: the page says o.words; see wordsAt below for what it hands over)
+  WORDS: {
+    KEEP: 2,              // a frame keeps its last this many lines (an older one fades away as a new one is written)
+    IN_S: 0.45,           // each word comes in over about this long, as it is written...
+    RISE: 3,              // ...settling this far down into its place (in the card's 400 x 300; none with Reduce Motion)
+    OUT_S: 0.9,           // a line that makes room fades away over about this long
+    SIZE: 25, MIN: 15,    // its letters: this tall, made smaller (down to MIN) before a long line is broken in two
+    WIDE: 360,            // the widest a row may be (of the card's 400)
+    ROW: 1.22,            // a row's height, in letters
+    INK: [255, 246, 228], // warm white: under the light as written; once passed it goes sepia with the picture
+    OLD: 0.62,            // an older line is this bright
+    BAND: 0.55,           // the soft dark under the words, at its darkest (so they read over a bright picture)
+    FONT: 'italic 500 {px}px "Iowan Old Style", Georgia, "Times New Roman", serif',
+  },
 };
 // The water's shape: the numbers its shader and silkWater/silkGold below share.
 const SILK_F = { K1: 4.2, W1: 1.5, Q1: 1.1, A1: 0.5,          // the long folds
@@ -1348,6 +1362,79 @@ function fitPhoto(src, doc, width){
   const w = H*sw/sh;
   g.drawImage(src, (W - w)/2, 0, w, H);
   return c;
+}
+
+// ---- The song's words, written on the film ----------------------------------------
+// As each line is sung it is written onto the frame under the light, word by
+// word, low on the card in a soft serif; a frame keeps its last WORDS.KEEP
+// lines. They are painted into the frame's own picture, so the frame's look
+// does the rest: full colour under the light, sepia once it has passed, and
+// all of them up again in the ending.
+//
+// A line as the page hands it over (o.words): { id, text, k }: id new for each
+// line of each song (a line is written once), k how many of its words are sung
+// by now. null: nothing sung just now. false: the switch is off (none shown).
+//
+// How a line lies on the card: one row, as large as fits (SIZE down to MIN);
+// longer than that, broken in two (and a third row, if it must, ends in …).
+// measure(text, px): its width. Returns { px, rows: [[{ w, x }]] }, x where
+// each word begins, the rows centred on the card's middle.
+function wordsLayout(text, measure){
+  const W = NOWLIGHT.WORDS, ws = String(text).split(/\s+/).filter(Boolean);
+  if(!ws.length) return { px: W.SIZE, rows: [] };
+  const lay = (row, px) => { const sp = measure(' ', px), widths = row.map(w => measure(w, px)), all = widths.reduce((a, b) => a + b, 0) + sp*(row.length - 1);
+    let x = 200 - all/2; return row.map((w, j) => { const o = { w: w, x: x }; x += widths[j] + sp; return o; }); };
+  for(let px = W.SIZE; px >= W.MIN; px--) if(measure(ws.join(' '), px) <= W.WIDE) return { px: px, rows: [lay(ws, px)] };
+  const px = W.MIN, rows = [[]];                           // too long for one row: broken where the words run out of room
+  for(const w of ws){ const row = rows[rows.length - 1]; if(row.length && measure(row.concat(w).join(' '), px) > W.WIDE) rows.push([w]); else row.push(w); }
+  if(rows.length > 3){ const rest = rows.splice(2); rows[2] = rest[0].slice(0, -1).concat([rest[0][rest[0].length - 1] + '…']); }
+  return { px: px, rows: rows.map(r => lay(r, px)) };
+}
+// How much of a word shows at time t: it was written at `at` (undefined: not yet).
+function wordIn(at, t){ return at === undefined ? 0 : clamp01((t - at)/NOWLIGHT.WORDS.IN_S); }
+// The lines of one frame, painted over its picture (g: its 400 x 300 space). lines: oldest first, each
+// { lay, at: [when each word was written], out: when it began to fade away (or -1) }. blur: the canvas's
+// pixels to a card unit (shadows do not follow the canvas's scale).
+function paintWords(g, lines, t, reduce, blur){
+  const W = NOWLIGHT.WORDS, font = px => W.FONT.replace('{px}', px);
+  let rows = 0; for(const l of lines) rows += l.lay.rows.length;
+  if(!rows) return;
+  let y = 300 - 16, h = 0;
+  for(const l of lines) h += l.lay.rows.length*l.lay.px*W.ROW;
+  const top = y - h - 18, band = g.createLinearGradient(0, top, 0, 300);   // a soft dark under them, on the picture (the card stays solid)
+  band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(0.45, 'rgba(0,0,0,' + (W.BAND*0.7).toFixed(3) + ')'); band.addColorStop(1, 'rgba(0,0,0,' + W.BAND + ')');
+  const shown = lines.reduce((m, l) => Math.max(m, wordIn(l.at[0], t)*(l.out < 0 ? 1 : 1 - clamp01((t - l.out)/W.OUT_S))), 0);   // (it comes with the first word, and goes with the last line)
+  if(shown <= 0) return;
+  g.save(); g.globalAlpha = shown; g.fillStyle = band; g.fillRect(0, top, 400, 300 - top); g.restore();
+  g.save();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 5*blur; g.shadowOffsetY = 1*blur;
+  for(let i = lines.length - 1; i >= 0; i--){             // the newest at the foot, the older ones above it
+    const l = lines[i], lay = l.lay, gone = l.out < 0 ? 1 : 1 - clamp01((t - l.out)/W.OUT_S), level = (i === lines.length - 1 ? 1 : W.OLD)*gone;
+    g.font = font(lay.px);
+    let k = 0;
+    const counted = lay.rows.map(r => { const from = k; k += r.length; return from; });
+    for(let r = lay.rows.length - 1; r >= 0; r--){
+      lay.rows[r].forEach((wd, j) => {
+        const a = wordIn(l.at[counted[r] + j], t);
+        if(a <= 0) return;
+        const ease = a*a*(3 - 2*a);
+        g.fillStyle = 'rgba(' + W.INK.join(',') + ',' + (level*ease).toFixed(3) + ')';
+        g.fillText(wd.w, wd.x, y - (reduce ? 0 : W.RISE*(1 - ease)));
+      });
+      y -= lay.px*W.ROW;
+    }
+  }
+  g.restore();
+}
+// Whether a frame's words are still moving (a word coming in, a line fading away): then it is painted again.
+function wordsMoving(lines, t){
+  const W = NOWLIGHT.WORDS;
+  for(const l of lines){
+    if(l.out >= 0 && t - l.out < W.OUT_S) return true;
+    for(const at of l.at) if(t - at < W.IN_S) return true;
+  }
+  return false;
 }
 
 // ---- The picture cards, alive ---------------------------------------------------
@@ -2608,7 +2695,7 @@ function create(THREE, doc, random){
     mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
     const f = { i: i, S: S, pg: pg, lg: lg, pic: pic, line: line, mat: mat, photo: null, card: null, cut: null, show: S.scene.paint ? 1 : 0,   // card: a picture card's picture, once it is ready (cut: its layers, if its story needs them); show: how far the frame has eased in (a painted one is there from the start)
                 ph: 0, w: 0, a: 0, painted: false, at: 0, flick: 0.6 + 0.4*((i*0.618) % 1),
-                st: 0, specks: silkSpecks(i) };   // ph, w: where what loops in it is, and how far through its story; a: how alive it was when last painted
+                st: 0, specks: silkSpecks(i), lines: [], wMoving: false };   // ph, w: where what loops in it is, and how far through its story; a: how alive it was when last painted
     frames.push(f);
     outline(f);
   }
@@ -2616,12 +2703,16 @@ function create(THREE, doc, random){
   // moment's other numbers are the light's.
   const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1 };
   const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
+  // the song's words (wordsLayout): whether they are shown, the line last handed over, and the one being written
+  const wd = { show: false, reduce: false, id: null, line: null, lay: null, wait: false }, wmc = doc.createElement('canvas').getContext('2d');
+  const measure = (s, px) => { wmc.font = N.WORDS.FONT.replace('{px}', px); return wmc.measureText(s).width; };
   function paint(f, a){
     life.a = f.a = a; life.w = f.w;
     if(f.photo) paintPhoto(f.pg, f.photo, f.ph, life);     // a photo of your own comes before the frame's own card
     else if(f.card) paintCard(f.pg, f.card, f.S.scene.alive, f.cut, f.ph, life);
     else if(f.S.scene.paint) f.S.scene.paint(f.pg, f.ph, f.S.v, life);
     else { f.pg.fillStyle = '#05060f'; f.pg.fillRect(0, 0, 400, 300); }   // a picture card whose picture is still on its way
+    if(wd.show && f.lines.length) paintWords(f.pg, f.lines, cam.t, wd.reduce, PX/400);   // its words, over its picture
     f.pic.needsUpdate = true; f.painted = true; f.at = cam.turn;
   }
   // How rich a frame is under the light goes by what it shows: a painted scene, a picture card, a photo.
@@ -2753,7 +2844,7 @@ function create(THREE, doc, random){
       wear(f);
       f.photo = ph[f.i] < 0 ? null : photos[ph[f.i]];
       dress(f); outline(f);
-      f.painted = false; f.w = 0; f.ph = 0;
+      f.painted = false; f.w = 0; f.ph = 0; f.lines = [];   // (a new film: no words on it yet)
     }
   }
 
@@ -2841,6 +2932,31 @@ function create(THREE, doc, random){
       }
     }
 
+    // the song's words: a line that has just begun is written onto the frame under the light (only while the light
+    // is on the strip: one begun while it is out is written once it is back, if the line is still being sung),
+    // word by word as the page says they are sung
+    { const W = N.WORDS, wo = o.words, show = !!wo || wo === null;
+      if(show !== wd.show){ wd.show = show; for(const f of frames) if(f.lines.length) f.painted = false; }   // (the switch: shown, or hidden, at once)
+      wd.reduce = reduce;
+      if(wo && wo.text){
+        if(wo.id !== wd.id){ wd.id = wo.id; wd.line = null; wd.lay = wordsLayout(wo.text, measure); wd.wait = wd.lay.rows.length > 0; }
+        if(wd.wait){                                        // (not written yet: the light may be out just now, after a skip; it is written once it is back)
+          const i = Math.floor(on.U), lay = wd.lay;
+          if(on.here > 0.5 && i >= 0 && i < n){
+            wd.wait = false;
+            const f = frames[i];
+            let live = 0; for(const l of f.lines) if(l.out < 0) live++;
+            for(const l of f.lines) if(l.out < 0 && live >= W.KEEP){ l.out = cam.t; live--; }   // the oldest make room
+            wd.line = { lay: lay, at: [], out: -1 }; f.lines.push(wd.line);
+          }
+        }
+        if(wd.line){ let total = 0; for(const r of wd.line.lay.rows) total += r.length;
+          const k = Math.min(total, Math.max(0, Math.floor(wo.k || 0)));
+          while(wd.line.at.length < k) wd.line.at.push(cam.t); }
+      }
+      for(const f of frames) if(f.lines.length && f.lines[0].out >= 0 && cam.t - f.lines[0].out >= W.OUT_S) f.lines.shift();   // one that has faded away is let go
+    }
+
     // the frames: their look, and which of their pictures are painted again.
     // Only the light's own card is alive (painted every time). A frame a solo's
     // bloom lights, a sepia one, one to come: each is painted once and holds
@@ -2883,6 +2999,11 @@ function create(THREE, doc, random){
     if(late.length){                                       // the ending's frames: the few that have waited longest
       late.sort((a, b) => a.at - b.at);
       for(let j = 0, most = Math.min(late.length, fine ? N.END_PAINTS : Math.ceil(N.END_PAINTS/2)); j < most; j++) paint(late[j], late[j].a);
+    }
+    if(wd.show) for(const f of frames){                     // words still being written (or fading): painted again, even on a still frame...
+      const moving = f.lines.length > 0 && wordsMoving(f.lines, cam.t);
+      if((moving || f.wMoving) && f.at !== cam.turn) paint(f, f.a);   // ...and once more when they have stopped, so a still frame keeps them as they ended
+      f.wMoving = moving;
     }
 
     // the light
@@ -2956,6 +3077,6 @@ const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PI
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
-              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, endingOrder: endingOrder, endingLit: endingLit, create: create };
+              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
 })(typeof window !== 'undefined' ? window : this);
