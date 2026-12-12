@@ -3,8 +3,8 @@
 // fades away by itself. Each is a sound and a picture together:
 //
 //   1  Echo    the song repeats itself         the picture leaves ghost frames
-//   2  Hall    a big space-hall reverb         the room opens, stars stretch far away
-//   3  Under   a low-pass sweep, under water   soft blur and a blue light
+//   2  Hall    a big space-hall reverb         the room opens, far lights drift away
+//   3  Under   a low-pass sweep, under water   soft and blue, light falling in, a few bubbles
 //   4  Tape    the tape slows to a stop        the world freezes, its colours drain
 //   5  Bass    a bass boost                    camera shake, a glow on every kick
 //
@@ -29,7 +29,7 @@
 
 const FX = [
   { id: 'echo',  code: 'Digit1', key: '1', name: 'Echo',  icon: '◌', hue: '111,227,255', tip: 'echo: the song repeats itself and the picture leaves ghosts' },
-  { id: 'hall',  code: 'Digit2', key: '2', name: 'Hall',  icon: '✧', hue: '181,156,255', tip: 'space hall: a big reverb, the room opens and the stars stretch far away' },
+  { id: 'hall',  code: 'Digit2', key: '2', name: 'Hall',  icon: '✧', hue: '181,156,255', tip: 'space hall: a big reverb, the room opens and far lights drift away' },
   { id: 'water', code: 'Digit3', key: '3', name: 'Under', icon: '≈', hue: '90,162,255',  tip: 'underwater: the song goes dull and deep, the picture soft and blue' },
   { id: 'tape',  code: 'Digit4', key: '4', name: 'Tape',  icon: '◼', hue: '214,224,255', tip: 'tape stop: the song slows to a halt, the world freezes and its colours drain' },
   { id: 'bass',  code: 'Digit5', key: '5', name: 'Bass',  icon: '◉', hue: '125,240,180', tip: 'bass hit: more low end, the camera shakes and the edges glow on the kick' },
@@ -190,14 +190,25 @@ const BUF_LONG = SMALL ? 400 : 768;   // the small copy of the frame the ghosts,
 const STILL_LONG = 1600;              // the frozen frame, close to full size
 const SOFT_MIN_PX = 72000;             // (see sizeBuffers)
 const GHOSTS = SMALL ? 3 : 4, GHOST_MS = 110;
-const STARS = SMALL ? 48 : 84;
-let buf = null, bctx = null, soft = null, sctx = null, hallBuf = null, hallOld = null;   // (the hall keeps two and swaps them: a canvas drawn onto itself is a slow copy)
+const STARS = SMALL ? 26 : 44;        // few, and soft: far lights, not scratches
+const WATER_BANDS = SMALL ? 14 : 24;  // thin enough that one band never tears from the next
+const SHAFTS = SMALL ? 3 : 5, BUBBLES = SMALL ? 6 : 10;
+const HALL_KEEP = 0.7, HALL_SHOW = 0.8;   // each room inside the room is this much fainter than the one around it; how strongly the far rooms show
+let buf = null, bctx = null, soft = null, sctx = null, hallBuf = null, hallOld = null, hallEdge = null;   // (the hall keeps two and swaps them: a canvas drawn onto itself is a slow copy)
 let ghosts = [], ghostAt = 0, ghostN = 0;
 let still = null, stillGray = null, wantStill = false, haveStill = false, drain = 0;
-let stars = null, glow = null;
-let pulse = 0, shakeWant = 0, lastPaint = 0, wasBusy = false;
+let stars = null, glow = null, shaft = null, bubbles = null;
+let pulse = 0, shakeWant = 0, lastPaint = 0, wasBusy = false, hallOn = false;
 
 function mk(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+// How a ghost or a far room is laid over the picture: "lighten", which shows
+// it only where it is brighter than what is already there. Dark adds nothing
+// and bright on bright stays as it is, so nothing can pile up: not on a
+// bright picture, and not in a scene that keeps part of its last frame (the
+// firework sky), where light added to light came back round and grew. A
+// browser without it adds the light instead, at a low strength.
+const LAY = (()=>{ try{ const c = mk(2, 2).getContext('2d'); c.globalCompositeOperation = 'lighten'; return c.globalCompositeOperation === 'lighten' ? 'lighten' : 'lighter'; }catch(e){ return 'lighter'; } })();
+const LAY_K = LAY === 'lighten' ? 1 : 0.3;
 function sizeBuffers(W, H){
   const s = BUF_LONG/Math.max(W, H), bw = Math.max(2, Math.round(W*s)), bh = Math.max(2, Math.round(H*s));
   if(buf && buf.width === bw && buf.height === bh) return;
@@ -209,7 +220,16 @@ function sizeBuffers(W, H){
   const k = Math.max(1/2.4, Math.sqrt(SOFT_MIN_PX/(bw*bh)));
   if(k < 0.8){ soft = mk(Math.round(bw*k), Math.round(bh*k)); sctx = soft.getContext('2d'); }
   else { soft = buf; sctx = null; }
-  hallBuf = mk(bw, bh); hallOld = mk(bw, bh);
+  hallBuf = mk(bw, bh); hallOld = mk(bw, bh); hallOn = false;
+  // The hall's soft walls: full in the middle, nothing at the edges.
+  hallEdge = mk(bw, bh);
+  const ec = hallEdge.getContext('2d');
+  for(const across of [true, false]){
+    const g = across ? ec.createLinearGradient(0, 0, bw, 0) : ec.createLinearGradient(0, 0, 0, bh);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.2, 'rgba(0,0,0,1)'); g.addColorStop(0.8, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ec.globalCompositeOperation = across ? 'source-over' : 'destination-in';
+    ec.fillStyle = g; ec.fillRect(0, 0, bw, bh);
+  }
   ghosts = []; ghostN = 0;
   for(let i = 0; i < GHOSTS; i++) ghosts.push(mk(bw, bh));
 }
@@ -243,7 +263,7 @@ function paint(ctx, W, H, now, info){
     if(v > 0) busy = true;
   }
   if(!busy){
-    if(wasBusy){ wasBusy = false; haveStill = false; ghostN = 0; pulse = 0; drain = 0; }
+    if(wasBusy){ wasBusy = false; haveStill = false; ghostN = 0; pulse = 0; drain = 0; hallOn = false; }
     shakeWant = 0;
     return 0;
   }
@@ -251,6 +271,7 @@ function paint(ctx, W, H, now, info){
   const still_ = !!info.reduce;          // Reduce Motion: nothing shakes, sways or flies
   const e = lvl.echo, h = lvl.hall, w = lvl.water, tp = lvl.tape, b = lvl.bass;
   const cv = ctx.canvas, frozen = tp > 0.985 && haveStill && !wantStill;
+  if(h <= 0) hallOn = false;             // the next hall starts from nothing, whatever else is held
   ctx.save();
   ctx.globalCompositeOperation = 'source-over';
 
@@ -264,41 +285,53 @@ function paint(ctx, W, H, now, info){
     // in slow bands that sway a little, under a deep blue and a light from above.
     if(w > 0){
       if(sctx){ sctx.globalCompositeOperation = 'copy'; sctx.drawImage(buf, 0, 0, soft.width, soft.height); }
-      const bands = still_ ? 1 : 9, sh = soft.height/bands, dh = H/bands;
+      const bands = still_ ? 1 : WATER_BANDS, sh = soft.height/bands, dh = H/bands;
       ctx.globalAlpha = 0.92*w;
       for(let i = 0; i < bands; i++){
-        const dx = still_ ? 0 : Math.sin(now*0.0015 + i*0.8)*7*w;
+        const dx = still_ ? 0 : Math.sin(now*0.0015 + i*7.2/bands)*7*w;   // one slow wave down the picture
         ctx.drawImage(soft, 0, i*sh, soft.width, sh, dx - 8, i*dh, W + 16, dh + 1);
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(6,52,150,' + (0.36*w).toFixed(3) + ')';
+      // The depth: clearer and greener near the surface, indigo far down
+      // (one flat blue over everything reads as a sheet of glass, not water).
+      const dg = ctx.createLinearGradient(0, 0, 0, H);
+      dg.addColorStop(0, 'rgba(14,92,168,' + (0.24*w).toFixed(3) + ')');
+      dg.addColorStop(0.55, 'rgba(8,50,146,' + (0.36*w).toFixed(3) + ')');
+      dg.addColorStop(1, 'rgba(10,20,96,' + (0.5*w).toFixed(3) + ')');
+      ctx.fillStyle = dg;
       ctx.fillRect(0, 0, W, H);
-      const lg = ctx.createLinearGradient(0, 0, 0, H*0.7);
-      lg.addColorStop(0, 'rgba(120,205,255,' + (0.16*w).toFixed(3) + ')');
-      lg.addColorStop(1, 'rgba(120,205,255,0)');
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = lg;
-      ctx.fillRect(0, 0, W, H*0.7);
-      ctx.globalCompositeOperation = 'source-over';
+      paintWaterLight(ctx, W, H, now, dt, w, still_);
     }
 
     // Hall: the room inside the room inside the room. A buffer keeps the
     // frame with its own last self set a little smaller in the middle, so the
-    // picture runs away into the distance; stars stretch toward the far end.
+    // picture runs away into the distance; far lights drift toward the far end.
     if(h > 0){
       const inset = 1 - 0.11*h, bw = buf.width, bh = buf.height;
       const ix = bw*(1 - inset)/2, iy = bh*(1 - inset)/2;
+      if(!hallOn){ hallOn = true; hallBuf.getContext('2d').clearRect(0, 0, bw, bh); hallOld.getContext('2d').clearRect(0, 0, bw, bh); }   // nothing left over from the last time
       const swap = hallOld; hallOld = hallBuf; hallBuf = swap;
       const hctx = hallBuf.getContext('2d');
       hctx.globalCompositeOperation = 'copy';
       hctx.globalAlpha = 1;
       hctx.drawImage(buf, 0, 0);
-      hctx.globalCompositeOperation = 'source-over';
-      hctx.globalAlpha = 0.84;
+      // A far room shows only where it is brighter than what is in front of
+      // it (LAY): its dark is no cover for the picture, and its light cannot pile up.
+      hctx.globalCompositeOperation = LAY;
+      hctx.globalAlpha = HALL_KEEP*LAY_K;
       hctx.drawImage(hallOld, ix, iy, bw*inset, bh*inset);
-      ctx.globalAlpha = 0.86*h;
-      ctx.drawImage(hallBuf, ix, iy, bw*inset, bh*inset, W*(1 - inset)/2, H*(1 - inset)/2, W*inset, H*inset);
+      // ...and each room fades out toward its own walls, so no room shows as a frame inside the picture.
+      hctx.globalCompositeOperation = 'destination-in';
+      hctx.globalAlpha = 1;
+      hctx.drawImage(hallEdge, 0, 0, bw, bh);
+      hctx.globalCompositeOperation = 'source-over';
+      // On screen the living picture stays as sharp as it is; only the far
+      // rooms are laid over it, each smaller and fainter, into the distance.
+      ctx.globalCompositeOperation = LAY;
+      ctx.globalAlpha = HALL_SHOW*LAY_K*h*(1 - 0.35*w);
+      ctx.drawImage(hallOld, W*(1 - inset)/2, H*(1 - inset)/2, W*inset, H*inset);
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
       paintStars(ctx, W, H, dt, h, still_);
     }
 
@@ -311,13 +344,16 @@ function paint(ctx, W, H, now, info){
         g.drawImage(buf, 0, 0);
         ghostN++;
       }
-      ctx.globalCompositeOperation = 'lighter';
+      // Each ghost shows only where it is brighter than the picture (LAY):
+      // around its shapes, a clear step larger each time, never on top of
+      // them. The bright parts keep their detail.
       const have = Math.min(ghostN, GHOSTS);
-      const crowd = 1 - 0.5*Math.max(h, w);   // with the hall or the water on too, fainter: light added to light must not wash the picture out
+      const crowd = 1 - 0.5*Math.max(h, w);   // with the hall or the water on too, fainter
+      ctx.globalCompositeOperation = LAY;
       for(let k = 1; k <= have; k++){
         const gcv = ghosts[((ghostN - k) % GHOSTS + GHOSTS) % GHOSTS];
-        const sc = still_ ? 1 : 1 + 0.034*k, gw = W*sc, gh = H*sc;
-        ctx.globalAlpha = e*crowd*0.38*Math.pow(0.64, k - 1);
+        const sc = still_ ? 1 : 1 + 0.05*k, gw = W*sc, gh = H*sc;   // a ring of the picture, not a blur on it
+        ctx.globalAlpha = e*crowd*LAY_K*0.62*Math.pow(0.7, k - 1);
         ctx.drawImage(gcv, (W - gw)/2, (H - gh)/2, gw, gh);
       }
       ctx.globalAlpha = 1;
@@ -380,31 +416,94 @@ function makeGlow(){
   g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
   return c;
 }
+// The hall's far lights: a few soft streaks drifting toward the far end, each
+// bright at its head and fading along its tail, coming up out of nothing at
+// the edge and going out before the middle.
 function paintStars(ctx, W, H, dt, h, still_){
   if(!stars){
     stars = [];
-    for(let i = 0; i < STARS; i++) stars.push({ a: Math.random()*Math.PI*2, r: 0.1 + Math.random()*0.9, v: 0.12 + Math.random()*0.2, c: i % 3 });
+    for(let i = 0; i < STARS; i++) stars.push({ a: Math.random()*Math.PI*2, r: 0.12 + Math.random()*0.88, v: 0.07 + Math.random()*0.1, c: i % 3, w: 1.1 + Math.random()*1.3 });
   }
   const cx = W/2, cy = H/2, R = Math.hypot(W, H)/2;
-  const cols = ['rgba(225,235,255,', 'rgba(150,200,255,', 'rgba(190,170,255,'];
+  const cols = ['rgba(236,240,255,', 'rgba(176,206,255,', 'rgba(204,188,255,'];
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
-  ctx.lineWidth = 1.3;
-  for(let c = 0; c < 3; c++){
-    ctx.strokeStyle = cols[c] + (0.6*h).toFixed(3) + ')';
-    ctx.beginPath();
-    for(const s of stars){
-      if(s.c !== c) continue;
-      if(!still_){
-        s.r -= s.v*s.r*dt;                            // falling away toward the far end
-        if(s.r < 0.07){ s.r = 0.85 + Math.random()*0.2; s.a = Math.random()*Math.PI*2; }
-      }
-      const r0 = s.r*R, r1 = r0*(1 - (0.06 + 0.26*h)*Math.min(1, s.r*1.4));   // the stretch, longer out at the edge
-      const ca = Math.cos(s.a), sa = Math.sin(s.a);
-      ctx.moveTo(cx + ca*r0, cy + sa*r0);
-      ctx.lineTo(cx + ca*r1, cy + sa*r1);
+  for(const s of stars){
+    if(!still_){
+      s.r -= s.v*s.r*dt;                              // falling away toward the far end, slower the farther it is
+      if(s.r < 0.1){ s.r = 0.9 + Math.random()*0.15; s.a = Math.random()*Math.PI*2; }
     }
+    const seen = clamp01((s.r - 0.1)/0.22)*clamp01((1.05 - s.r)/0.2);   // in at the edge, out before the middle
+    if(seen < 0.02) continue;
+    const r1 = s.r*R, r0 = r1 + (0.015 + 0.075*h)*R*Math.min(1, s.r*1.4);   // the head, and the tail behind it (longer out at the edge)
+    const ca = Math.cos(s.a), sa = Math.sin(s.a);
+    const x1 = cx + ca*r1, y1 = cy + sa*r1, x0 = cx + ca*r0, y0 = cy + sa*r0;
+    const g = ctx.createLinearGradient(x1, y1, x0, y0);
+    g.addColorStop(0, cols[s.c] + (0.55*h*seen).toFixed(3) + ')');
+    g.addColorStop(1, cols[s.c] + '0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = s.w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x0, y0);
     ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+// The water's light: a few wide soft shafts slanting down from the surface,
+// each breathing slowly (never faster than once in six seconds), and a few
+// small bubbles going up. With Reduce Motion the shafts hold still and there
+// are no bubbles.
+function makeShaft(){
+  const c = mk(128, 256), g = c.getContext('2d');
+  const across = g.createLinearGradient(0, 0, 128, 0);
+  across.addColorStop(0, 'rgba(150,220,255,0)');
+  across.addColorStop(0.5, 'rgba(150,220,255,1)');
+  across.addColorStop(1, 'rgba(150,220,255,0)');
+  g.fillStyle = across; g.fillRect(0, 0, 128, 256);
+  const down = g.createLinearGradient(0, 0, 0, 256);     // strongest under the surface, gone before the floor
+  down.addColorStop(0, 'rgba(0,0,0,0.9)');
+  down.addColorStop(0.5, 'rgba(0,0,0,0.4)');
+  down.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = down; g.fillRect(0, 0, 128, 256);
+  return c;
+}
+function paintWaterLight(ctx, W, H, now, dt, w, still_){
+  if(!shaft) shaft = makeShaft();
+  const t = still_ ? 0 : now/1000;
+  ctx.globalCompositeOperation = 'lighter';
+  for(let i = 0; i < SHAFTS; i++){
+    const u = (i + 0.5)/SHAFTS;
+    const x = W*(0.06 + 0.88*u) + Math.sin(t*0.11 + i*2.1)*W*0.025;
+    const wide = W*(0.22 + 0.08*Math.sin(i*1.7 + 0.4));
+    const breath = 0.6 + 0.4*Math.sin(t*(0.5 + 0.13*i) + i*1.9);        // 0.08 to 0.16 Hz
+    ctx.save();
+    ctx.translate(x, -H*0.04);
+    ctx.rotate(0.2 + 0.05*Math.sin(t*0.09 + i));                          // slanting, the way light falls into water
+    ctx.globalAlpha = w*(0.06 + 0.08*breath);
+    ctx.drawImage(shaft, -wide/2, 0, wide, H*1.05);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  if(!still_){
+    if(!bubbles){
+      bubbles = [];
+      for(let i = 0; i < BUBBLES; i++) bubbles.push({ x: Math.random(), y: Math.random(), r: 1.6 + Math.random()*2.8, v: 0.022 + Math.random()*0.03, p: Math.random()*6.28 });
+    }
+    ctx.lineWidth = 1;
+    for(const b of bubbles){
+      b.y -= b.v*dt;                                                      // a slow rise: the whole height in half a minute
+      if(b.y < -0.03){ b.y = 1.03; b.x = Math.random(); }
+      const bx = (b.x + Math.sin(t*0.7 + b.p)*0.006)*W, by = b.y*H;
+      const a = w*0.34*clamp01(b.y*5)*clamp01((1.03 - b.y)*8);            // out as it nears the surface
+      ctx.strokeStyle = 'rgba(190,232,255,' + a.toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(150,210,255,' + (a*0.25).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(bx, by, b.r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -487,7 +586,7 @@ function makePad(){
   const keys = document.querySelector('#hint .keys');
   if(keys){
     const p = document.createElement('p');
-    p.textContent = '🎛 Live FX is a small pad of five effects to play by hand: FX beside Play (or E) shows it. Hold a button, or its number key, and the effect is on; let go and it fades away. Echo repeats the song and the picture leaves ghosts. Hall is a big space reverb: the room opens and the stars stretch far away. Under is the song heard under water, soft and blue. Tape slows the song to a stop: the world freezes and its colours drain, then come back. Bass is more low end, a shake and a glow on every kick. They work in Play mode too, and never change the game\'s timing or score: the song itself plays on underneath. A recording keeps the picture but not the effect\'s sound. With Reduce Motion nothing shakes or sways.';
+    p.textContent = '🎛 Live FX is a small pad of five effects to play by hand: FX beside Play (or E) shows it. Hold a button, or its number key, and the effect is on; let go and it fades away. Echo repeats the song and the picture leaves ghosts. Hall is a big space reverb: the room opens, the picture runs away into the distance and far lights drift away. Under is the song heard under water: soft and blue, with light falling in from above and a few bubbles going up. Tape slows the song to a stop: the world freezes and its colours drain, then come back. Bass is more low end, a shake and a glow on every kick. They work in Play mode too, and never change the game\'s timing or score: the song itself plays on underneath. A recording keeps the picture but not the effect\'s sound. With Reduce Motion nothing shakes, sways, drifts or rises.';
     keys.before(p);
     const add = (k, what)=>{ const kb = document.createElement('kbd'), sp = document.createElement('span'); kb.textContent = k; sp.textContent = what; keys.append(kb, sp); };
     add('1 2 3 4 5', 'live FX, hold: echo · hall · underwater · tape stop · bass hit');
