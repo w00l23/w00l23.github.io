@@ -342,7 +342,7 @@ const NOWLIGHT = {
     REVEAL_S: 1,          // ...followed over about this long
     BEHIND: 0.18,         // how far behind the film they are (in the scene's units)
     LEFT: 2,              // when the eye goes back along the strip by more than this many frames (to its beginning, for the light's next pass), a ghost that is there is over
-    POOL: 384,            // puffs of smoke and specks of dust, at the most: one pool, used again
+    POOL: 768,            // puffs of smoke and specks of dust, at the most: one pool, used again
     DUST_S: [3, 5],       // a speck of dust fades out over this long
     DUST_GROW: 0.5,       // ...growing this much wider as it goes
     DRAG_S: 0.5,          // what it was moving with leaves it over about this long: then it only drifts
@@ -360,6 +360,7 @@ const NOWLIGHT = {
       RISE: 0.14,         // ...and then drifts up this fast (units a second)
       GOLD: 0.35,         // how gold its dust turns (0: pale as its smoke)
       SMOKE: 9,           // puffs a second from its chimney
+      PUFFS: 2.6, PUFF_SIZE: [0.15, 0.22], PUFF_LIGHT: [0.15, 0.23],   // its body's smoke is fine: this many puffs for each one of a part's count (GHOST_TRAIN), each this large (of the engine's length) and this bright, laid evenly over the part, so the engine and its cars keep their shapes
       WHEELS: 0.9, RAILS: 0.8,   // how bright its wheels and its rails are
       RAIL_PAST: 1, RAIL_AHEAD: 1.5, RAIL_SEGS: 10,   // its rails are lit this far behind it and ahead of it (frames), drawn in this many pieces
       BEND_SEGS: 8,                                   // it bends as the strip does: this many pieces, tail to nose
@@ -2273,7 +2274,7 @@ function createGhosts(base, dance, seed){
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
-  G.mode = mode;
+  G.mode = mode; G.part = part; G.lx = lx; G.ly = ly;   // (each held puff: which car it is held to, and where on it)
   // The trains: one, or in a race two (the second on the far track). Each has a
   // row of places along the strip for its bend (SEG + 1) and one for its rails.
   const SEG = T.BEND_SEGS, RS = T.RAIL_SEGS, PER = SEG + RS + 2;
@@ -2332,9 +2333,14 @@ function createGhosts(base, dance, seed){
       tr.pace = Math.max(T.PACE[0]*T.SHORT_RUN, tr.pace*Math.min(1, (tr.to - tr.head)/run));     // (with less far to go it goes slower: it is not over in a blink)
       if(t === fast){ tr.head = Math.max(first, tr.head - RC.LEAD*run); tr.pace *= RC.FASTER; tr.to += RC.AHEAD*run; }
       tr.i0 = i;
-      R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes){ for(let k = 0, n = Math.max(1, Math.round(b[4]*share*(t ? RC.SHARE : 1))); k < n; k++){
-        const x = b[0] + (b[1] - b[0])*r(), y = b[2] + (b[3] - b[2])*r();
-        hold(i++, ci, x, y, (r() - 0.5)*0.1, 0.26 + 0.12*r(), 0.15 + 0.11*r(), (R.front - (car.at + x))/(R.front - back)); } } });
+      R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes){
+        // (laid evenly: the part is cut into rows of near-square places, as many places as it has puffs, one puff somewhere in each; every row has
+        // its share of the puffs, within one, and its own are spread over its whole width: no row is filled from one end only)
+        const n = Math.max(1, Math.round(b[4]*T.PUFFS*share*(t ? RC.SHARE : 1))), w = b[1] - b[0], h = b[3] - b[2], cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n*w/Math.max(1e-6, h))))), rows = Math.ceil(n/cols);
+        for(let row = 0; row < rows; row++){ const k0 = Math.floor(row*n/rows), cnt = Math.floor((row + 1)*n/rows) - k0;
+          for(let col = 0; col < cnt; col++){
+            const x = b[0] + w*(col + 0.15 + 0.7*r())/cnt, y = b[2] + h*(row + 0.15 + 0.7*r())/rows;
+            hold(i++, ci, x, y, (r() - 0.5)*0.1, T.PUFF_SIZE[0] + (T.PUFF_SIZE[1] - T.PUFF_SIZE[0])*r(), T.PUFF_LIGHT[0] + (T.PUFF_LIGHT[1] - T.PUFF_LIGHT[0])*r(), (R.front - (car.at + x))/(R.front - back)); } } } });
       hold(i++, 0, R.lamp[0], R.lamp[1], 0, 0.14, 0.9, 0);                  // its lamp
       tr.i1 = i;
     }
