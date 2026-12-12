@@ -362,6 +362,10 @@
     font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.85), 0 0 12px rgba(0,0,0,0.6);
     opacity:0;transition:opacity 0.5s ease;}
   #note.on{opacity:1;}
+  /* Rose Black Hole's fps readout: small, in the top right corner, clear of the panel and the words; page text, so never in a take */
+  #rhFpsOut{position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));right:calc(10px + env(safe-area-inset-right, 0px));z-index:6;pointer-events:none;
+    font:11px/1.35 ui-monospace,Menlo,monospace;color:rgba(255,255,255,0.82);text-align:right;white-space:pre;text-shadow:0 1px 3px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.7);}
+  #rhFpsOut[hidden]{display:none;}
   @media (prefers-reduced-motion: reduce){
     .lyr-line{transition:opacity 0.5s ease;}   /* lines change in place, no rolling (and no easing of the halo: it would repaint every frame) */
     .dot.live,#recBtn.rolling,#recFullBtn.rolling{animation:none;}    /* no blinking dots or pulsing buttons */
@@ -757,6 +761,10 @@
       <div class="lyr-row" id="nlEyeRow" hidden>
         <button id="nlEye" class="add-music loaded" aria-pressed="true" title="for a song's last half minute the picture slowly turns to the butterfly's eye (richer colour, a share of violet, a soft sheen), and back after the last note. Only while Vision is off: an eye you chose yourself stays as it is"><span>🦋 Butterfly ending</span></button>
       </div>
+      <div class="lyr-row" id="rhRow" hidden>
+        <button id="rhFps" class="add-music" aria-pressed="false" title="a small readout in the corner while Rose Black Hole is on: frames a second, the slowest frame of the last second, how big the disk is traced, the cost dial's step, and where the eye is. For testing on a phone; never in a recording"><span>📈 fps readout</span></button>
+        <button id="rhCam" class="add-music" title="how much the camera moves in Rose Black Hole. Still: it keeps its seat, and only the light dances. Gentle: no up and down; it only flows to the right and comes closer, more at a big change in the song. Full: all of its moves, up and down too"><span>🎥 Camera: Gentle</span></button>
+      </div>
       <div class="tr-row" id="orbitRow" hidden><span class="vu-label">Dim</span><input type="range" id="orbitWashBar" min="0" max="85" value="20" aria-label="how dark the solar system sits behind the words"><span class="vu-val" id="orbitWashVal">20</span></div>
       <div class="tr-row" id="soloRow" hidden><button id="soloBtn" class="skip-btn" aria-pressed="true" title="react to solos: in a guitar solo the day side comes in slowly and the station lights up in green, blue and red with the guitar. Needs the song's stems (tools/stems.py). T turns the view by hand">🎸 Solos</button><input type="range" id="soloSensBar" min="0" max="100" value="50" aria-label="how readily a guitar solo is found"><span class="vu-val" id="soloSensVal">50</span></div>
       <div id="soloNote" hidden></div>
@@ -804,7 +812,7 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-11T14:30:17Z" title="when this copy of the studio was last changed"></div>
+    <div id="buildStamp" data-built="2026-12-12T03:19:22Z" title="when this copy of the studio was last changed"></div>
     <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
@@ -1002,6 +1010,7 @@ function govStep(now, gapMs){
   if(sceneFade){ gov.slowFor = 0; gov.calmFor = 0; return; }
   if(gov.ms > FRAME_MS*GOV_SLOW){
     gov.calmFor = 0;
+    if(roseHoleGives(now)){ gov.slowFor = 0; return; }   // Rose Black Hole gives first: its disk traced smaller, then fewer petals; the canvas only after those
     if(govAtFloor()) return;
     if(++gov.slowFor < 2) return;   // slow on two checks running: a song starting or a picture baking is a moment, not a pace
     if(now - gov.upAt < 4000) gov.calmNeed = Math.min(60, gov.calmNeed*2);   // the step up didn't hold: wait longer before the next try
@@ -1187,6 +1196,7 @@ let coverMoodOn = false;
 let coverTheme = null;                  // four colours from this song's cover, or null
 let coverLean = 0, coverLeanTarget = 0; // degrees the scenes' colour story leans toward the cover
 let coverHue = null;
+let coverWarm = null;                   // the cover's own main hue when it is a warm one (orange, gold: 20 to 110), which no mood here shows; Rose Black Hole alone reads it (more orange on its inside)
 let coverUrl = '';
 const COVER_LEAN_MAX = 22;
 const coverBtn = document.createElement('div');
@@ -1351,12 +1361,13 @@ async function loadSongCover(file){
   }
   if(mine !== loadSongCover.seq) return;   // another song started meanwhile
   if(coverUrl){ URL.revokeObjectURL(coverUrl); coverUrl = ''; }
-  coverTheme = null; coverHue = null;
+  coverTheme = null; coverHue = null; coverWarm = null;
   if(cover){
     coverUrl = URL.createObjectURL(cover);
     let hues = [];
     try{ hues = await coverHues(cover); }catch(e){}
     if(mine !== loadSongCover.seq) return;
+    if(hues.length && hues[0] >= 20 && hues[0] < 110) coverWarm = hues[0];
     const usable = hues.map(coolHue).filter(h => h != null);
     if(usable.length){
       // The neighbours step back INTO the cool family, never over its edge
@@ -1378,15 +1389,15 @@ async function loadSongCover(file){
 }
 
 // --- Firework shape/style selector ---
-const shapeNames = ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart','Waves','Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Orbit','Galaxy','Sky','Storms','StormsOut','StormsCupola','StormsTrip','NowLight'];
+const shapeNames = ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart','Waves','Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Orbit','Galaxy','Sky','Storms','StormsOut','StormsCupola','StormsTrip','NowLight','RoseHole'];
 const SHAPE_ICONS = { Auto:'🎲', Peony:'🌸', Ring:'⚪', Willow:'🌿', Spiral:'🌀',
-                      Crackle:'✨', Flame:'🔥', Fountain:'⛲', Comet:'☄️', Heart:'💜', Waves:'🌊', Curtains:'🎐', Backdrop:'🖼', Nebula:'🌌', Synapse:'🧠', Tree:'🌲', Journey:'🧭', Stage:'🌙', Orbit:'🪐', Galaxy:'💫', Sky:'🌌', Storms:'🛰️', StormsOut:'🌍', StormsCupola:'🪟', StormsTrip:'🌗', NowLight:'🎞️' };
+                      Crackle:'✨', Flame:'🔥', Fountain:'⛲', Comet:'☄️', Heart:'💜', Waves:'🌊', Curtains:'🎐', Backdrop:'🖼', Nebula:'🌌', Synapse:'🧠', Tree:'🌲', Journey:'🧭', Stage:'🌙', Orbit:'🪐', Galaxy:'💫', Sky:'🌌', Storms:'🛰️', StormsOut:'🌍', StormsCupola:'🪟', StormsTrip:'🌗', NowLight:'🎞️', RoseHole:'🌹' };
 // "Above the Storms" has a Spanish name too. The studio has no translation
 // system; this one scene's name follows the browser's language.
 const STORMS_ES = /^es\b/i.test((typeof navigator !== 'undefined' && navigator.language) || '');
 const STORMS_NAME = STORMS_ES ? 'Sobre las tormentas' : 'Above the Storms';
-const SHAPE_LABELS = { Orbit:'Music Orbit', Galaxy:'Song galaxy', Sky:'Listen to the Sky', Storms: STORMS_ES ? 'Tormentas' : 'Storms', StormsOut: STORMS_ES ? 'Mirador' : 'Looking out', StormsCupola: STORMS_ES ? 'Cúpula' : 'Cupola', StormsTrip: STORMS_ES ? 'Una órbita' : 'One orbit', NowLight:'Now Light' };   // a style whose button says more than its name
-const SHAPE_TITLES = { Storms: STORMS_NAME, StormsOut: STORMS_NAME + (STORMS_ES ? ': mirando afuera' : ': looking out'), StormsCupola: STORMS_NAME + (STORMS_ES ? ': desde la Cúpula' : ': through the Cupola'), StormsTrip: STORMS_NAME + (STORMS_ES ? ': una órbita, noche y día' : ': one orbit, night and day'), NowLight: 'Now Light: a film strip in the dark, and the light that is now' };
+const SHAPE_LABELS = { Orbit:'Music Orbit', Galaxy:'Song galaxy', Sky:'Listen to the Sky', Storms: STORMS_ES ? 'Tormentas' : 'Storms', StormsOut: STORMS_ES ? 'Mirador' : 'Looking out', StormsCupola: STORMS_ES ? 'Cúpula' : 'Cupola', StormsTrip: STORMS_ES ? 'Una órbita' : 'One orbit', NowLight:'Now Light', RoseHole:'Rose Black Hole' };   // a style whose button says more than its name
+const SHAPE_TITLES = { Storms: STORMS_NAME, StormsOut: STORMS_NAME + (STORMS_ES ? ': mirando afuera' : ': looking out'), StormsCupola: STORMS_NAME + (STORMS_ES ? ': desde la Cúpula' : ': through the Cupola'), StormsTrip: STORMS_NAME + (STORMS_ES ? ': una órbita, noche y día' : ': one orbit, night and day'), NowLight: 'Now Light: a film strip in the dark, and the light that is now', RoseHole: 'Rose Black Hole: a black hole in rose and gold that slow-dances with the song' };
 function isStorms(name){ return name === 'Storms' || name === 'StormsOut' || name === 'StormsCupola'; }   // Above the Storms, its looking-out view, or its view down through the Cupola: one scene, seen three ways   // ...and its full name, on hover and for screen readers
 let currentShape = 'Auto';
 // Three kinds of Curtains, three tastes: 'Curtains' is the room as it always
@@ -1423,15 +1434,17 @@ function chooseShape(name){
   const was = currentShape;
   if(journeyOn) journeyBegin(); else currentShape = name;
   if(was === 'NowLight' && currentShape !== 'NowLight') nowLightLeave();   // Now Light: its 3D picture is given back a little after it has left the screen
+  if(was === 'RoseHole' && currentShape !== 'RoseHole') roseHoleLeave();   // Rose Black Hole: the same
   if(was === 'Sky' && currentShape !== 'Sky') skyLeave();   // Listen to the Sky makes its own sound: it stops, and the song it paused carries on
   // The full scenes have no fireworks: whatever was still in the air from a
   // firework style is let go, rather than going on bursting over the new room.
   if(isFullScene(currentShape)){ rockets = []; particles = []; }
   syncBackdropUI();                      // the Backdrop's picker shows for the Backdrop
   nowLightPhotosUI();                    // ...and Now Light's, for Now Light
+  roseHoleUI();                          // ...and Rose Black Hole's fps switch, for it
 }
 function isFullScene(name){
-  return name === 'Waves' || isCurtains(name) || name === 'Synapse' || name === 'Tree' || name === 'Stage' || name === 'Orbit' || name === 'Galaxy' || name === 'Sky' || name === 'NowLight' || isStorms(name);
+  return name === 'Waves' || isCurtains(name) || name === 'Synapse' || name === 'Tree' || name === 'Stage' || name === 'Orbit' || name === 'Galaxy' || name === 'Sky' || name === 'NowLight' || name === 'RoseHole' || isStorms(name);
 }
 const shapeBar = document.getElementById('shapes');
 const shapeButtons = {};
@@ -1440,7 +1453,7 @@ const shapeButtons = {};
 // fireworks. shapeNames keeps its order (prefs and the journeys go by name,
 // not by place); shapeOrder is the order on screen, and the arrow keys walk it.
 const SHAPE_GROUPS = [
-  ['Sky',       ['Storms','Orbit','StormsOut','StormsCupola','StormsTrip','Galaxy','Sky','NowLight']],
+  ['Sky',       ['Storms','Orbit','StormsOut','StormsCupola','StormsTrip','Galaxy','Sky','NowLight','RoseHole']],
   ['Rooms',     ['Curtains','Backdrop','Nebula','Synapse','Tree','Journey','Stage','Waves']],
   ['Fireworks', ['Auto','Peony','Ring','Willow','Spiral','Crackle','Flame','Fountain','Comet','Heart']],
 ];
@@ -2489,6 +2502,7 @@ const LYR_BACK = {          // ← how much shadow each style's words get (0-1);
   StormsOut: 0.75,          // the daytime Earth and blue sky
   StormsCupola: 0.1,        // the round window: dark, with a city's lights now and then
   Tree: 0.15, Curtains: 0.1,
+  RoseHole: 0.45,           // the bright arch and the disk either side of the hole
 };
 const LYR_BACK_MOOD = 0.6;   // ← Mood Mode's own picture (a flat field of light): its words' shadow
 const LYR_BRIGHT = { StormsOut: true };   // ← styles whose words sit on a light picture: the heavier halo
@@ -5961,6 +5975,7 @@ function onBassHit(hit){
   }
   if(currentShape === 'Sky') return;                         // Listen to the Sky plays the picture, not the song: a kick does nothing there
   if(currentShape === 'NowLight'){ nowLightKick(hit); return; } // Now Light: no rockets, no shake; a kick is a little more glow in the light
+  if(currentShape === 'RoseHole') return;                    // Rose Black Hole: nothing answers a single kick; the bass arrives as a slow swell
   if(currentShape === 'Galaxy'){ galaxyKick(hit); return; } // Song galaxy: a kick is a handful of new stars at the tip of each arm
   if(currentShape === 'Orbit'){ orbitKick(hit); return; } // the sun takes the kick; a big one, in a loud song, is a shockwave
   if(isStorms(currentShape)){ stormsKick(hit); return; } // Above the Storms: no rockets, no shake; a kick may light a cloud from inside
@@ -9640,6 +9655,7 @@ function roomGlowRgb(){
   if(currentShape === 'Orbit') return hslToRgb(214 + 134*orbitEase(orbitEar.romance), 0.6, 0.66);
   if(currentShape === 'Galaxy') return hslToRgb(galaxyHue(), 0.6, 0.68);
   if(currentShape === 'NowLight') return hslToRgb(NOW_LIGHT_HUE, 0.7, 0.68);   // the light's own warm orange
+  if(currentShape === 'RoseHole') return hslToRgb(338, 0.8, 0.72);   // the disk's own rose
   if(currentShape === 'Sky') return hslToRgb(216, 0.6, 0.72);
   if(currentShape === 'Storms' || currentShape === 'StormsCupola') return hslToRgb(STORMS.HUE, 0.75, 0.68);   // the scene's own violet (and its view down through the Cupola: the night too)
   if(currentShape === 'StormsOut') return hslToRgb(STORMS.OUT_HUE, 0.8, 0.72);   // its looking-out view: the daylight's blue
@@ -17522,6 +17538,11 @@ function drawRoom(name, now){
     drawNowLight(now);
     return true;
   }
+  if(name === 'RoseHole'){
+    // Rose Black Hole owns the dark as well: its stars, the hole, the disk, every frame.
+    drawRoseHole(now);
+    return true;
+  }
   if(name === 'Sky'){
     // Listen to the Sky owns the dark as well: the picture, the line, its credit.
     drawSky(now);
@@ -17838,6 +17859,129 @@ function nowLightLeave(){
   }, NOW_LIGHT_KEEP_MS);
 }
 // ============ end Now Light ============
+
+// ============ Rose Black Hole 🌹 ============
+// A black hole in rose and gold, the look of Deep Field's, that slow-dances
+// with the song. How it looks, moves and what it costs is in
+// rose-black-hole.js (settings: ROSE there), drawn with plain WebGL in a
+// small picture of its own that is laid into this one. The file is read the
+// first time the style is chosen: until then nothing of it loads.
+// What this page gives it, each frame: the studio's settled bass, voice and
+// treble (no listener of its own), the tempo, how much of a chorus this is,
+// where the song is and how long (for the ending's flare), the Colour mood's
+// first colour (it tints the outer disk, which is always pink to violet),
+// whether the ♫ cover mood is on with an orange or gold cover (the orange of
+// the inner edge then reaches a little further out: inside only), where the
+// lyrics are (the petals dim behind them), and the real gap between frames (for its cost dial).
+// The governor asks that dial first when frames run long (govStep).
+// 📈 fps readout (under the styles, while this style is on) shows the pace
+// and the dial in the corner, for trying it on a phone.
+// `?rosetrace=1` on the address traces the disk at that many pixels a point
+// (1: full size) whatever the dial says: for comparing sizes, not for use.
+const ROSE_HOLE_KEEP_MS = 20000;     // how long after leaving the style its picture is kept, in case it is chosen again
+const ROSE_HOLE_TRACE = (() => { try{ const v = parseFloat(new URLSearchParams(location.search).get('rosetrace')); return v > 0 && v <= 3 ? v : 0; }catch(e){ return 0; } })();
+const ROSE_HOLE_CAMS = ['still', 'gentle', 'full'];   // the 🎥 Camera button's choices, in turn (ROSE.DANCE in rose-black-hole.js says what each is)
+const roseHole = { state: 'idle', api: null, last: 0, restTimer: 0, told: false, fails: 0, failAt: 0, retryAt: 0,   // idle → loading → ready | failed
+                   fps: loadPrefs().rhFps === true, fpsAt: 0, fpsN: 0, fpsWorst: 0, fpsText: '',
+                   cam: ROSE_HOLE_CAMS.includes(loadPrefs().rhCam) ? loadPrefs().rhCam : 'gentle' };   // how much the camera moves: his pick, kept
+const rhRow = document.getElementById('rhRow'), rhFps = document.getElementById('rhFps'), rhCam = document.getElementById('rhCam');
+const rhFpsOut = document.createElement('div');
+rhFpsOut.id = 'rhFpsOut'; rhFpsOut.hidden = true; rhFpsOut.setAttribute('aria-hidden', 'true');
+document.body.appendChild(rhFpsOut);
+function roseHoleLoad(){
+  if(roseHole.state !== 'idle') return;
+  roseHole.state = 'loading';
+  const built = document.getElementById('buildStamp');
+  const v = '?v=' + encodeURIComponent((built && built.dataset.built) || document.lastModified || '');   // asked for by this page's own version, so a new page never runs with an old copy
+  new Promise((ok, no) => { if(window.RoseHole){ ok(); return; } const s = document.createElement('script'); s.src = 'rose-black-hole.js' + v; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(s.src)); }; document.head.appendChild(s); })
+    .then(() => { roseHole.state = 'ready'; }, () => { roseHole.state = 'failed'; roseHoleTell('Rose Black Hole could not be loaded: its file is missing from this copy.'); });
+}
+function roseHoleTell(text){ if(!roseHole.told){ roseHole.told = true; showNote(text); } }
+function roseHoleUI(){
+  const on = currentShape === 'RoseHole';
+  rhRow.hidden = !on;
+  rhFps.classList.toggle('loaded', roseHole.fps);
+  rhFps.setAttribute('aria-pressed', roseHole.fps ? 'true' : 'false');
+  rhCam.firstElementChild.textContent = '🎥 Camera: ' + roseHole.cam[0].toUpperCase() + roseHole.cam.slice(1);
+  rhFpsOut.hidden = !(on && roseHole.fps);
+  if(rhFpsOut.hidden){ roseHole.fpsAt = 0; roseHole.fpsText = ''; rhFpsOut.textContent = ''; }
+}
+rhFps.onclick = ()=>{ roseHole.fps = !roseHole.fps; savePref('rhFps', roseHole.fps); roseHoleUI(); rhFps.blur(); };
+// 🎥 Camera: Still, Gentle, Full, in turn. The scene eases from one to the next; nothing jumps.
+rhCam.onclick = ()=>{ roseHole.cam = ROSE_HOLE_CAMS[(ROSE_HOLE_CAMS.indexOf(roseHole.cam) + 1) % ROSE_HOLE_CAMS.length]; savePref('rhCam', roseHole.cam); roseHoleUI(); rhCam.blur(); };
+// The governor's question when frames run long: has the scene something to give first?
+function roseHoleGives(now){
+  return currentShape === 'RoseHole' && !sceneFade && !moodModeOwnsFrame() && !!roseHole.api && roseHole.api.give(now);
+}
+// The readout: counted from the frames this scene really drew, twice a second.
+function roseHoleReadout(now, gapMs){
+  if(!roseHole.fps || rhFpsOut.hidden) return;
+  if(!roseHole.fpsAt){ roseHole.fpsAt = now; roseHole.fpsN = 0; roseHole.fpsWorst = 0; return; }
+  roseHole.fpsN++;
+  if(gapMs > roseHole.fpsWorst) roseHole.fpsWorst = gapMs;
+  if(now - roseHole.fpsAt < 500) return;
+  const st = roseHole.api ? roseHole.api.stats : null;
+  const text = Math.round(roseHole.fpsN*1000/(now - roseHole.fpsAt)) + ' fps · slowest ' + Math.round(roseHole.fpsWorst) + ' ms'
+    + (st ? '\ndisk ' + st.k.toFixed(2) + '× (' + st.tw + '×' + st.th + ') · step ' + st.level + '/' + st.max + ' · petals ' + st.petals + '/' + (st.shown || 0)
+             + '\neye ' + roseHole.cam + ', ' + (st.moment || 'home') + ' · ' + Math.round(st.pitch) + '° up · ' + st.dist.toFixed(1) + ' away' : '');
+  if(text !== roseHole.fpsText){ roseHole.fpsText = text; rhFpsOut.textContent = text; }
+  roseHole.fpsAt = now; roseHole.fpsN = 0; roseHole.fpsWorst = 0;
+}
+function drawRoseHole(now){
+  const gapMs = roseHole.last && now - roseHole.last < 1000 ? now - roseHole.last : FRAME_MS;   // back from a pause (another tab, Mood Mode): that wait was not a frame
+  roseHole.last = now;
+  if(roseHole.restTimer){ clearTimeout(roseHole.restTimer); roseHole.restTimer = 0; }
+  if(roseHole.state === 'idle') roseHoleLoad();
+  if(roseHole.state === 'ready' && !roseHole.api && now >= roseHole.retryAt){
+    try{ roseHole.api = window.RoseHole.create(document); }
+    catch(e){                                              // not made this time (just after a loss it often cannot be): tried again in a moment, a few times
+      console.warn('Rose Black Hole:', e);
+      roseHole.fails++; roseHole.failAt = now; roseHole.retryAt = now + 700;
+      if(roseHole.fails > 3){ roseHole.state = 'failed'; roseHoleTell('Rose Black Hole needs 3D graphics (WebGL), which this browser is not giving it.'); }
+    }
+  }
+  const dark = () => { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, viewW, viewH); ctx.restore(); };
+  if(!roseHole.api || !(viewW > 0 && viewH > 0)){ dark(); return; }   // a moment of dark while it arrives (or, with no 3D here, the dark alone)
+  const sung = !micOn && gameMode !== 'play' && audioEl && isFinite(audioEl.duration) && audioEl.duration > 0;
+  const song = sung ? { at: audioEl.currentTime, len: audioEl.duration } : null;   // where the song is: the ending's flare (a song of a known length; not the microphone, not the game)
+  try{
+    roseHole.api.frame(ctx, now, { w: viewW, h: viewH, dpr: Math.max(1, renderScale), phone: SMALL_SCREEN, trace: ROSE_HOLE_TRACE,
+                                   bass: smoothBass, voice: smoothVoice, treble: smoothTreb, chorus: chorusness, warm: songWarm >= 1, beatMs: pulseMs, surgeAt: lastSurge, dance: roseHole.cam,
+                                   playing: audioLive(), reduce: reduceMotion, song, tint: hexRGB(currentTheme[0]), core: coverMoodOn && coverWarm !== null ? 1 : 0, zone: lyricsSafeZone(),
+                                   gapMs, budgetMs: FRAME_MS, mayClimb: gov.k >= 0.999 && !recScaleNow });
+  }catch(e){                                               // its 3D picture was lost: it is put away, and built again on the next frame
+    console.warn('Rose Black Hole:', e);
+    try{ roseHole.api.dispose(); }catch(e2){}
+    roseHole.api = null;
+    roseHole.fails++; roseHole.failAt = now;
+    if(roseHole.fails > 3){ roseHole.state = 'failed'; roseHoleTell('Rose Black Hole needs 3D graphics (WebGL), which this browser is not giving it.'); }
+    dark(); return;
+  }
+  if(roseHole.fails && now - roseHole.failAt > 30000) roseHole.fails = 0;   // half a minute of good frames: an old loss is forgotten (only losses in a row mean it cannot be had here)
+  if(roseHole.api.stats.wordsY > 0) lyricsKeepAbove(roseHole.api.stats.wordsY);   // the words glide up to just above the ring, so it shows (they covered the hole)
+  roseHoleReadout(now, gapMs);
+}
+// Another style on screen: after a little while its picture (and its WebGL memory) is given back.
+function roseHoleLeave(){
+  clearTimeout(roseHole.restTimer);
+  roseHole.last = 0;
+  roseHole.restTimer = setTimeout(() => {
+    roseHole.restTimer = 0;
+    if(currentShape === 'RoseHole' || !roseHole.api) return;
+    try{ roseHole.api.dispose(); }catch(e){}
+    roseHole.api = null;
+  }, ROSE_HOLE_KEEP_MS);
+}
+// Its paragraph in the help, added here (the help's own line is one long line that every new style edits).
+(function(){
+  const keys = hintEl.querySelector('.keys');
+  if(!keys) return;
+  const p = document.createElement('p');
+  p.textContent = '🌹 Rose Black Hole is a black hole in rose and gold that slow-dances with the song. The picture leans a very little, like breathing, a breath every few beats. The bass swells its warm glow and softly lets it fade, and the gas turns a little faster. The thin ring of light round the shadow glows softer and brighter with the singer, like a heartbeat. The top of the song sends small rose petals drifting round the disk and spiralling in. A chorus turns the whole picture a little warmer. 🎥 Camera (under the styles) says how much the eye moves. Gentle, as it comes: it holds its best angle and never goes up or down. It only flows to the right round the hole and comes closer: closer as the song lifts, and at a big change in the song one slow move, a glide in toward the ring or a longer sweep to the right. Still: it keeps its seat, and only the light dances. Full: all of its moves, up and down too. The disk is bands, like Saturn’s rings, some rose and some purple so you can tell them apart, and each flows at its own speed: the inner ones faster, the outer ones slower, all a little faster while the bass is full. In a song’s last ten seconds a soft gold flare swells, the eye draws back, and it is calm again by the last note. The Colour mood tints the outer disk, which is always pink to violet, never orange. The orange is on the inside only; with the ♫ cover mood, an orange or gold cover carries it a little further out there. With lyrics on, the words rise to just above the ring, so it shows. Nothing answers a single kick and nothing flickers. With Reduce Motion the sway is very slow, the glow, the ring and the petals hold steady, the eye keeps its seat, and the flare is half as strong. 📈 fps readout (under the styles) shows the pace in the corner.';
+  hintEl.insertBefore(p, keys);
+})();
+roseHoleUI();
+// ============ end Rose Black Hole ============
 
 // ============ Above the Storms ============
 // The night side of the Earth from a space station, looking the way it
