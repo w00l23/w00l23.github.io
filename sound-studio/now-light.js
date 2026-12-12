@@ -147,6 +147,21 @@
 // strip runs away into the dark on both sides. At the strip's end the light
 // goes out, the picture dips to dark, and it comes up again at the beginning.
 //
+// STARDUST ✨ (a switch, on at first: o.dust). The strip is drawn as sparkle
+// dots tracing its lines: the film's two edges, each sprocket hole, each
+// picture's border. The dark film under them is nearly clear; the pictures are
+// as they were, sharp inside their frames. Behind it all a faint purple haze
+// and more tiny stars fill the sky (an upright phone's tall view too).
+//   the dots    twinkle softly, each on its own slow wave; a few four-pointed
+//               glints stand along the lines, breathing
+//   the bass    the dots shimmer brighter with the light's glow
+//   the voice   a glint pops along the edge as a note is sung
+//   the ending  the dots drift apart like dust and gather back into the
+//               strip, before the last note's wave (the pictures stay)
+//   the pace    when frames run long the dots are thinned first (DUST.DIAL)
+// Nothing in it turns brighter or dimmer more than three times a second. With
+// Reduce Motion the sparkle is still: no twinkle, no pop, no drift.
+//
 // HOW IT IS DRAWN. three.js (the copy in vendor/, no outside address), in a
 // WebGL picture of its own that the page lays into its frame. The strip is one
 // ribbon along a curve (dark celluloid, sprocket holes you can see the stars
@@ -391,6 +406,40 @@ const NOWLIGHT = {
     OLD: 0.62,            // an older line is this bright
     BAND: 0.55,           // the soft dark under the words, at its darkest (so they read over a bright picture)
     FONT: 'italic 500 {px}px "Iowan Old Style", Georgia, "Times New Roman", serif',
+  },
+  // Stardust (a switch: the page says o.dust; without it the strip is drawn as it was, to the pixel)
+  DUST: {
+    FADE_S: 0.9,          // the switch eases it in, and out, over about this long
+    STEP: 0.036,          // ← a dot every this far along a line, in frames (smaller: more dots)
+    HOLE: 10,             // dots round each sprocket hole
+    LOOSE: 0.14,          // this share more, a little off the lines: loose dust (never inside a picture)
+    SMALL: 0.62,          // a small screen draws this share of them
+    SIZE: [0.034, 0.1],   // a dot's whole width, soft halo and all, in the scene's units: most are near the first
+    MIN_PT: 1.7,          // ...and it is never drawn narrower than this many points: fainter instead
+    LEVEL: 0.95,          // ← how bright the dots are
+    FILM: 0.3,            // how much of the dark film stays under them (1: all of it; 0: the dots alone)
+    TWINKLE: 0.5,         // how far a dot dims as it twinkles (0: steady)
+    TWINKLE_HZ: [0.1, 0.4],   // ...each on its own slow wave: times round in a second
+    // the bass: the dots shimmer brighter with the light's glow
+    SHIMMER: 1.3,         // ← this much brighter at the glow's fullest (0: not at all)
+    SHIMMER_SHARE: 0.45,  // ...this share of the dots: those do not twinkle. A dot does one or the other, never both (the two together would flicker)
+    SHIMMER_UP: 0.16, SHIMMER_DOWN: 0.6,   // seconds: how quickly it rises, and settles
+    SHIMMER_TURN_MS: 520, // it may change direction only this often: twice a second at the most
+    // the glints: a few four-pointed stars along the lines
+    GLINTS: 3,            // to a frame
+    GLINT_SIZE: 0.5,      // how wide one is at its brightest, in the scene's units
+    GLINT_REST: [0.06, 0.34],   // how bright one is by itself (most are near the first), breathing slowly...
+    GLINT_HZ: [0.07, 0.16],     // ...this many times round in a second
+    // the voice: a glint pops along the edge as a note is sung
+    POP: { RISE: 1.1, FLOOR: 0.03, AVG_S: 0.9, GAP_MS: 430, IN_S: 0.22, OUT_S: 1.15, LEVEL: 0.95 },   // the voice over this many times its own last second (and over FLOOR) · no sooner than GAP_MS after the last · a pop comes up and fades over these
+    // the sky behind: a faint purple haze, and more tiny stars
+    HAZE: 0.26,           // ← how bright the haze is (0: none)
+    HAZE_END: 0.5,        // ...and through the ending it gives way by this much: the butterfly's eye makes every colour richer, and the lit film is the picture then
+    STARS: 340,           // tiny stars more, spread higher and lower than the far stars are (an upright phone's tall view)
+    // the song's end: the dots drift apart like dust, and gather back into the strip, before the last note's wave
+    DRIFT: { AT: [0.62, 0.66], OUT_S: 2.8, HOLD_S: 0.5, IN_S: 3.0, BACK_S: 1.0, FAR: 2.4, SWIRL: 0.3, DIM: 0.4 },   // it begins as the ending passes AT (a share of it; a skip to later than that: none) · seconds apart, held, and gathering · seconds to gather if the song is skipped back · how far a dot goes (the scene's units), how far it wanders there, and how much it dims
+    // the pace guard: when frames run long the dots are thinned first, before the page makes the picture smaller
+    DIAL: { SHARES: [1, 0.7, 0.5, 0.35], SLOW: 1.14, CLEAN: 1.045, DOWN_S: 1, UP_S: 10, EASE_S: 0.8 },   // the share of the dots drawn, step by step · a frame's gap over SLOW times the screen's own for DOWN_S: a step down; under CLEAN for UP_S: a step up (a step up that does not hold waits twice as long)
   },
 };
 // The water's shape: the numbers its shader and silkWater/silkGold below share.
@@ -2430,7 +2479,7 @@ const GL = v => v.toFixed(5);                 // a number, as the shader reads o
 const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   'precision mediump float;',
   'uniform sampler2D tPic; uniform sampler2D tLine;',
-  'uniform float uLit, uPast, uLine, uFlick, uGlow, uGrainAmt, uSepiaLevel, uVivid, uShine;',
+  'uniform float uLit, uPast, uLine, uFlick, uGlow, uGrainAmt, uSepiaLevel, uVivid, uShine, uStar;',
   'uniform vec3 uGrain, uSepia, uLineCol, uWarm; uniform vec2 uFog;',
   'uniform vec4 uSilk, uSilkPh; uniform vec3 uDust[' + F.DUST_N + '];',      // Silk Water on this card: x under the light, y passed (faint), z its gold, w the bass's swell; its four waves; its specks
   'varying vec2 vUv; varying float vDist;',
@@ -2473,7 +2522,7 @@ const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   '  vec3 film = vec3(0.014, 0.014, 0.022);',
   '  vec2 e = min(vUv, 1.0 - vUv);',
   '  float edge = 1.0 - smoothstep(0.0, 0.014, min(e.x*1.333, e.y));',     // the frame's own border
-  '  vec3 col = film + uLineCol*(texture2D(tLine, vUv).a*uLine + edge*(0.25 + 0.3*uLine));',
+  '  vec3 col = film + uLineCol*(texture2D(tLine, vUv).a*uLine + edge*(0.25 + 0.3*uLine)*(1.0 - uStar));',   // (Stardust: the border is dots)
   '  sep = sep*(1.0 - ' + GL(S.SHADE*0.7) + '*shade*uSilk.y) + uSepia*(sheen*' + GL(S.SHEEN*0.5) + '*uSilk.y);',   // a passed card's water: a faint ripple, in sepia
   '  col = mix(col, max(sep, 0.0), uPast);',
   '  vec3 live = max(mix(vec3(lum), pic, 1.0 + uVivid), 0.0);',              // under the light: its colours richer than its paint...
@@ -2489,7 +2538,7 @@ const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   '}'].join('\n'); })();
 const FILM_FS = [
   'precision mediump float;',
-  'uniform float uLightU, uHere, uGlow, uReach, uN, uWinU, uWinV, uAll; uniform vec3 uWarm, uLineCol; uniform vec2 uFog, uWave;',
+  'uniform float uLightU, uHere, uGlow, uReach, uN, uWinU, uWinV, uAll, uStar; uniform vec3 uWarm, uLineCol; uniform vec2 uFog, uWave;',
   'varying vec2 vUv; varying float vDist;',
   'void main(){',
   '  float U = vUv.x, v = vUv.y, fu = fract(U);',
@@ -2501,8 +2550,8 @@ const FILM_FS = [
   '  float rim = 1.0 - smoothstep(0.0, 0.02, min(v, 1.0 - v));',
   '  float d = U - uLightU, dw = (U - uWave.x)/2.2;',
   '  float lit = max(exp(-d*d/(uReach*uReach))*uHere, uAll) + uWave.y*exp(-dw*dw);',   // (the ending: the whole strip takes some of the warmth; and, on the last note, the wave that runs along it)
-  '  vec3 col = vec3(0.034, 0.03, 0.044) + uLineCol*rim*0.16 + uWarm*lit*(0.07 + 0.2*uGlow);',
-  '  float a = (0.66 + 0.1*lit)*(1.0 - hole);',
+  '  vec3 col = vec3(0.034, 0.03, 0.044) + uLineCol*rim*0.16*(1.0 - uStar) + uWarm*lit*(0.07 + 0.2*uGlow);',   // (Stardust: its edge is dots, not a line...
+  '  float a = (0.66 + 0.1*lit)*(1.0 - hole)*(1.0 - ' + (1 - NOWLIGHT.DUST.FILM).toFixed(5) + '*uStar);',              // ...and the film itself is nearly clear)
   '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, vDist);',
   '  gl_FragColor = vec4(col, a*fog);',
   '}'].join('\n');
@@ -2554,6 +2603,250 @@ function ghostSheet(doc){
   return c;
 }
 
+// ---- Stardust: the strip as sparkle dots (the parts that need no browser) ----
+// Where the dots are. Each is a place on the film (U along it, in frames;
+// across -0.5..0.5 of its height) on one of its lines: kind 0 an edge, 1 a
+// sprocket hole's outline, 2 a picture's border, 3 loose dust a little off a
+// line. They are in a shuffled order, so drawing only the first share of them
+// thins every line evenly (the pace guard, and a small screen).
+function dustHoles(){ const m = (1 - WIN_V)/2; return { v: 0.5 - m*0.5, hv: m*0.28, hu: 0.245/4 }; }   // a sprocket hole, as FILM_FS draws it: its middle (from the film's middle), half its height, half its width
+function dustInPicture(U, a, n){ return U > 0 && U < n && Math.abs(U - Math.floor(U) - 0.5) < FRAME_W/2 && Math.abs(a) < WIN_V/2; }
+function dustLayout(n, seed){
+  const D = NOWLIGHT.DUST, r = rng(seed || 20261211), dots = [], H = dustHoles();
+  const ACROSS = WIN_V/(FRAME_W*0.75);                     // a step along the film is this many times as long as the same step across it
+  const gauss = () => (r() + r() + r() - 1.5)/1.5;
+  const put = (U, a, kind) => {
+    const big = r(), s = big*big*big;                      // most dots are small, a few large
+    const th = r()*Math.PI*2, up = 0.25 + 0.75*r(), far = 0.35 + 0.65*r();
+    const hz = D.TWINKLE_HZ[0] + (D.TWINKLE_HZ[1] - D.TWINKLE_HZ[0])*r(), bass = r() < D.SHIMMER_SHARE;   // (hz 0: it does not twinkle; it shimmers with the bass)
+    dots.push({ U: U, a: a, kind: kind, size: D.SIZE[0] + (D.SIZE[1] - D.SIZE[0])*s, seed: r(), hz: bass ? 0 : hz,
+                bright: (kind === 3 ? 0.45 : 0.7) + 0.3*r(), dx: Math.cos(th)*far, dy: (up - 0.25)*far*1.3, dz: Math.sin(th)*far });
+  };
+  // the film's two edges
+  for(let U = -TAIL; U <= n + TAIL; U += D.STEP) for(const side of [-1, 1]) put(Math.min(n + TAIL, U + D.STEP*0.8*r()), side*0.497, 0);
+  // the sprocket holes: four to a frame, in both margins
+  for(let k = Math.ceil(-TAIL*4); k < (n + TAIL)*4; k++){
+    const cu = (k + 0.5)/4;
+    if(cu - H.hu < -TAIL || cu + H.hu > n + TAIL) continue;
+    const w = 2*H.hu, h = 2*H.hv/ACROSS, per = 2*(w + h);   // (its outline's length, in frames)
+    for(const side of [-1, 1]) for(let j = 0; j < D.HOLE; j++){
+      let d = ((j + 0.7*r())/D.HOLE)*per, x, y;
+      if(d < w){ x = d; y = 0; } else if(d < w + h){ x = w; y = d - w; } else if(d < 2*w + h){ x = 2*w + h - d; y = h; } else { x = 0; y = per - d; }
+      put(cu - H.hu + x, side*(H.v - H.hv + y*ACROSS), 1);
+    }
+  }
+  // each picture's border (a hair outside the picture: no dot sits on it)
+  const OUT = 0.006;
+  for(let i = 0; i < n; i++){
+    const u0 = i + 0.5 - FRAME_W/2 - OUT, w = FRAME_W + 2*OUT, a0 = -WIN_V/2 - OUT*ACROSS, h = (WIN_V + 2*OUT*ACROSS)/ACROSS, per = 2*(w + h);
+    for(let d0 = 0; d0 < per; d0 += D.STEP){
+      const d = Math.min(per - 1e-6, d0 + D.STEP*0.8*r()); let x, y;
+      if(d < w){ x = d; y = 0; } else if(d < w + h){ x = w; y = d - w; } else if(d < 2*w + h){ x = 2*w + h - d; y = h; } else { x = 0; y = per - d; }
+      put(u0 + x, a0 + y*ACROSS, 2);
+    }
+  }
+  // loose dust: a little off a line, never inside a picture
+  for(let k = 0, lines = dots.length, want = Math.round(lines*D.LOOSE), tries = 0; k < want && tries < want*8; tries++){
+    const from = dots[Math.floor(r()*lines)], U = from.U + gauss()*0.05, a = from.a + gauss()*0.035;
+    if(U < -TAIL || U > n + TAIL || Math.abs(a) > 0.56 || dustInPicture(U, a, n)) continue;
+    put(U, a, 3); k++;
+  }
+  for(let i = dots.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)), t = dots[i]; dots[i] = dots[j]; dots[j] = t; }
+  return dots;
+}
+// How bright a dot is: its own slow twinkle (t: the sparkle's own clock, which
+// stands still with Reduce Motion), or, for a dot that does not twinkle
+// (hz 0: it keeps the brightness its own number gives it), the bass's shimmer.
+function dustLevel(dot, t, shim){
+  const D = NOWLIGHT.DUST;
+  return dot.bright*(1 - D.TWINKLE*(0.5 + 0.5*Math.sin(2*Math.PI*(t*dot.hz + dot.seed))))*(1 + (dot.hz > 0 ? 0 : D.SHIMMER*shim));
+}
+// The bass in the dots: it follows the light's glow (0..1 over its rest), and
+// may change direction only once in SHIMMER_TURN_MS. With Reduce Motion: none.
+function createShimmer(){
+  const D = NOWLIGHT.DUST, S = { v: 0, dir: 0, at: -1e9, t: 0 };
+  function step(dt, pulse, reduce){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); S.t += dt;
+    const want = reduce ? 0 : clamp01(pulse || 0);
+    let dir = want > S.v + 0.012 ? 1 : want < S.v - 0.012 ? -1 : 0;
+    if(dir && dir !== S.dir){
+      if((S.t - S.at)*1000 >= D.SHIMMER_TURN_MS){ S.dir = dir; S.at = S.t; }
+      else dir = 0;                                        // too soon to turn: it holds
+    }
+    if(dir) S.v += (want - S.v)*(1 - Math.exp(-dt/(dir > 0 ? D.SHIMMER_UP : D.SHIMMER_DOWN)));
+    return S.v;
+  }
+  return { state: S, step: step };
+}
+// The glints: where they stand (on the film's edges and on the pictures'
+// borders, GLINTS to a frame), and how bright each is: breathing slowly by
+// itself, and popped by the voice. A pop goes to a glint in view that is at
+// rest; never two within POP.GAP_MS; a popped glint is left alone until it has
+// faded. With Reduce Motion they are still, and none pops.
+function glintLayout(n, seed){
+  const D = NOWLIGHT.DUST, r = rng(seed || 20261213), out = [];
+  for(let k = -1; k <= n; k++) for(let j = 0; j < D.GLINTS; j++){
+    const U = k + (j + 0.15 + 0.7*r())/D.GLINTS, line = r();
+    let a = line < 0.36 ? 0.497 : line < 0.6 ? -0.497 : (line < 0.8 ? 1 : -1)*(WIN_V/2 + 0.004);
+    if(Math.abs(a) < 0.45 && !(U > 0 && U < n)) a = a > 0 ? 0.497 : -0.497;   // (past the strip's frames there are no borders)
+    const q = r();
+    out.push({ U: U, a: a, seed: r(), hz: D.GLINT_HZ[0] + (D.GLINT_HZ[1] - D.GLINT_HZ[0])*r(), rest: D.GLINT_REST[0] + (D.GLINT_REST[1] - D.GLINT_REST[0])*q*q });
+  }
+  return out;
+}
+function createGlints(list, random){
+  const D = NOWLIGHT.DUST, P = D.POP, rnd = random || Math.random, n = list.length;
+  const S = { level: new Float32Array(n), at: new Float32Array(n).fill(-1e9), gain: new Float32Array(n), t: 0, clock: 0, avg: 0, last: -1e9, pops: 0 };
+  function step(dt, o){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); o = o || {};
+    const reduce = !!o.reduce, voice = o.playing ? clamp01(o.voice || 0) : 0;
+    S.t += dt; if(!reduce) S.clock += dt;
+    if(!reduce && voice > P.FLOOR && voice > S.avg*P.RISE && (S.t - S.last)*1000 >= P.GAP_MS){
+      const left = o.left === undefined ? -1e9 : o.left, right = o.right === undefined ? 1e9 : o.right;
+      let pick = -1, seen = 0;
+      for(let i = 0; i < n; i++) if(list[i].U >= left && list[i].U <= right && S.t - S.at[i] > P.IN_S + P.OUT_S){ seen++; if(rnd()*seen < 1) pick = i; }   // one of those in view and at rest, each as likely
+      if(pick >= 0){ S.at[pick] = S.t; S.gain[pick] = P.LEVEL*(0.6 + 0.4*clamp01((voice - S.avg)/0.2)); S.last = S.t; S.pops++; }
+    }
+    S.avg += (voice - S.avg)*(1 - Math.exp(-dt/P.AVG_S));
+    for(let i = 0; i < n; i++){
+      const g = list[i], rest = g.rest*(reduce ? 0.8 : 0.6 + 0.4*Math.sin(2*Math.PI*(S.clock*g.hz + g.seed)));
+      const since = S.t - S.at[i], pop = reduce ? 0 : since < P.IN_S ? sstep(0, P.IN_S, since) : 1 - sstep(0, P.OUT_S, since - P.IN_S);
+      S.level[i] = Math.min(1, rest + S.gain[i]*pop);
+    }
+    return S.level;
+  }
+  return { state: S, step: step, list: list };
+}
+// The song's end: how far apart the dots are (0: the strip; 1: dust). It
+// begins once, as the ending passes DRIFT.AT, and runs by its own clock: apart,
+// held a moment, gathered again, all before the last note's wave. A skip back
+// out of the ending gathers them at once; it can begin again only after the
+// ending is over. With Reduce Motion: never.
+function createDrift(){
+  const R = NOWLIGHT.DUST.DRIFT, S = { k: 0, phase: 'rest', t: 0, armed: true, e: 0 };
+  const ease = x => { x = clamp01(x); return x*x*(3 - 2*x); };
+  function step(dt, e, reduce){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); e = clamp01(e || 0);
+    const was = S.e; S.e = e;
+    if(e < 0.05) S.armed = true;
+    if(reduce){ S.phase = 'rest'; S.k = 0; return 0; }
+    if(S.phase === 'rest' && S.armed && e >= R.AT[0] && e <= R.AT[1] && e >= was){ S.phase = 'out'; S.t = 0; S.armed = false; }
+    else if((S.phase === 'out' || S.phase === 'in') && e < R.AT[0] - 0.08){ S.phase = 'back'; S.t = 0; S.from = S.k; }
+    if(S.phase === 'out'){ S.t += dt; S.k = ease(S.t/R.OUT_S); if(S.t >= R.OUT_S + R.HOLD_S){ S.phase = 'in'; S.t = 0; } }
+    else if(S.phase === 'in'){ S.t += dt; S.k = 1 - ease(S.t/R.IN_S); if(S.t >= R.IN_S){ S.phase = 'rest'; S.k = 0; } }
+    else if(S.phase === 'back'){ S.t += dt; S.k = S.from*(1 - ease(S.t/R.BACK_S)); if(S.t >= R.BACK_S){ S.phase = 'rest'; S.k = 0; } }
+    return S.k;
+  }
+  return { state: S, step: step };
+}
+// The pace guard: the share of the dots that is drawn. gapMs: the real time
+// since the last frame; paceMs: the screen's own (the page says; 60 a second
+// without it). Slow for DOWN_S: a step down. Clean for UP_S: a step up, and a
+// step up that does not hold makes the next one wait twice as long.
+function createDial(){
+  const A = NOWLIGHT.DUST.DIAL, S = { i: 0, ms: 0, slow: 0, calm: 0, need: A.UP_S, upAt: -1e9, t: 0 };
+  function step(dt, gapMs, paceMs){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); S.t += dt;
+    const pace = paceMs > 0 ? paceMs : 1000/60;
+    if(!(gapMs > 0 && gapMs < 250)) return A.SHARES[S.i];  // (the scene has been away: no reading)
+    S.ms = S.ms ? S.ms + (gapMs - S.ms)*0.08 : gapMs;
+    if(S.ms > pace*A.SLOW){
+      S.calm = 0; S.slow += dt;
+      if(S.slow >= A.DOWN_S && S.i < A.SHARES.length - 1){ if(S.t - S.upAt < 4) S.need = Math.min(80, S.need*2); S.i++; S.slow = 0; }
+    } else if(S.ms < pace*A.CLEAN){
+      S.slow = 0;
+      if(S.i > 0){ S.calm += dt; if(S.calm >= S.need){ S.calm = 0; S.i--; S.upAt = S.t; } }
+    } else { S.slow = 0; S.calm = Math.max(0, S.calm - dt); }
+    return A.SHARES[S.i];
+  }
+  return { state: S, step: step };
+}
+// The haze's picture, worked out number by number and solid (as the glow's is:
+// see glowTex): soft purple cloud in a wandering band, pinker where it is
+// thick, fading to nothing at the picture's edges. w, h: its size; returns its
+// r, g, b, 0..1, three to a pixel.
+function hazePixels(w, h, seed){
+  const r = rng(seed || 20261221), G = 64, lat = new Float32Array(G*G);
+  for(let i = 0; i < G*G; i++) lat[i] = r();
+  const at = (x, y) => lat[(((y % G) + G) % G)*G + (((x % G) + G) % G)];
+  const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1); return a + (b - a)*fx + (c - a)*fy + (a - b - c + d)*fx*fy; };
+  const out = new Float32Array(w*h*3);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const u = x/(w - 1), v = y/(h - 1);
+    let f = 0, amp = 0.5, px = u*6 + 3.1, py = v*3.2 + 7.7;
+    for(let k = 0; k < 5; k++){ f += amp*noise(px, py); px = px*2.03 + 11.3; py = py*2.03 + 5.9; amp *= 0.5; }
+    const mid = 0.56 + 0.1*Math.sin(u*5.2 + 0.8), band = Math.exp(-Math.pow((v - mid)/0.34, 2));
+    let d = sstep(0.32, 0.82, f/0.97)*(0.4 + 0.6*band);     // cloud everywhere, thicker along the band
+    d *= sstep(0, 0.14, u)*sstep(0, 0.14, 1 - u)*sstep(0, 0.16, v)*sstep(0, 0.16, 1 - v);
+    const o = (y*w + x)*3;
+    out[o] = d*0.36 + d*d*0.2; out[o + 1] = d*0.2 + d*d*0.05; out[o + 2] = d*0.62 + d*d*0.2;
+  }
+  return out;
+}
+// A place on the film as it is now, for the dots' and the glints' vertex shaders (FRAME_VS's own sum).
+const DUST_STRIP = [
+  'uniform vec3 uP[' + STRIP_M + ']; uniform vec3 uA[' + STRIP_M + ']; uniform vec2 uSpan;',
+  'attribute float aU; attribute float aAcross;',
+  'vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return b + 0.5*f*(c - a + f*(2.0*a - 5.0*b + 4.0*c - d + f*(3.0*(b - c) + d - a))); }',
+  'vec3 onFilm(){',
+  '  float x = clamp((aU - uSpan.x)*uSpan.y, 0.0, ' + (STRIP_M - 1).toFixed(1) + '), fi = min(floor(x), ' + (STRIP_M - 2).toFixed(1) + '), f = x - fi;',
+  '  int i = int(fi), i0 = i > 0 ? i - 1 : 0, i3 = i < ' + (STRIP_M - 2) + ' ? i + 2 : ' + (STRIP_M - 1) + ';',
+  '  vec3 pb = uP[i], pc = uP[i + 1], ab = uA[i], ac = uA[i + 1];',
+  '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',
+  '  return cr(first ? 2.0*pb - pc : uP[i0], pb, pc, last ? 2.0*pc - pb : uP[i3], f) + cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f)*aAcross;',
+  '}'].join('\n');
+const DUST_VS = (function(){ const D = NOWLIGHT.DUST, R = D.DRIFT; return [DUST_STRIP,
+  'attribute vec4 aLook; attribute vec3 aDrift;',                               // its width, its own number, its twinkle's pace, how bright it is; and where it drifts to
+  'uniform float uTime, uShim, uLevel, uScale, uMinPx, uMaxPx, uDrift; uniform vec2 uFog;',
+  'varying vec3 vCol;',
+  'void main(){',
+  '  float s = aLook.y;',
+  '  vec3 p = onFilm() + aDrift*(uDrift*' + GL(R.FAR) + ') + vec3(sin(uTime*0.5 + s*40.0), cos(uTime*0.4 + s*23.0), sin(uTime*0.3 + s*57.0))*(uDrift*' + GL(R.SWIRL) + ');',
+  '  vec4 mv = modelViewMatrix*vec4(p, 1.0); float dist = max(0.5, -mv.z);',
+  '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, dist);',
+  '  float tw = 1.0 - ' + GL(D.TWINKLE) + '*(0.5 + 0.5*sin(6.28318*(uTime*aLook.z + s)));',   // (dustLevel above is this, in JavaScript)
+  '  float px = aLook.x*uScale/dist, thin = min(1.0, px/uMinPx);',               // one too small to draw is drawn at the least size, fainter
+  '  float b = aLook.w*tw*(1.0 + (aLook.z > 0.0 ? 0.0 : ' + GL(D.SHIMMER) + '*uShim))*uLevel*fog*thin*(1.0 - ' + GL(R.DIM) + '*uDrift);',   // (a dot twinkles, or shimmers with the bass: never both)
+  '  float k = fract(s*7.31);',
+  '  vCol = (k < 0.2 ? vec3(1.0, 0.86, 0.6) : mix(vec3(1.0, 0.95, 0.88), vec3(0.8, 0.76, 1.0), fract(s*3.17)))*b;',   // a few gold; the rest warm white to pale lilac
+  '  gl_PointSize = clamp(px, uMinPx, uMaxPx);',
+  '  mv.xyz *= 1.0 - 0.07/length(mv.xyz);',                                      // a hair nearer the eye than the film it lies on (the same place on the screen)
+  '  gl_Position = b > 0.004 ? projectionMatrix*mv : vec4(2.0, 2.0, 2.0, 1.0);',
+  '}'].join('\n'); })();
+const DUST_FS = [
+  'precision mediump float; varying vec3 vCol;',
+  'void main(){ vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c)*4.0; float a = (exp(-r2*16.0) + 0.3*exp(-r2*3.5))*(1.0 - smoothstep(0.6, 1.0, r2)); gl_FragColor = vec4(vCol*a, 1.0); }'].join('\n');
+const GLINT_VS = [DUST_STRIP,
+  'attribute float aLevel;',
+  'uniform float uLevel, uScale, uMaxPx, uSize, uDrift; uniform vec2 uFog;',
+  'varying float vA;',
+  'void main(){',
+  '  vec4 mv = modelViewMatrix*vec4(onFilm(), 1.0); float dist = max(0.5, -mv.z);',
+  '  vA = aLevel*uLevel*(1.0 - smoothstep(uFog.x, uFog.y, dist))*(1.0 - uDrift);',
+  '  gl_PointSize = min(uMaxPx, uSize*(0.45 + 0.55*aLevel)*uScale/dist);',
+  '  mv.xyz *= 1.0 - 0.09/length(mv.xyz);',
+  '  gl_Position = vA > 0.004 ? projectionMatrix*mv : vec4(2.0, 2.0, 2.0, 1.0);',
+  '}'].join('\n');
+const GLINT_FS = [
+  'precision mediump float; varying float vA;',
+  'void main(){',
+  '  vec2 c = abs(gl_PointCoord - 0.5)*2.0; float r2 = dot(c, c);',
+  '  float core = exp(-r2*60.0) + 0.22*exp(-r2*9.0);',
+  '  float rays = exp(-c.y*46.0)*(1.0 - c.x)*(1.0 - c.x) + exp(-c.x*46.0)*(1.0 - c.y)*(1.0 - c.y);',   // four points: one line across, one up and down
+  '  float a = (core + 0.55*rays)*(1.0 - smoothstep(0.7, 1.0, max(c.x, c.y)));',
+  '  gl_FragColor = vec4(vec3(1.0, 0.95, 0.84)*(a*vA), 1.0);',
+  '}'].join('\n');
+const HAZE_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
+const HAZE_FS = 'precision mediump float; uniform sampler2D tHaze; uniform float uLevel; varying vec2 vUv;\nvoid main(){ gl_FragColor = vec4(texture2D(tHaze, vUv).rgb*uLevel, 1.0); }';
+const STAR2_VS = [                                                               // (STAR_VS, with a level of its own: the stardust's tiny stars ease in with it)
+  'attribute float aSize; attribute float aPhase; attribute vec3 aCol;',
+  'uniform float uTime, uTwinkle, uDpr, uLevel; varying vec3 vCol;',
+  'void main(){',
+  '  float tw = 1.0 - uTwinkle*(0.5 + 0.5*sin(uTime*(0.7 + 0.9*fract(aPhase*7.0)) + aPhase*6.2832));',
+  '  vCol = aCol*tw*uLevel; gl_PointSize = aSize*uDpr; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0);',
+  '}'].join('\n');
+
 function create(THREE, doc, random){
   THREE = THREE || root.THREE; doc = doc || root.document;
   if(!THREE || !doc) throw new Error('Now Light needs three.js and a page');
@@ -2593,6 +2886,7 @@ function create(THREE, doc, random){
     geo.setIndex(idx);
     return geo;
   }
+  const dustU = { value: 0 };                                // Stardust: how far its switch has eased in (the film's and the frames' own lines give way to the dots by this)
   const fog = new THREE.Vector2(N.FOG[0], N.FOG[1]), warm = new THREE.Vector3(N.LIGHT[0], N.LIGHT[1], N.LIGHT[2]), lineCol = new THREE.Vector3(N.LINE[0], N.LINE[1], N.LINE[2]);
 
   // the far stars: many, small and far
@@ -2670,7 +2964,7 @@ function create(THREE, doc, random){
 
   // the film
   const filmMat = new THREE.ShaderMaterial({ vertexShader: FRAME_VS, fragmentShader: FILM_FS, transparent: true, side: THREE.DoubleSide,
-    uniforms: { uLightU: { value: 0 }, uHere: { value: 1 }, uGlow: { value: 0 }, uReach: { value: 1 }, uAll: { value: 0 }, uWave: { value: new THREE.Vector2(-9, 0) }, uN: { value: n }, uWinU: { value: FRAME_W }, uWinV: { value: WIN_V }, uWarm: { value: warm }, uLineCol: { value: lineCol }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+    uniforms: { uLightU: { value: 0 }, uHere: { value: 1 }, uGlow: { value: 0 }, uReach: { value: 1 }, uAll: { value: 0 }, uWave: { value: new THREE.Vector2(-9, 0) }, uN: { value: n }, uWinU: { value: FRAME_W }, uWinV: { value: WIN_V }, uWarm: { value: warm }, uLineCol: { value: lineCol }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan, uStar: dustU } });
   const film = new THREE.Mesh(ribbon(-TAIL, n + TAIL, 0.5, 460, false), filmMat);
   film.frustumCulled = false; film.renderOrder = 2; scene.add(film);
 
@@ -2689,7 +2983,7 @@ function create(THREE, doc, random){
     const mat = new THREE.ShaderMaterial({ vertexShader: FRAME_VS, fragmentShader: FRAME_FS, transparent: true, side: THREE.DoubleSide,
       uniforms: { tPic: { value: pic }, tLine: { value: line }, uLit: { value: 0 }, uPast: { value: 0 }, uLine: { value: 1 }, uFlick: { value: 1 }, uGlow: { value: 0 },
                   uGrainAmt: { value: N.GRAIN }, uSepiaLevel: { value: N.SEPIA_LEVEL }, uVivid: { value: N.VIVID }, uShine: { value: N.SHINE }, uGrain: { value: new THREE.Vector3() }, uSepia: { value: new THREE.Vector3(N.SEPIA[0], N.SEPIA[1], N.SEPIA[2]) },
-                  uLineCol: { value: lineCol }, uWarm: { value: warm }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan,
+                  uLineCol: { value: lineCol }, uWarm: { value: warm }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan, uStar: dustU,
                   uSilk: { value: new THREE.Vector4() }, uSilkPh: { value: new THREE.Vector4() }, uDust: { value: SILK_F_DUST.map(() => new THREE.Vector3()) } } });
     const mesh = new THREE.Mesh(ribbon(i + 0.5 - FRAME_W/2, i + 0.5 + FRAME_W/2, WIN_V/2, 10, true), mat);
     mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
@@ -2848,6 +3142,96 @@ function create(THREE, doc, random){
     }
   }
 
+  // Stardust: the dots, the glints, the haze and the tiny stars. Built the first
+  // time the switch is on (a film with it off never makes them), and not drawn
+  // at all while it is off. The dots and the glints are placed by the strip's
+  // own curve, so they dance with it; they keep the film's depth (a near part
+  // of the strip hides a far one's dots) and are drawn after the frames.
+  const DU = N.DUST;
+  const dust = { on: 0, t: 0, share: 1, shown: 0, built: false, shim: createShimmer(), drift: createDrift(), dial: createDial(), glints: null, view: [0, 0], viewAt: -1e9,
+                 dots: null, stars: null, haze: null, gl: null, count: 0, small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
+  function dustBuild(){
+    dust.built = true;
+    const gl = renderer.getContext(), range = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE), maxPx = Math.min(512, range && range[1] || 64);
+    // the dots
+    const lay = dustLayout(n), c = lay.length, aU = new Float32Array(c), aAc = new Float32Array(c), look = new Float32Array(c*4), drift = new Float32Array(c*3);
+    for(let i = 0; i < c; i++){ const d = lay[i]; aU[i] = d.U; aAc[i] = d.a; look.set([d.size, d.seed, d.hz, d.bright], i*4); drift.set([d.dx, d.dy, d.dz], i*3); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c*3), 3));   // (three.js counts by this; the shader places each by aU, aAcross)
+    geo.setAttribute('aU', new THREE.BufferAttribute(aU, 1)); geo.setAttribute('aAcross', new THREE.BufferAttribute(aAc, 1));
+    geo.setAttribute('aLook', new THREE.BufferAttribute(look, 4)); geo.setAttribute('aDrift', new THREE.BufferAttribute(drift, 3));
+    const mat = new THREE.ShaderMaterial({ vertexShader: DUST_VS, fragmentShader: DUST_FS, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: false, transparent: true,
+      uniforms: { uTime: { value: 0 }, uShim: { value: 0 }, uLevel: { value: 0 }, uScale: { value: 1 }, uMinPx: { value: 2 }, uMaxPx: { value: maxPx }, uDrift: { value: 0 }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+    dust.dots = new THREE.Points(geo, mat); dust.dots.frustumCulled = false; dust.dots.renderOrder = 3.5; scene.add(dust.dots); dust.count = c;
+    // the glints
+    const gl0 = glintLayout(n), gc = gl0.length, gU = new Float32Array(gc), gA = new Float32Array(gc);
+    for(let i = 0; i < gc; i++){ gU[i] = gl0[i].U; gA[i] = gl0[i].a; }
+    dust.glints = createGlints(gl0);
+    const ggeo = new THREE.BufferGeometry(), lv = new THREE.BufferAttribute(dust.glints.state.level, 1); lv.setUsage(THREE.DynamicDrawUsage);
+    ggeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gc*3), 3));
+    ggeo.setAttribute('aU', new THREE.BufferAttribute(gU, 1)); ggeo.setAttribute('aAcross', new THREE.BufferAttribute(gA, 1)); ggeo.setAttribute('aLevel', lv);
+    const gmat = new THREE.ShaderMaterial({ vertexShader: GLINT_VS, fragmentShader: GLINT_FS, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: false, transparent: true,
+      uniforms: { uLevel: { value: 0 }, uScale: { value: 1 }, uMaxPx: { value: maxPx }, uSize: { value: DU.GLINT_SIZE }, uDrift: { value: 0 }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+    dust.gl = new THREE.Points(ggeo, gmat); dust.gl.frustumCulled = false; dust.gl.renderOrder = 3.6; scene.add(dust.gl);
+    // the haze: a piece of sky far behind everything, with its picture on it
+    { const W = 384, H = 192, px = hazePixels(W, H), cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+      for(let k = 0; k < W*H; k++){ d[k*4] = Math.round(255*Math.min(1, px[k*3])); d[k*4 + 1] = Math.round(255*Math.min(1, px[k*3 + 1])); d[k*4 + 2] = Math.round(255*Math.min(1, px[k*3 + 2])); d[k*4 + 3] = 255; }
+      g.putImageData(img, 0, 0);
+      const NX = 24, NY = 12, R = 300, pos = new Float32Array((NX + 1)*(NY + 1)*3), uv = new Float32Array((NX + 1)*(NY + 1)*2), idx = [];
+      for(let j = 0; j <= NY; j++) for(let i = 0; i <= NX; i++){
+        const a = (i/NX - 0.5)*3.6, e = -0.95 + 2.1*j/NY, k = j*(NX + 1) + i;   // (as the far stars are placed: round the strip's far side, a little below it to well above)
+        pos.set([Math.sin(a)*Math.cos(e)*R, Math.sin(e)*R, -Math.cos(a)*Math.cos(e)*R], k*3); uv.set([i/NX, j/NY], k*2);
+        if(i < NX && j < NY) idx.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1);
+      }
+      const hgeo = new THREE.BufferGeometry();
+      hgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); hgeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); hgeo.setIndex(idx);
+      const tex = new THREE.CanvasTexture(cv); tex.flipY = false;
+      const hmat = new THREE.ShaderMaterial({ vertexShader: HAZE_VS, fragmentShader: HAZE_FS, uniforms: { tHaze: { value: tex }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
+      dust.haze = new THREE.Mesh(hgeo, hmat); dust.haze.frustumCulled = false; dust.haze.renderOrder = -1; scene.add(dust.haze); }
+    // more tiny stars, spread higher and lower than the far stars (an upright phone's tall view)
+    { const r = rng(20261215), c2 = DU.STARS, pos = new Float32Array(c2*3), size = new Float32Array(c2), phase = new Float32Array(c2), col = new Float32Array(c2*3);
+      for(let i = 0; i < c2; i++){
+        const a = (r() - 0.5)*3.4, e = -0.8 + 1.9*r(), R = 160 + r()*110;
+        pos.set([Math.sin(a)*Math.cos(e)*R, Math.sin(e)*R, -Math.cos(a)*Math.cos(e)*R], i*3);
+        size[i] = 1 + r()*r()*1.6; phase[i] = r();
+        const b = 0.3 + 0.6*r(), k = r();
+        col.set(k < 0.16 ? [b, b*0.86, b*0.62] : k < 0.5 ? [b*0.86, b*0.78, b] : [b*0.8, b*0.88, b], i*3);   // a few gold, some lilac, the rest pale blue
+      }
+      const sgeo = new THREE.BufferGeometry();
+      sgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sgeo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      sgeo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1)); sgeo.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+      const smat = new THREE.ShaderMaterial({ vertexShader: STAR2_VS, fragmentShader: STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 0.3 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      dust.stars = new THREE.Points(sgeo, smat); dust.stars.frustumCulled = false; dust.stars.renderOrder = 0; scene.add(dust.stars); }
+  }
+  // A frame of it: the switch easing, the bass in the dots, the voice in the glints, the ending's drift, and the pace guard.
+  function dustStep(dt, gapMs, o, L, e, reduce){
+    const to = o.dust ? 1 : 0;
+    if(dust.on !== to){ dust.on += (to - dust.on)*(1 - Math.exp(-dt/DU.FADE_S)); if(Math.abs(to - dust.on) < 0.004) dust.on = to; }
+    dustU.value = dust.on;
+    if(to && !dust.built) dustBuild();
+    if(!dust.built) return;
+    const seen = dust.on > 0.002;
+    dust.dots.visible = dust.gl.visible = dust.haze.visible = dust.stars.visible = seen;
+    if(!seen) return;
+    if(!reduce) dust.t += dt;                              // the sparkle's own clock: it stands still with Reduce Motion
+    const shim = dust.shim.step(dt, o.playing ? (L.glow - N.GLOW_REST)/(1 - N.GLOW_REST) : 0, reduce), apart = dust.drift.step(dt, e, reduce);
+    const share = dust.dial.step(dt, gapMs, o.pace)*(dust.small ? DU.SMALL : 1);
+    dust.share += (share - dust.share)*(1 - Math.exp(-dt/DU.DIAL.EASE_S)); if(Math.abs(share - dust.share) < 0.002) dust.share = share;
+    dust.shown = Math.round(dust.count*dust.share);
+    dust.dots.geometry.setDrawRange(0, dust.shown);
+    const scale = canvas.height/(2*Math.tan(camera.fov*Math.PI/360)), u = dust.dots.material.uniforms, gu = dust.gl.material.uniforms;
+    u.uTime.value = dust.t; u.uShim.value = shim; u.uLevel.value = DU.LEVEL*dust.on; u.uScale.value = scale; u.uMinPx.value = DU.MIN_PT*cam.dpr; u.uDrift.value = apart;
+    if(cam.t - dust.viewAt > 0.5 && cam.c >= 0){ dust.viewAt = cam.t; const v = inView(); dust.view[0] = v[0]; dust.view[1] = v[1]; }   // (what of the strip is on the screen: looked up twice a second)
+    dust.glints.step(dt, { voice: o.voice, playing: !!o.playing, reduce: reduce, left: dust.view[0], right: dust.view[1] });
+    dust.gl.geometry.attributes.aLevel.needsUpdate = true;
+    gu.uLevel.value = dust.on; gu.uScale.value = scale; gu.uDrift.value = apart;
+    dust.haze.material.uniforms.uLevel.value = DU.HAZE*dust.on*(1 - DU.HAZE_END*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    const su = dust.stars.material.uniforms; su.uTime.value = cam.t; su.uTwinkle.value = reduce ? 0 : 0.3; su.uDpr.value = cam.dpr; su.uLevel.value = dust.on;
+  }
+
   const fin = createFinale();
   const end = { on: false, turn: null, wave: 0, waveU: -9, swell: 0, glow: 0, fitFor: '', eye: new THREE.Vector3(), aim: new THREE.Vector3() };   // the ending: each frame's turn, and where the eye stands to see the whole film
   const late = [];
@@ -2886,11 +3270,12 @@ function create(THREE, doc, random){
     }
     end.dist = Math.min(D, N.END_DIST[1]);
   }
-  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song }
+  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song, dust, voice, pace }
   function frame(ctx, now, o){
     if(lost) throw new Error('Now Light: the 3D picture was lost');
     const dt = cam.last ? Math.max(0, Math.min(0.1, (now - cam.last)/1000)) : 0.016;
     const away = cam.last > 0 && now - cam.last > 1000;    // the scene has been away (another style, a hidden tab): it comes back wherever the song is now
+    const gapMs = cam.last ? now - cam.last : 0;           // the real time since the last frame (Stardust's pace guard)
     cam.last = now; cam.t += dt; cam.turn++;
     if(away){ o = Object.assign({}, o, { fresh: true }); cam.c = -1; end.on = false; }
     const reduce = !!o.reduce, L = light.step(dt, o), on = lightOnStrip(L.pos, n);
@@ -3048,6 +3433,7 @@ function create(THREE, doc, random){
     bloomS.scale.setScalar(filmH*(3 + 6*L.bloom));
     bloomS.material.opacity = g*overLight(L.bloom);
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
+    dustStep(dt, gapMs, o, L, e, reduce);
 
     renderer.render(scene, camera);
     ctx.drawImage(canvas, 0, 0, o.w, o.h);
@@ -3070,13 +3456,15 @@ function create(THREE, doc, random){
   pictures();
   return { frame: frame, kick: light.kick, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
            debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
-                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView } };
+                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust } };
 }
 
 const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, createFinale: createFinale, createLight: createLight,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
+              dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
+              FRAME_W: FRAME_W, WIN_V: WIN_V, TAIL: TAIL,
               photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
 })(typeof window !== 'undefined' ? window : this);

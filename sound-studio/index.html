@@ -321,6 +321,7 @@
      each comes up as it is sung. Keep the dim level in step with LYR_UNLIT.
      Each word is its own layer, so coming up moves only its opacity. */
   .lyr-line .w{display:inline-block;will-change:opacity;transition:opacity 0.35s ease;}
+  .lyr-line .bw{display:inline-block;}   /* a word as a piece of its own, so Rose Black Hole can bend a line (roseBendLine) */
   .lyr-line.cur .w{opacity:0.45;}
   .lyr-line.cur .w.lit{opacity:1;}
   /* --- Tap along: time a song's words by tapping as each line begins --- */
@@ -510,6 +511,9 @@
     transition:background 0.15s ease, border-color 0.15s ease;}
   .skip-btn:hover{background:var(--fill-2);color:#fff;}
   .rec-row{display:flex;gap:5px;margin-top:6px;}
+  #nlFpsOut{position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));right:calc(10px + env(safe-area-inset-right, 0px));z-index:6;pointer-events:none;
+    font:11px/1.35 ui-monospace,Menlo,monospace;color:rgba(255,255,255,0.82);text-align:right;white-space:pre;text-shadow:0 1px 3px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.7);}
+  #nlFpsOut[hidden]{display:none;}
   #buildStamp{margin-top:8px;font-size:10px;color:rgba(238,236,246,0.42);text-align:right;}
   /* The lyrics picker rides under Add Music, a size smaller; its on/off
      switch only shows once the song has words. */
@@ -674,6 +678,23 @@
     .theme-btn:hover{transform:none;}
     .q-item:hover:not(.cur){background:none;color:rgba(238,236,246,0.78);}
   }
+  /* --- The song's postcard: one still picture when a song ends, over the room.
+     Not a wall in front of it: the room stays in sight around the card. --- */
+  #postcard{position:fixed;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+    padding:calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    background:radial-gradient(ellipse at 50% 45%, rgba(var(--room),0.10), rgba(2,2,8,0.66) 78%);
+    opacity:0;transition:opacity 1.2s ease;}
+  #postcard[hidden]{display:none;}
+  #postcard.on{opacity:1;}
+  #postcard .pc-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%;min-height:0;}
+  #pcImg{display:block;min-height:0;max-width:min(92vw,1100px);max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);
+    border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,0.55), 0 0 46px rgba(var(--room),0.22);
+    transform:translateY(10px) scale(0.985);transition:transform 1.4s cubic-bezier(.2,.7,.2,1);
+    -webkit-user-select:none;user-select:none;}   /* (a long press on a phone still offers "Save to Photos") */
+  #postcard.on #pcImg{transform:none;}
+  #postcard .pc-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  #pcNote{flex:none;min-height:14px;text-align:center;font-size:11px;color:rgba(238,236,246,0.8);}
+  @media (prefers-reduced-motion: reduce){ #postcard{transition-duration:0.25s;} #pcImg{transform:none;transition:none;} }
 </style>
 </head>
 <body>
@@ -761,9 +782,31 @@
       <div class="lyr-row" id="nlEyeRow" hidden>
         <button id="nlEye" class="add-music loaded" aria-pressed="true" title="for a song's last half minute the picture slowly turns to the butterfly's eye (richer colour, a share of violet, a soft sheen), and back after the last note. Only while Vision is off: an eye you chose yourself stays as it is"><span>🦋 Butterfly ending</span></button>
       </div>
+      <div class="lyr-row" id="nlDustRow" hidden>
+        <button id="nlDust" class="add-music loaded" aria-pressed="true" title="the film strip drawn as sparkle dots along its edges, its sprocket holes and each picture's border, with a faint purple haze and tiny stars behind; the dots shimmer with the bass, a glint pops as a note is sung, and near the song's end they drift apart like dust and gather back (still, with Reduce Motion). Off: the strip as it was"><span>✨ Stardust</span></button>
+        <button id="nlFps" class="skip-btn" aria-pressed="false" title="show the frames a second in the corner, with how many of the dots are drawn and the picture's size (for trying it on a phone)" aria-label="show the frames a second">📈</button>
+      </div>
       <div class="lyr-row" id="rhRow" hidden>
+        <button id="rhFall" class="skip-btn" title="fall in: a slow ride of about eleven seconds, toward the ring, through it into a tunnel of pink curtains of light, a soft gold glow, and back (shift+F)"><span>Fall in 🕳️</span></button>
+        <button id="rhAuto" class="add-music loaded" aria-pressed="true" title="the ride goes by itself at the song's biggest moment, once in a song at most. Never while Play mode is on. Off: only when you ask"><span>🎢 Auto fall</span></button>
+      </div>
+      <div class="lyr-row" id="rhRow2" hidden>
         <button id="rhFps" class="add-music" aria-pressed="false" title="a small readout in the corner while Rose Black Hole is on: frames a second, the slowest frame of the last second, how big the disk is traced, the cost dial's step, and where the eye is. For testing on a phone; never in a recording"><span>📈 fps readout</span></button>
         <button id="rhCam" class="add-music" title="how much the camera moves in Rose Black Hole. Still: it keeps its seat, and only the light dances. Gentle: no up and down; it only flows to the right and comes closer, more at a big change in the song. Full: all of its moves, up and down too"><span>🎥 Camera: Gentle</span></button>
+      </div>
+      <div class="lyr-row" id="rhRow3" hidden>
+        <button id="rhFxJets" class="add-music loaded" aria-pressed="true" title="at a big moment of the song two soft pink jets rise from the hole's poles, hold, and fade: about eight seconds. Never during a fall, the ending or the postcard, and never with Reduce Motion"><span>🌸 Jets</span></button>
+        <button id="rhFxStar" class="add-music loaded" aria-pressed="true" title="a small warm star waits on a slow orbit; at a big moment of the song it stretches along its path and falls in, and the ring glows a little (with Reduce Motion it only orbits, slowly)"><span>⭐ Star</span></button>
+        <button id="rhFxTwin" class="add-music loaded" aria-pressed="true" title="in a chorus a small second black hole glides in, the two go once slowly round each other, and it drifts away. Not more than once a minute, and never with Reduce Motion"><span>💞 Twin</span></button>
+      </div>
+      <div class="lyr-row" id="rhRow4" hidden>
+        <button id="rhFxLens" class="add-music loaded" aria-pressed="true" title="the brighter stars near the hole are bent round it, as its gravity bends their light, and swim a little with the bass (with Reduce Motion they are bent but hold still)"><span>🌌 Lensing</span></button>
+        <button id="rhFxStretch" class="add-music loaded" aria-pressed="true" title="in a quiet part of the song the petals near the ring slow down, as time does by a black hole"><span>⏳ Slow time</span></button>
+        <button id="rhFxSparks" class="add-music loaded" aria-pressed="true" title="faint sparks leave the edge of the hole and fade, more of them with each slow breath of the picture (fewer and slower with Reduce Motion)"><span>✨ Sparks</span></button>
+      </div>
+      <div class="lyr-row" id="rhRow5" hidden>
+        <button id="rhFxTap" class="add-music loaded" aria-pressed="true" title="tap the picture (or click it) and a petal is let go there: it goes slowly round the hole and in. Up to twelve at once; twice as slow with Reduce Motion"><span>🌹 Tap a petal</span></button>
+        <button id="rhFxBend" class="add-music loaded" aria-pressed="true" title="the lyrics bend a little round the hole, like a wide arch: each word a touch lower and turned toward a line’s ends. Straight while a video is being recorded"><span>〰️ Bend words</span></button>
       </div>
       <div class="tr-row" id="orbitRow" hidden><span class="vu-label">Dim</span><input type="range" id="orbitWashBar" min="0" max="85" value="20" aria-label="how dark the solar system sits behind the words"><span class="vu-val" id="orbitWashVal">20</span></div>
       <div class="tr-row" id="soloRow" hidden><button id="soloBtn" class="skip-btn" aria-pressed="true" title="react to solos: in a guitar solo the day side comes in slowly and the station lights up in green, blue and red with the guitar. Needs the song's stems (tools/stems.py). T turns the view by hand">🎸 Solos</button><input type="range" id="soloSensBar" min="0" max="100" value="50" aria-label="how readily a guitar solo is found"><span class="vu-val" id="soloSensVal">50</span></div>
@@ -772,6 +815,9 @@
       <label>Picture</label>
       <div class="row" id="picture"></div>
       <div class="tr-row" id="brightRow"><span class="vu-label">Light</span><input type="range" id="brightBar" min="40" max="100" value="100" aria-label="brightness of the picture"><span class="vu-val" id="brightVal">100</span></div>
+      <div class="lyr-row" id="pcRow">
+        <button id="pcToggle" class="add-music loaded" aria-pressed="true" title="when a song ends, one still picture of its biggest moment: the frame, the song's name and cover, and the line sung then. Save it or send it to your phone. Not in Play mode (the score card is there) and not with the mic"><span>💌 Song postcard</span></button>
+      </div>
     </div>
 
     <div class="tabpane" data-tabpane="game">
@@ -812,8 +858,8 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last 30 seconds" aria-label="stop keeping the last 30 seconds">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-12T03:19:22Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div id="buildStamp" data-built="2026-12-12T05:27:00Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>💫 Song galaxy grows a spiral out of the song. It starts as a small glow in the dark; as the song plays, two arms wind outward from it, and where the song is now is the tip of each arm. Every kick adds a handful of stars there, a quiet verse leaves a thin blue stretch, and a chorus leaves a bright one with pale gold in it. By the last note the whole song is there as one galaxy, turning slowly, and that galaxy is kept as the song's own picture: a small round dot beside its name in the song list (play it through again and the new one takes its place). With Reduce Motion it does not turn and nothing flashes.</p><p>🌌 Listen to the Sky turns a real picture of the sky into sound. A line crosses the picture from left to right and plays what it touches: the height is the pitch (the top is high), how bright it is is how loud, warm light is a soft pad, blue light is a bell, and white light and the stars are small chimes. The picture glows where the line is. Tap the picture to start (sound needs a tap, and on an iPhone the silent switch mutes it), tap a side for another picture, the middle to pause. A song that is playing waits while this is open and carries on when you choose another style. The three pictures are from the Hubble Space Telescope; each one's credit is under it.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>💌 Song postcard (under Picture, on at first) keeps one still picture of each song. While the song plays the studio watches for its biggest moment (the loudest and brightest, with the bass swelling and a line being sung), and keeps that frame. When the song ends the card fades in over the room: the frame, the song's name and cover, and the line sung then, in the room's own colour. Save keeps it as a picture, Open on phone hands it to the share sheet (AirDrop, Messages…), Close or Esc puts it away, and it leaves by itself when the next song starts. Not in Play mode and not with the mic.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
@@ -902,12 +948,26 @@
   </div>
 </div>
 
+<div id="postcard" hidden role="dialog" aria-label="Song postcard">
+  <div class="pc-box">
+    <img id="pcImg" alt="">
+    <div class="pc-row">
+      <button id="pcSave" class="ts-btn tm-main">⤓ Save</button>
+      <button id="pcPhone" class="ts-btn">📱 Open on phone</button>
+      <button id="pcClose" class="ts-btn">Close</button>
+    </div>
+    <div id="pcNote" aria-live="polite"></div>
+  </div>
+</div>
+
 <script src="audio-visualizer-analyzer.js"></script>
 <!-- The Backdrop's own sky, as a data URL: a picture a file:// page can draw
      without tainting the canvas. Missing it only means no built-in picture. -->
 <script src="backdrop-sky.js"></script>
 <!-- Mood Mode 🎶: its listening and its scene. Missing it only means no switch. -->
 <script src="mood-mode.js"></script>
+<!-- Live FX 🎛: the pad of five hold-to-play effects (keys 1 to 5, E for the pad). Missing it only means no pad. -->
+<script src="live-fx.js"></script>
 <script>
 const canvas = document.getElementById('c');
 // `let`, not `const`: while one scene is dissolving into another (see
@@ -5939,6 +5999,7 @@ function kickLike(){
   return lo/(b - a) >= 0.9*(mid/(c - b));
 }
 function onBassHit(hit){
+  if(window.LiveFx) LiveFx.kick(hit.ratio);   // the FX pad's bass hit: its glow and shake land on the kick
   if(kickLike()) trackBpm(hit.timestamp); // BPM feeds both modes — quantization needs it
   if(gameMode === 'play'){
     // Chart drives the notes when it exists; live spawning is fallback only.
@@ -6170,6 +6231,14 @@ function masterOut(actx){
   }
   return masterGain;
 }
+// Where the song itself goes on its way out: through the live FX pad's chain
+// (live-fx.js), which is one plain gain until an effect is first held. Only
+// the song: the analyser, a recording and the Sky's own sound are before or
+// beside it, and the player's clock (the game's clock) is not touched.
+function songOut(actx){
+  const out = masterOut(actx);
+  return window.LiveFx ? LiveFx.input(actx, out) : out;
+}
 function setVolume(v){
   masterVolume = clamp01(v);
   if(masterGain) masterGain.gain.value = masterVolume*masterVolume;
@@ -6185,7 +6254,7 @@ function ensureFx(actx){
   fxGain = actx.createGain();
   fxBass.connect(fxVoice);
   fxVoice.connect(fxGain);
-  fxGain.connect(masterOut(actx));
+  fxGain.connect(songOut(actx));
 }
 function resetFx(){
   if(!fxGain || !viz) return;
@@ -6234,7 +6303,7 @@ function setPlayRouting(withDelay){
     resetFx();
     head.connect(fxBass);
   }else{
-    head.connect(masterOut(actx));
+    head.connect(songOut(actx));
   }
   if(recorder && recDest) viz.analyser.connect(recDest); // a take in progress keeps its sound
   if(lyrLock.an) viz.analyser.connect(lyrLock.an);       // ...and the lyric lock keeps its ear
@@ -6258,6 +6327,7 @@ function setGameMode(mode){
   if(viz) viz.setSensitivity(mode === 'play' ? PLAY_SENSITIVITY : DETECTOR_SENSITIVITY);
   resetRhythm();
   hudEl.style.display = mode === 'play' ? 'block' : 'none';
+  if(window.LiveFx) LiveFx.place(mode === 'play');   // the FX pad moves to the top, clear of the lanes
   document.getElementById('difficultySection').hidden = mode !== 'play';
   document.querySelectorAll('#modes .shape-btn').forEach(el=>
     el.classList.toggle('active', el.dataset.mode === mode));
@@ -7461,7 +7531,7 @@ window.addEventListener('keydown', (e)=>{
   // browser's own.
   if(gameMode !== 'play' && !e.metaKey && !e.ctrlKey && !e.altKey){
     const k = e.key.toLowerCase();
-    if(k === 'f'){ e.preventDefault(); toggleFullscreen(); return; }
+    if(k === 'f'){ e.preventDefault(); if(e.shiftKey && currentShape === 'RoseHole') roseFallIn('key'); else toggleFullscreen(); return; }   // shift+F in Rose Black Hole: the ride
     if(k === 'c'){ e.preventDefault(); setCinema(!document.body.classList.contains('cinema')); return; }
     if(k === '.' || k === '>'){ e.preventDefault(); skipTrack(1); return; }
     if(k === ',' || k === '<'){ e.preventDefault(); skipTrack(-1); return; }
@@ -17605,7 +17675,9 @@ const nowLight = { state: 'idle', api: null, lead: 0, solo: 0, last: 0, restTime
                    silk: loadPrefs().nlSilk === true,       // Silk Water: off until it is switched on
                    eye: loadPrefs().nlEye !== false, eyeAt: 0, eyeShown: '', ease: null,   // the butterfly's eye for the ending: on until it is switched off (and the last opacity written; the easing of an eye's sheen over the film)
                    ghost: loadPrefs().nlGhost !== false,    // the ghost side: on until it is switched off           // your photos ({ name, url, img }); null: not asked the database yet
-                   words: loadPrefs().nlWords !== false, wordsOf: null, wordsSrc: '', wordsSong: 0 };   // the song's words on the film: on until it is switched off (and whose lyrics were last read, as a number for each song)
+                   words: loadPrefs().nlWords !== false, wordsOf: null, wordsSrc: '', wordsSong: 0,
+                   dust: loadPrefs().nlDust !== false,      // Stardust: on until it is switched off
+                   fps: loadPrefs().nlFps === true, fpsAt: 0, fpsN: 0, fpsWorst: 0 };   // the 📈 readout: off until it is switched on (and its count since it last wrote)   // the song's words on the film: on until it is switched off (and whose lyrics were last read, as a number for each song)
 function nowLightLoad(){
   if(nowLight.state !== 'idle') return;
   nowLight.state = 'loading';
@@ -17658,9 +17730,15 @@ const nlRow = document.getElementById('nlRow'), nlPick = document.getElementById
       nlSilkRow = document.getElementById('nlSilkRow'), nlSilk = document.getElementById('nlSilk'),
       nlGhostRow = document.getElementById('nlGhostRow'), nlGhost = document.getElementById('nlGhost'),
       nlEyeRow = document.getElementById('nlEyeRow'), nlEye = document.getElementById('nlEye'),
-      nlWordsRow = document.getElementById('nlWordsRow'), nlWords = document.getElementById('nlWords');
+      nlWordsRow = document.getElementById('nlWordsRow'), nlWords = document.getElementById('nlWords'),
+      nlDustRow = document.getElementById('nlDustRow'), nlDust = document.getElementById('nlDust'), nlFps = document.getElementById('nlFps');
+const nlFpsOut = document.createElement('div');
+nlFpsOut.id = 'nlFpsOut'; nlFpsOut.hidden = true; nlFpsOut.setAttribute('aria-hidden', 'true');
+document.body.appendChild(nlFpsOut);
 function nowLightPhotosUI(){
-  nlRow.hidden = nlWordsRow.hidden = nlSilkRow.hidden = nlGhostRow.hidden = nlEyeRow.hidden = currentShape !== 'NowLight';   // (the words' switch, Silk Water's, the ghost side's and the ending's eye's show with them)
+  nlRow.hidden = nlWordsRow.hidden = nlSilkRow.hidden = nlGhostRow.hidden = nlEyeRow.hidden = nlDustRow.hidden = currentShape !== 'NowLight';
+  nlFpsOut.hidden = !(currentShape === 'NowLight' && nowLight.fps);
+  if(nlFpsOut.hidden){ nowLight.fpsAt = 0; nlFpsOut.textContent = ''; }   // (the words' switch, Silk Water's, the ghost side's and the ending's eye's show with them)
   if(nlRow.hidden) return;
   if(nowLight.photos === null) nowLightPhotosRead();
   const n = (nowLight.photos || []).length;
@@ -17762,6 +17840,31 @@ function nowLightWords(){
   }
   return { id: nowLight.wordsSong + ':' + i, text: text, k: Math.min(n, k) };
 }
+// Stardust: the strip as sparkle dots, a faint haze and tiny stars behind (now-light.js draws it: DUST there). A switch, on at first.
+// Off, the strip is drawn as it was. Beside it, 📈: the frames a second in the corner, for trying it on a phone.
+function nowLightDust(on){
+  nowLight.dust = !!on;
+  savePref('nlDust', nowLight.dust);
+  nowLightDustUI();
+}
+function nowLightDustUI(){
+  nlDust.classList.toggle('loaded', nowLight.dust); nlDust.setAttribute('aria-pressed', nowLight.dust ? 'true' : 'false');
+  nlFps.classList.toggle('loaded', nowLight.fps); nlFps.setAttribute('aria-pressed', nowLight.fps ? 'true' : 'false');
+}
+nlDust.onclick = ()=>{ nowLightDust(!nowLight.dust); nlDust.blur(); };
+nlFps.onclick = ()=>{ nowLight.fps = !nowLight.fps; savePref('nlFps', nowLight.fps); nowLightDustUI(); nowLightPhotosUI(); nlFps.blur(); };
+nowLightDustUI();
+// The readout: written twice a second from the real gaps between this scene's frames.
+function nowLightFpsStep(now, gapMs){
+  if(!nowLight.fps || nlFpsOut.hidden) return;
+  if(!nowLight.fpsAt){ nowLight.fpsAt = now; nowLight.fpsN = 0; nowLight.fpsWorst = 0; return; }
+  nowLight.fpsN++; if(gapMs > nowLight.fpsWorst) nowLight.fpsWorst = gapMs;
+  if(now - nowLight.fpsAt < 500) return;
+  const d = nowLight.api && nowLight.api.debug && nowLight.api.debug.dust;
+  nlFpsOut.textContent = Math.round(nowLight.fpsN*1000/(now - nowLight.fpsAt)) + ' fps · worst ' + Math.round(nowLight.fpsWorst) + ' ms\n'
+    + (nowLight.dust && d && d.count ? 'dots ' + d.shown + ' (' + Math.round(100*d.shown/d.count) + '%) · ' : 'dots off · ') + 'picture ' + renderScale.toFixed(2) + '×';
+  nowLight.fpsAt = now; nowLight.fpsN = 0; nowLight.fpsWorst = 0;
+}
 // The ghost side: now and then a ghost passes just behind the film (now-light.js draws it). A switch, on at first.
 function nowLightGhost(on){
   nowLight.ghost = !!on;
@@ -17819,6 +17922,7 @@ function nowLightEyeStep(now){
 function drawNowLight(now){
   const fresh = !nowLight.last || now - nowLight.last > 1000;   // just come on screen
   const dt = Math.min(0.1, (now - (nowLight.last || now))/1000) || 0.016;
+  if(!fresh) nowLightFpsStep(now, now - nowLight.last);
   nowLight.last = now;
   if(nowLight.restTimer){ clearTimeout(nowLight.restTimer); nowLight.restTimer = 0; }
   if(nowLight.state === 'idle') nowLightLoad();
@@ -17837,7 +17941,8 @@ function drawNowLight(now){
   try{
     nowLight.api.frame(ctx, now, { w: viewW, h: viewH, dpr: Math.max(1, renderScale), bpm, bass: smoothBass, solo: nowLightSolo(dt),
                                    ending: nowLightEnding(now, dt, fresh), playing: audioLive(), reduce: reduceMotion, quality: fxQuality, silk: nowLight.silk, ghost: nowLight.ghost, words: nowLightWords(),
-                                   energy: chorusness, warm: songWarm >= 1, song });   // (how big the song is just now, once this song has been read: the strip's dance)
+                                   energy: chorusness, warm: songWarm >= 1, song,     // (how big the song is just now, once this song has been read: the strip's dance)
+                                   dust: nowLight.dust, voice: smoothVoice, pace: FRAME_MS });   // Stardust: its switch, the voice for its glints, and the screen's own pace for its guard
   }catch(e){                                               // its 3D picture was lost: it is put away, and built again on the next frame
     console.warn('Now Light:', e);
     try{ nowLight.api.dispose(); }catch(e2){}
@@ -17883,8 +17988,20 @@ const ROSE_HOLE_TRACE = (() => { try{ const v = parseFloat(new URLSearchParams(l
 const ROSE_HOLE_CAMS = ['still', 'gentle', 'full'];   // the 🎥 Camera button's choices, in turn (ROSE.DANCE in rose-black-hole.js says what each is)
 const roseHole = { state: 'idle', api: null, last: 0, restTimer: 0, told: false, fails: 0, failAt: 0, retryAt: 0,   // idle → loading → ready | failed
                    fps: loadPrefs().rhFps === true, fpsAt: 0, fpsN: 0, fpsWorst: 0, fpsText: '',
-                   cam: ROSE_HOLE_CAMS.includes(loadPrefs().rhCam) ? loadPrefs().rhCam : 'gentle' };   // how much the camera moves: his pick, kept
+                   cam: ROSE_HOLE_CAMS.includes(loadPrefs().rhCam) ? loadPrefs().rhCam : 'gentle',   // how much the camera moves: his pick, kept
+                   fx: {} };
 const rhRow = document.getElementById('rhRow'), rhFps = document.getElementById('rhFps'), rhCam = document.getElementById('rhCam');
+// The scene's extras, each with a switch of its own under the styles (all on until he says otherwise; kept).
+// What each is, and that the big ones never share the picture, is in rose-black-hole.js (createStage).
+const ROSE_HOLE_FX = { jets: 'rhFxJets', star: 'rhFxStar', twin: 'rhFxTwin', lens: 'rhFxLens', stretch: 'rhFxStretch', sparks: 'rhFxSparks', tap: 'rhFxTap', bend: 'rhFxBend' };
+(function(){
+  const kept = loadPrefs().rhFx || {};
+  for(const name in ROSE_HOLE_FX){
+    roseHole.fx[name] = kept[name] !== false;
+    const btn = document.getElementById(ROSE_HOLE_FX[name]);
+    btn.onclick = ()=>{ roseHole.fx[name] = !roseHole.fx[name]; savePref('rhFx', Object.assign({}, roseHole.fx)); roseHoleUI(); btn.blur(); };
+  }
+})();
 const rhFpsOut = document.createElement('div');
 rhFpsOut.id = 'rhFpsOut'; rhFpsOut.hidden = true; rhFpsOut.setAttribute('aria-hidden', 'true');
 document.body.appendChild(rhFpsOut);
@@ -17897,9 +18014,93 @@ function roseHoleLoad(){
     .then(() => { roseHole.state = 'ready'; }, () => { roseHole.state = 'failed'; roseHoleTell('Rose Black Hole could not be loaded: its file is missing from this copy.'); });
 }
 function roseHoleTell(text){ if(!roseHole.told){ roseHole.told = true; showNote(text); } }
+// A touch: a tap on the picture (a click, on a Mac) lets a petal go there, and it goes slowly round the hole and in.
+canvas.addEventListener('pointerdown', (e)=>{
+  if(currentShape !== 'RoseHole' || gameMode === 'play' || roseHole.fx.tap === false || !roseHole.api || e.button) return;
+  const r = canvas.getBoundingClientRect();
+  if(!(r.width > 0 && r.height > 0)) return;
+  roseHole.api.tap((e.clientX - r.left)*viewW/r.width, (e.clientY - r.top)*viewH/r.height);
+});
+// The words bend a little round the hole. Each word of a line near the sung one is set a little lower and a little
+// turned, the more the further it is from the line's middle (RoseHole.wordBend): as if the line lay on a wide arch
+// over the hole (under it, when the words are below). It is set once, as a line is made, and never moves after: a
+// still shape, not a motion. The words are read where they always were; the most a word moves is a fifth of its height.
+// While a video is being recorded the lines are straight: the take draws the words itself from where the page has
+// them (lyricRows), and it is left as it was.
+// +1: the lines arch over the hole; -1: under it; 0: straight (another style, its switch off, the game, a take)
+function roseBendWant(){
+  if(currentShape !== 'RoseHole' || roseHole.fx.bend === false || gameMode === 'play' || recCanvas || !roseHole.api || !roseHole.api.ok()) return 0;
+  const st = roseHole.api.stats, z = lyricsSafeZone();
+  if(!z || !(st.R > 0)) return 0;
+  const off = st.cy - (z.top + z.bottom)/2;
+  return Math.abs(off) < 0.5*st.R ? 0 : off > 0 ? 1 : -1;     // (words right over the hole's middle have no side to bend to)
+}
+// A line's words, each a piece of its own: the spans a word-by-word line already has, or its text cut into words.
+// A line that would wrap differently in pieces is left whole (and straight).
+function roseBendPieces(box, text){
+  if(box._bw) return box._bw;
+  const pieces = [];
+  box.textContent = '';
+  for(const part of text.split(/(\s+)/)){
+    if(!part) continue;
+    if(/^\s+$/.test(part)){ box.appendChild(document.createTextNode(part)); continue; }
+    const sp = document.createElement('span'); sp.className = 'bw'; sp.textContent = part;
+    box.appendChild(sp); pieces.push(sp);
+  }
+  return (box._bw = pieces);
+}
+function roseBendLine(el, k){
+  if(el._bendK === k) return;
+  el._bendK = k;
+  if(!el._breath || el.classList.contains('rest') || el._bendNo) return;
+  let words = el._bendWords;
+  if(!words){
+    if(!k) return;                                               // never bent: nothing to undo
+    const text = el._breath.textContent;
+    if(el._wt) words = Array.from(el.querySelectorAll('.w'));
+    else {
+      // a plain line: its text is the one text node before the breath
+      const h0 = el.offsetHeight, br = el._breath, node = el.firstChild;
+      if(!node || node.nodeType !== 3 || node.nextSibling !== br){ el._bendNo = true; return; }
+      const holder = document.createDocumentFragment(), tmp = document.createElement('span');
+      const made = roseBendPieces(tmp, node.data);
+      while(tmp.firstChild) holder.appendChild(tmp.firstChild);
+      el.replaceChild(holder, node);
+      if(el.offsetHeight !== h0){                                // it wraps differently in pieces: back as it was
+        while(el.firstChild !== br) el.removeChild(el.firstChild);
+        el.insertBefore(document.createTextNode(node.data), br);
+        el._bendNo = true; return;
+      }
+      words = made;
+    }
+    words = el._bendWords = words.concat(roseBendPieces(el._breath, text));   // ...and the glow behind them, word for word
+  }
+  if(!k){ for(const sp of words) sp.style.transform = ''; return; }
+  const mid = el.offsetWidth/2, fontPx = parseFloat(getComputedStyle(el).fontSize) || 30;
+  const at = words.map(sp => sp.offsetLeft + sp.offsetWidth/2 - mid);
+  const half = Math.max(RoseHole.ROSE.BEND_MIN_EM*fontPx, ...at.map(Math.abs));
+  words.forEach((sp, i)=>{
+    const b = RoseHole.wordBend(at[i]/half, k);
+    sp.style.transform = Math.abs(b.sag) < 0.004 && Math.abs(b.tilt) < 0.05 ? '' : 'translateY(' + b.sag.toFixed(3) + 'em) rotate(' + b.tilt.toFixed(2) + 'deg)';
+  });
+}
+// Each frame of this style, and whenever its switches are drawn: a line just made is bent, and every line is put
+// straight the moment the bend is not wanted. A line keeps the bend it was made with.
+function roseBendTick(){
+  const k = roseBendWant();
+  for(const el of lyrNodes.values()){
+    if(el._bendK === undefined || (k === 0) !== (el._bendK === 0) || el._bendStale){ el._bendStale = false; el._bendK = undefined; roseBendLine(el, k); }
+  }
+}
+window.addEventListener('resize', ()=>{ for(const el of lyrNodes.values()) if(el._bendK) el._bendStale = true; });   // the words sit elsewhere in a line now
+
 function roseHoleUI(){
   const on = currentShape === 'RoseHole';
-  rhRow.hidden = !on;
+  rhRow.hidden = !on; document.getElementById('rhRow2').hidden = !on; document.getElementById('rhRow3').hidden = !on; document.getElementById('rhRow4').hidden = !on; document.getElementById('rhRow5').hidden = !on;
+  roseBendTick();                            // (a line bent for this style is straight again in any other, and when its switch goes off)
+  for(const name in ROSE_HOLE_FX){ const btn = document.getElementById(ROSE_HOLE_FX[name]); btn.classList.toggle('loaded', roseHole.fx[name]); btn.setAttribute('aria-pressed', roseHole.fx[name] ? 'true' : 'false'); }
+  rhAuto.classList.toggle('loaded', roseRide.auto);
+  rhAuto.setAttribute('aria-pressed', roseRide.auto ? 'true' : 'false');
   rhFps.classList.toggle('loaded', roseHole.fps);
   rhFps.setAttribute('aria-pressed', roseHole.fps ? 'true' : 'false');
   rhCam.firstElementChild.textContent = '🎥 Camera: ' + roseHole.cam[0].toUpperCase() + roseHole.cam.slice(1);
@@ -17907,6 +18108,87 @@ function roseHoleUI(){
   if(rhFpsOut.hidden){ roseHole.fpsAt = 0; roseHole.fpsText = ''; rhFpsOut.textContent = ''; }
 }
 rhFps.onclick = ()=>{ roseHole.fps = !roseHole.fps; savePref('rhFps', roseHole.fps); roseHoleUI(); rhFps.blur(); };
+// ---- Fall in: the ride. The button, shift+F, or by itself at the song's biggest drop (once a song).
+// The scene does the ride (rose-black-hole.js, createRide); here is only when it may start.
+const ROSE_RIDE = {
+  END_S: 26,        // no ride starts with less of the song left than this: the ride (11 s), then the ending's own flare and the postcard
+  LEAD_S: 2.8,      // by itself, it starts this long before the drop, so the tunnel opens as the drop lands
+  LATE_S: 1.5,      // ...or up to this long after it
+  LIVE_FROM: 0.3, LIVE_MIN_S: 20,   // with no reading of the song: the first big section after this share of it (and this many seconds)
+  READ_AFTER_S: 4,  // the song is read for its drop once it has played this long
+  READ_MAX_MB: 40, READ_MAX_MB_PHONE: 16, READ_HZ: 8000,
+};
+const roseRide = { auto: loadPrefs().rhAuto !== false, done: false, file: null, lastT: 0, readFile: null, dropAt: -1, read: 'none', surge: 0 };   // read: none → reading → done
+const rhFall = document.getElementById('rhFall'), rhAuto = document.getElementById('rhAuto');
+function roseSongLeft(){
+  return !micOn && audioEl && audioEl.src && isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration - audioEl.currentTime : -1;
+}
+function roseFallIn(why){
+  const auto = why === 'auto';
+  if(currentShape !== 'RoseHole' || !roseHole.api || sceneFade || moodModeOwnsFrame()) return false;
+  if(auto && (gameMode === 'play' || micOn)) return false;                 // never by itself in the game
+  try{ if(typeof postcard !== 'undefined' && postcard && postcard.open) return false; }catch(e){}   // the song's postcard is up (when that feature is in this copy)
+  const left = roseSongLeft();
+  if(left >= 0 && left < ROSE_RIDE.END_S && audioEl.duration >= ROSE_RIDE.END_S + 10){   // the ending is the song's own: its gold flare, then the postcard
+    if(!auto) showNote('Too near the end of the song for a fall. Try a little earlier.');
+    return false;
+  }
+  return !!roseHole.api.rideStart();
+}
+rhFall.onclick = ()=>{ roseFallIn('button'); rhFall.blur(); };
+rhAuto.onclick = ()=>{ roseRide.auto = !roseRide.auto; savePref('rhAuto', roseRide.auto); roseHoleUI(); rhAuto.blur(); };
+// The song is read once, at a low rate, for where its biggest drop is (RoseHole.dropAt).
+async function roseDropRead(file){
+  roseRide.readFile = file; roseRide.dropAt = -1; roseRide.read = 'reading';
+  try{
+    if(!(file.size <= (SMALL_SCREEN ? ROSE_RIDE.READ_MAX_MB_PHONE : ROSE_RIDE.READ_MAX_MB)*1048576)) return;   // a very large file: the live read below will do
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    let octx;
+    try{ octx = new OAC(1, 1, ROSE_RIDE.READ_HZ); }catch(e){ octx = new OAC(1, 1, 44100); }   // an older Safari only decodes at full rate
+    const bytes = await file.arrayBuffer();
+    if(roseRide.readFile !== file) return;
+    const buf = await new Promise((res, rej)=>{ const p = octx.decodeAudioData(bytes, res, rej); if(p && p.catch) p.catch(rej); });
+    if(roseRide.readFile !== file) return;
+    roseRide.dropAt = window.RoseHole.dropAt(buf.getChannelData(0), buf.sampleRate);
+  }catch(e){}   // a file that won't decode this way: the live read below
+  finally{ if(roseRide.readFile === file) roseRide.read = 'done'; }
+}
+// Each frame the scene is drawn: is this the moment the ride goes by itself?
+function roseRideTick(){
+  const playing = !micOn && audioEl && audioEl.src && !audioEl.paused && !audioEl.ended && isFinite(audioEl.duration);
+  if(!playing){ roseRide.surge = lastSurge; return; }
+  const t = audioEl.currentTime, len = audioEl.duration;
+  if(lastFile !== roseRide.file || (t + 5 < roseRide.lastT && t < 15)){ roseRide.file = lastFile; roseRide.done = false; }   // another song, or this one from the start again
+  roseRide.lastT = t;
+  const fresh = lastSurge !== roseRide.surge;                              // the studio's own read: a big section has just landed
+  roseRide.surge = lastSurge;
+  if(!roseRide.auto || roseRide.done || gameMode === 'play') return;
+  if(lastFile && roseRide.readFile !== lastFile && t >= ROSE_RIDE.READ_AFTER_S && window.RoseHole) roseDropRead(lastFile);
+  if(roseRide.readFile === lastFile && roseRide.read === 'reading') return;   // not known yet
+  const drop = roseRide.readFile === lastFile ? roseRide.dropAt : -1;
+  let go = false;
+  if(drop >= 0 && t <= drop + ROSE_RIDE.LATE_S) go = t >= drop - ROSE_RIDE.LEAD_S;        // the biggest drop, a moment ahead of it
+  else go = fresh && t >= Math.max(ROSE_RIDE.LIVE_MIN_S, len*ROSE_RIDE.LIVE_FROM);        // no reading (or its drop is behind us): the next big section
+  if(go && roseFallIn('auto')) roseRide.done = true;
+}
+// For the scene's moments (the jets, the star, the twin), which keep clear of a ride: how long until one would go by
+// itself, in seconds. 0: any moment now (the next big section is the ride's). -1: none is coming.
+function roseRideIn(){
+  const playing = !micOn && audioEl && audioEl.src && isFinite(audioEl.duration) && audioEl.duration > 0;
+  if(!playing || !roseRide.auto || roseRide.done || gameMode === 'play') return -1;
+  const t = audioEl.currentTime, len = audioEl.duration;
+  if(len - t < ROSE_RIDE.END_S && len >= ROSE_RIDE.END_S + 10) return -1;         // too near the end for a ride
+  if(roseRide.readFile === lastFile && roseRide.read === 'reading') return 0;     // the song is being read for its drop: not known yet
+  const drop = roseRide.readFile === lastFile ? roseRide.dropAt : -1;
+  if(drop >= 0 && t <= drop + ROSE_RIDE.LATE_S) return Math.max(0, drop - ROSE_RIDE.LEAD_S - t);
+  return t >= Math.max(ROSE_RIDE.LIVE_MIN_S, len*ROSE_RIDE.LIVE_FROM) ? 0 : -1;   // no reading: the first big section from here on is the ride's
+}
+// ...and when the stage must be empty: the game, and the song's postcard (when that feature is in this copy)
+function roseStageHold(){
+  if(gameMode === 'play') return true;
+  try{ if(typeof postcard !== 'undefined' && postcard && postcard.open) return true; }catch(e){}
+  return false;
+}
 // 🎥 Camera: Still, Gentle, Full, in turn. The scene eases from one to the next; nothing jumps.
 rhCam.onclick = ()=>{ roseHole.cam = ROSE_HOLE_CAMS[(ROSE_HOLE_CAMS.indexOf(roseHole.cam) + 1) % ROSE_HOLE_CAMS.length]; savePref('rhCam', roseHole.cam); roseHoleUI(); rhCam.blur(); };
 // The governor's question when frames run long: has the scene something to give first?
@@ -17923,7 +18205,10 @@ function roseHoleReadout(now, gapMs){
   const st = roseHole.api ? roseHole.api.stats : null;
   const text = Math.round(roseHole.fpsN*1000/(now - roseHole.fpsAt)) + ' fps · slowest ' + Math.round(roseHole.fpsWorst) + ' ms'
     + (st ? '\ndisk ' + st.k.toFixed(2) + '× (' + st.tw + '×' + st.th + ') · step ' + st.level + '/' + st.max + ' · petals ' + st.petals + '/' + (st.shown || 0)
-             + '\neye ' + roseHole.cam + ', ' + (st.moment || 'home') + ' · ' + Math.round(st.pitch) + '° up · ' + st.dist.toFixed(1) + ' away' : '');
+             + '\neye ' + roseHole.cam + ', ' + (st.moment || 'home') + ' · ' + Math.round(st.pitch) + '° up · ' + st.dist.toFixed(1) + ' away'
+             + '\n' + (st.stage ? st.stage + ' ' + st.stageT.toFixed(1) + ' s' : 'no moment') + (st.star > 0.01 ? ' · star' + (st.star < 0.99 ? ' ' + Math.round(st.star*100) + '%' : '') : '') + (st.moments !== 'full' ? ' · moments ' + st.moments : '')
+             + '\nbent stars ' + st.lens + ' · sparks ' + st.sparks + (st.drops ? ' · tapped petals ' + st.drops : '') + (st.hush > 0.02 ? ' · slow time ' + Math.round(st.hush*100) + '%' : '')
+             + (st.ride >= 0 ? '\nride ' + st.ride.toFixed(1) + ' s · cords ' + st.cords + ' · step ' + st.cordLevel + '/2' + (st.deep ? ' · disk off' : '') : '') : '');
   if(text !== roseHole.fpsText){ roseHole.fpsText = text; rhFpsOut.textContent = text; }
   roseHole.fpsAt = now; roseHole.fpsN = 0; roseHole.fpsWorst = 0;
 }
@@ -17945,9 +18230,11 @@ function drawRoseHole(now){
   const sung = !micOn && gameMode !== 'play' && audioEl && isFinite(audioEl.duration) && audioEl.duration > 0;
   const song = sung ? { at: audioEl.currentTime, len: audioEl.duration } : null;   // where the song is: the ending's flare (a song of a known length; not the microphone, not the game)
   try{
+    roseBendTick();
     roseHole.api.frame(ctx, now, { w: viewW, h: viewH, dpr: Math.max(1, renderScale), phone: SMALL_SCREEN, trace: ROSE_HOLE_TRACE,
                                    bass: smoothBass, voice: smoothVoice, treble: smoothTreb, chorus: chorusness, warm: songWarm >= 1, beatMs: pulseMs, surgeAt: lastSurge, dance: roseHole.cam,
                                    playing: audioLive(), reduce: reduceMotion, song, tint: hexRGB(currentTheme[0]), core: coverMoodOn && coverWarm !== null ? 1 : 0, zone: lyricsSafeZone(),
+                                   fx: roseHole.fx, hold: roseStageHold(), rideIn: roseRideIn(),
                                    gapMs, budgetMs: FRAME_MS, mayClimb: gov.k >= 0.999 && !recScaleNow });
   }catch(e){                                               // its 3D picture was lost: it is put away, and built again on the next frame
     console.warn('Rose Black Hole:', e);
@@ -17958,6 +18245,7 @@ function drawRoseHole(now){
     dark(); return;
   }
   if(roseHole.fails && now - roseHole.failAt > 30000) roseHole.fails = 0;   // half a minute of good frames: an old loss is forgotten (only losses in a row mean it cannot be had here)
+  roseRideTick();
   if(roseHole.api.stats.wordsY > 0) lyricsKeepAbove(roseHole.api.stats.wordsY);   // the words glide up to just above the ring, so it shows (they covered the hole)
   roseHoleReadout(now, gapMs);
 }
@@ -17979,6 +18267,15 @@ function roseHoleLeave(){
   const p = document.createElement('p');
   p.textContent = '🌹 Rose Black Hole is a black hole in rose and gold that slow-dances with the song. The picture leans a very little, like breathing, a breath every few beats. The bass swells its warm glow and softly lets it fade, and the gas turns a little faster. The thin ring of light round the shadow glows softer and brighter with the singer, like a heartbeat. The top of the song sends small rose petals drifting round the disk and spiralling in. A chorus turns the whole picture a little warmer. 🎥 Camera (under the styles) says how much the eye moves. Gentle, as it comes: it holds its best angle and never goes up or down. It only flows to the right round the hole and comes closer: closer as the song lifts, and at a big change in the song one slow move, a glide in toward the ring or a longer sweep to the right. Still: it keeps its seat, and only the light dances. Full: all of its moves, up and down too. The disk is bands, like Saturn’s rings, some rose and some purple so you can tell them apart, and each flows at its own speed: the inner ones faster, the outer ones slower, all a little faster while the bass is full. In a song’s last ten seconds a soft gold flare swells, the eye draws back, and it is calm again by the last note. The Colour mood tints the outer disk, which is always pink to violet, never orange. The orange is on the inside only; with the ♫ cover mood, an orange or gold cover carries it a little further out there. With lyrics on, the words rise to just above the ring, so it shows. Nothing answers a single kick and nothing flickers. With Reduce Motion the sway is very slow, the glow, the ring and the petals hold steady, the eye keeps its seat, and the flare is half as strong. 📈 fps readout (under the styles) shows the pace in the corner.';
   hintEl.insertBefore(p, keys);
+  const q = document.createElement('p');
+  q.textContent = '🕳️ Fall in (under the styles, or shift+F) is a slow ride into the Rose Black Hole, about eleven seconds: the eye eases toward the ring until the disk runs off the edges, the black opens into a tunnel of pink curtains of light waving like an aurora, a soft gold glow swells once, and the view glides home. In the tunnel the bass makes the fall a little faster, the singer makes the curtains brighter, and the top of the song lights small sparkles on them. 🎢 Auto fall takes the ride by itself at the song’s biggest moment, once in a song at most, and never while Play mode is on. No ride starts in a song’s last 26 seconds: the ending is the song’s own. With Reduce Motion there is no fall, only a slow fade to the curtains and back.';
+  hintEl.insertBefore(q, keys);
+  const m = document.createElement('p');
+  m.textContent = '🌸 The Rose Black Hole has small moments of its own, each with a switch under the styles. Jets: at a big moment of the song two soft pink jets rise from its poles, hold, and fade. Star: a small warm star waits on a slow orbit, and at a big moment it stretches along its path and falls in. Twin: in a chorus a small second black hole glides in, the two go once slowly round each other, and it drifts away. Only one of these at a time, and never during a fall, the ending’s gold flare or the postcard. With Reduce Motion there are no jets and no twin, and the star only orbits, slowly. On a slow phone they are drawn more simply, and at the last step they wait. Three quiet things are always there, with switches too. Lensing: the stars near the hole are bent round it and swim a little with the bass. Slow time: in a quiet part of the song the petals near the ring slow down. Sparks: faint sparks leave the edge and fade, as if the hole were breathing. With Reduce Motion these stay, slower and fewer. On a slow phone the bent stars and the sparks are the first things to go. Tap the picture (or click it) and a petal is let go there; it goes slowly round the hole and in. And the lyrics bend a little round the hole, like a wide arch; they are straight in a recorded video.';
+  hintEl.insertBefore(m, keys);
+  const kk = document.createElement('kbd'), ks = document.createElement('span');
+  kk.textContent = '⇧F'; ks.textContent = 'Rose Black Hole: fall in 🕳️';
+  keys.appendChild(kk); keys.appendChild(ks);
 })();
 roseHoleUI();
 // ============ end Rose Black Hole ============
@@ -21389,6 +21686,12 @@ function draw(){
   ctx.globalCompositeOperation = 'source-over';
 
   if(astro.live && astroInMood()) astroPaint(now, 3, null, 0, 0, true);   // Lumina Astronaut, where Mood Mode's own picture has taken the frame from the Storms
+  // The live FX pad's picture (ghosts, the hall, the water, the frozen frame,
+  // the glow): over the scene, under the words' stars and the game's notes.
+  if(window.LiveFx){
+    const fxShake = LiveFx.paint(ctx, viewW, viewH, now, { bass: smoothBass, beatMs: pulseMs, play: gameMode === 'play', reduce: reduceMotion });
+    if(fxShake > shakeAmp) shakeAmp = Math.min(4.5, fxShake);
+  }
   drawLyricStars(now);
   if(gameMode === 'play') drawRhythm(now);
 
@@ -21410,7 +21713,347 @@ function draw(){
   if(beeOn || !beeCanvas.hidden) paintBee(now);   // Vision (bee, cat, deep sea, butterfly), before Pop's bloom reads it
   if(popOn) paintBloom();
   recTick(now);   // the take's frame, when one is due
+  postcardTick(now);   // the song's postcard: is this its biggest moment so far? (reads only; a copy of the frame when it is)
 }
+// ================== THE SONG'S POSTCARD ==================
+// When a song ends, one still picture of it to keep: the frame of its biggest
+// moment, the song's name and cover, and the line being sung then, on a calm
+// card in the room's colour.
+//
+// While the song plays, postcardTick (the last thing in each frame) reads
+// what the studio already knows (the section's loudness, the bass, how much
+// of a chorus this is, whether a line is being sung) into one number. Only
+// when that number beats the song's best so far, and at most once in
+// POSTCARD.TRY_MS, is the picture itself looked at: sixteen pixels by sixteen
+// of it, for how bright it is. If the two together still beat the best, the
+// frame is copied (the canvas's own pixels, so the screen's full detail, and
+// nothing of the page over it: no panel, no words, no score). So a frame is
+// read a handful of times in a song, and copied fewer.
+//
+// It only reads the game, the rooms, the lyrics and the recorder: nothing of
+// theirs is changed, and it stands down in Play mode (the score card is the
+// ending there) and with the mic (no song to end).
+const POSTCARD = {
+  START_S: 4, END_S: 1.5,     // not the opening seconds (a scene's reveal from black), nor the last (its fade)
+  TRY_MS: 900,                // the picture is looked at no more often than this...
+  KEEP_MS: 2500,              // ...and after a frame is kept, not again for this long
+  BEAT: 1.02,                 // a new peak has to beat the old by this much: a held chorus isn't copied over and over
+  LINE: 1.12,                 // a line being sung at that moment counts for this much more
+  LINE_BACK_S: 8,             // between two lines: the one just sung, if it began this lately
+  SIDE: 16,                   // the brightness reading's size
+};
+let postcardOn = loadPrefs().postcard !== false;
+const postcard = { file: null, best: 0, snap: null, has: false, line: '', at: 0, triedAt: -1e9, keptAt: -1e9, lastT: 0, done: false,
+                   open: false, held: false, blob: null, share: null, url: '', name: '', making: 0 };
+const postcardEl = document.getElementById('postcard'), pcImg = document.getElementById('pcImg'), pcNote = document.getElementById('pcNote'),
+      pcSave = document.getElementById('pcSave'), pcPhone = document.getElementById('pcPhone'), pcToggle = document.getElementById('pcToggle');
+const PC_TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+if(PC_TOUCH) pcPhone.textContent = '↗ Share';   // on the phone itself there is nowhere to "open" it: the same sheet, by its own name
+
+function postcardReset(){
+  postcard.best = 0; postcard.has = false; postcard.line = ''; postcard.at = 0;
+  postcard.triedAt = postcard.keptAt = -1e9; postcard.done = false;
+}
+// The line being sung at the song's clock, or the one only just sung.
+function postcardLine(){
+  if(!lyr || !lyr.lines || !lyr.lines.length || !audioEl) return '';
+  const t = lyricClock();
+  let i = lyricLineAt(lyr.lines, t);
+  for(let back = 0; i >= 0 && back < 2; i--, back++){
+    const l = lyr.lines[i], text = String((l && l.text) || '').replace(/\s+/g, ' ').trim();
+    if(text) return back === 0 || t - l.t < POSTCARD.LINE_BACK_S ? text : '';
+  }
+  return '';
+}
+// How bright the picture is, 0..1, from a 16 × 16 copy of it. A new small
+// canvas each time: one that is read again and again is moved off the
+// graphics card by the browser, and then every copy into it would fetch the
+// whole big picture back.
+function postcardLight(src){
+  try{
+    const c = document.createElement('canvas'), n = POSTCARD.SIDE;
+    c.width = c.height = n;
+    const x = c.getContext('2d');
+    x.drawImage(src, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data;
+    let sum = 0;
+    for(let i = 0; i < d.length; i += 4) sum += d[i]*0.2126 + d[i + 1]*0.7152 + d[i + 2]*0.0722;
+    return Math.min(1, sum/(n*n*255)*2.5);   // (these rooms are light on dark: two fifths lit is as bright as they get)
+  }catch(e){ return 0.5; }
+}
+// The frame as it is on screen, into the postcard's own copy: the picture (or
+// an eye's picture of it, with Vision on), Pop's look, and the Light setting.
+function postcardKeep(){
+  const eye = beeCanvas.width ? eyeShare() : 0;
+  const w = canvas.width, h = canvas.height;   // the canvas's real pixels, not the page's points
+  if(w < 2 || h < 2 || Math.abs(w - viewW*renderScale) > 2) return false;   // (a canvas that has not been given its size yet is 300 × 150: never that)
+  if(!postcard.snap) postcard.snap = document.createElement('canvas');
+  const s = postcard.snap;
+  if(s.width !== w || s.height !== h){ s.width = w; s.height = h; }
+  const x = s.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1;
+  x.globalCompositeOperation = 'copy';
+  if('filter' in x) x.filter = popOn ? popFilter(pop.w) : 'none';
+  x.drawImage(eye >= 1 ? beeCanvas : canvas, 0, 0, w, h);
+  x.globalCompositeOperation = 'source-over';
+  if(eye > 0 && eye < 1){ x.globalAlpha = eye; x.drawImage(beeCanvas, 0, 0, w, h); x.globalAlpha = 1; }
+  if('filter' in x) x.filter = 'none';
+  paintPopInto(x, w, h);
+  if(brightness < 100){ x.fillStyle = 'rgba(0,0,0,' + (1 - brightness/100).toFixed(3) + ')'; x.fillRect(0, 0, w, h); }
+  return true;
+}
+// Once a frame, after everything is painted.
+function postcardTick(now){
+  if(!audioEl || !audioEl.src) return;
+  // A card left open goes by itself when music starts again (the next song
+  // of the list, or this one played again), unless a hand is on it.
+  if(postcard.open && !postcard.held && !audioEl.paused && !audioEl.ended && audioEl.currentTime > 0.4) postcardClose();
+  if(!postcardOn || micOn || gameMode === 'play'){ postcard.has = false; return; }
+  const t = audioEl.currentTime || 0;
+  if(audioEl.ended){
+    if(!postcard.done){ postcard.done = true; if(postcard.has && lastFile === postcard.file) postcardShow(); }
+    return;
+  }
+  if(lastFile !== postcard.file || postcard.done || (t < 1 && postcard.lastT > 3)){ postcardReset(); postcard.file = lastFile; }   // another song, this one from the top, or played on after its end
+  postcard.lastT = t;
+  if(audioEl.paused || audioEl.seeking) return;
+  const dur = audioEl.duration;
+  if(t < POSTCARD.START_S || (dur && t > dur - POSTCARD.END_S)) return;
+  if(now - postcard.triedAt < POSTCARD.TRY_MS || now - postcard.keptAt < POSTCARD.KEEP_MS) return;
+  // The sound's side of it: this section's loudness, the bass swell, the chorus.
+  let sound = moodFast*0.55 + smoothBass*0.3 + chorusness*0.15;
+  if(!(sound*POSTCARD.LINE > postcard.best*POSTCARD.BEAT)) return;   // even with a line and a picture at its brightest it would not win
+  const line = postcardLine();
+  if(line) sound *= POSTCARD.LINE;
+  if(!(sound > postcard.best*POSTCARD.BEAT)) return;
+  postcard.triedAt = now;
+  const eye = beeCanvas.width ? eyeShare() : 0;
+  const score = sound*(0.65 + 0.35*postcardLight(eye >= 1 ? beeCanvas : canvas));
+  if(!(score > postcard.best*POSTCARD.BEAT)) return;
+  if(!postcardKeep()) return;
+  postcard.best = score; postcard.has = true; postcard.line = line; postcard.at = t; postcard.keptAt = now;
+}
+
+// --- The card ---------------------------------------------------------------
+// The room's colour for the card: its hue, kept soft, and never red (a red or
+// orange-red room gives the card its nearest calm neighbour instead).
+function postcardHue(){
+  let rgb = [150, 140, 255];
+  try{
+    const v = (getComputedStyle(titleCard).getPropertyValue('--room') || '').split(',').map(Number);
+    if(v.length === 3 && v.every(Number.isFinite)) rgb = v;
+  }catch(e){}
+  let [h, s] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+  if(h >= 335 || h < 12) h = 318;          // red → orchid
+  else if(h < 30) h = 36;                  // orange-red → amber
+  return { h, s: Math.min(0.62, s), rgb: hslToRgb(h, Math.min(0.62, s), 0.72) };
+}
+function postcardFit(c, text, max){
+  if(c.measureText(text).width <= max) return text;
+  while(text.length > 1 && c.measureText(text + '…').width > max) text = text.slice(0, -1).trimEnd();
+  return text + '…';
+}
+function postcardWrap(c, text, max, rows){
+  const out = [];
+  let line = '';
+  for(const word of text.split(' ')){
+    const next = line ? line + ' ' + word : word;
+    if(line && c.measureText(next).width > max){ out.push(line); line = word; } else line = next;
+  }
+  if(line) out.push(line);
+  if(out.length > rows){ out.length = rows; out[rows - 1] = postcardFit(c, out[rows - 1] + ' …', max); }
+  return out.map(l => postcardFit(c, l, max));
+}
+function postcardClock(s){ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0'); }
+// The card's picture: the frame with a soft edge and a glow in the room's
+// colour, and under it the line, the cover and the song's name. Measured in
+// hundredths of the frame's short side, so a phone's card and a wide screen's
+// are the same card.
+function postcardPaint(){
+  const f = postcard.snap, fw = f.width, fh = f.height, u = Math.min(fw, fh)/100;
+  const { h, s, rgb } = postcardHue(), room = rgb.join(',');
+  const title = (titleCardName.textContent || groomSongName(currentTrackName) || 'Sound Studio').trim();
+  const artist = (titleCardArtist.textContent || '').trim();
+  const cover = !titleCardArt.hidden && titleCardArt.complete && titleCardArt.naturalWidth ? titleCardArt : null;
+  const m = Math.round(6*u), textW = fw - 4*u;
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+  const lineFont = 'italic 400 ' + (4*u).toFixed(1) + 'px ' + SERIF;
+  x.font = lineFont;
+  const lines = postcard.line ? postcardWrap(x, '“' + postcard.line + '”', textW, 2) : [];
+  const lineH = 5.6*u, coverS = 10*u;
+  const bandH = 5.5*u + (lines.length ? lines.length*lineH + 4*u : 0) + coverS + 5*u + 2.4*u;
+  c.width = fw + 2*m; c.height = Math.round(m + fh + bandH + m*0.7);
+  const W = c.width, H = c.height;
+  const box = (bx, by, bw, bh, r) => { x.beginPath(); if(x.roundRect) x.roundRect(bx, by, bw, bh, r); else x.rect(bx, by, bw, bh); };
+  // the paper: the room's hue, nearly dark
+  const paper = x.createLinearGradient(0, 0, 0, H);
+  paper.addColorStop(0, 'hsl(' + h.toFixed(0) + ',' + Math.round(18 + s*45) + '%,10%)');
+  paper.addColorStop(1, 'hsl(' + h.toFixed(0) + ',' + Math.round(18 + s*50) + '%,5%)');
+  x.fillStyle = paper; x.fillRect(0, 0, W, H);
+  const halo = x.createRadialGradient(W/2, m + fh/2, 0, W/2, m + fh/2, Math.hypot(W, H)*0.6);
+  halo.addColorStop(0, 'rgba(' + room + ',0.16)'); halo.addColorStop(1, 'rgba(' + room + ',0)');
+  x.fillStyle = halo; x.fillRect(0, 0, W, H);
+  // the frame: its glow, the picture, a hairline
+  const rad = 2.4*u;
+  x.save();
+  x.shadowColor = 'rgba(' + room + ',0.5)'; x.shadowBlur = 7*u;
+  box(m, m, fw, fh, rad); x.fillStyle = '#05050c'; x.fill();
+  x.restore();
+  x.save(); box(m, m, fw, fh, rad); x.clip(); x.drawImage(f, m, m); x.restore();
+  x.lineWidth = Math.max(1, 0.22*u);
+  box(m, m, fw, fh, rad); x.strokeStyle = 'rgba(255,255,255,0.2)'; x.stroke();
+  box(m - 1.1*u, m - 1.1*u, fw + 2.2*u, fh + 2.2*u, rad + 1.1*u); x.strokeStyle = 'rgba(' + room + ',0.26)'; x.stroke();
+  // the line sung then
+  let y = m + fh + 5.5*u;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if(lines.length){
+    x.font = lineFont; x.fillStyle = 'hsl(' + h.toFixed(0) + ',' + Math.round(s*70) + '%,86%)';
+    for(const l of lines){ x.fillText(l, W/2, y + lineH/2); y += lineH; }
+    y += 4*u;
+  }
+  // the cover (small) and the song's name beside it, the pair centred
+  const nameFont = '700 ' + (3.5*u).toFixed(1) + 'px ' + SANS, artistFont = '500 ' + (2.5*u).toFixed(1) + 'px ' + SANS;
+  const gap = cover ? 2.6*u : 0, nameMax = textW - (cover ? coverS + gap : 0);
+  x.font = nameFont; const nameT = postcardFit(x, title, nameMax), nameW = x.measureText(nameT).width;
+  x.font = artistFont; const artistT = artist ? postcardFit(x, artist, nameMax) : '', artistW = artistT ? x.measureText(artistT).width : 0;
+  const groupW = (cover ? coverS + gap : 0) + Math.max(nameW, artistW);
+  let gx = (W - groupW)/2;
+  if(cover){
+    const side = Math.min(cover.naturalWidth, cover.naturalHeight);
+    x.save(); box(gx, y, coverS, coverS, 1.4*u); x.clip();
+    x.drawImage(cover, (cover.naturalWidth - side)/2, (cover.naturalHeight - side)/2, side, side, gx, y, coverS, coverS);
+    x.restore();
+    box(gx, y, coverS, coverS, 1.4*u); x.strokeStyle = 'rgba(255,255,255,0.18)'; x.stroke();
+    gx += coverS + gap;
+  }
+  x.textAlign = cover ? 'left' : 'center';
+  const tx = cover ? gx : W/2, mid = y + coverS/2;
+  x.font = nameFont; x.fillStyle = '#eeecf6'; x.fillText(nameT, tx, artistT ? mid - 1.9*u : mid);
+  if(artistT){ x.font = artistFont; x.fillStyle = 'rgba(238,236,246,0.66)'; x.fillText(artistT, tx, mid + 2.3*u); }
+  y += coverS + 5*u;
+  // the foot: where and when
+  x.textAlign = 'center';
+  x.font = '600 ' + (1.75*u).toFixed(1) + 'px ' + SANS;
+  if('letterSpacing' in x) x.letterSpacing = (0.22*u).toFixed(2) + 'px';
+  x.fillStyle = 'rgba(' + room + ',0.72)';
+  const day = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  x.fillText(('Sound Studio  ·  ' + day + '  ·  ' + postcardClock(postcard.at)).toUpperCase(), W/2, y + 1.2*u);
+  return { canvas: c, room, title };
+}
+function postcardFileName(title){
+  const base = String(title || '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 48) || 'Song';
+  return base + ' - postcard.png';   // (a plain hyphen: Chrome drops the whole name of a download that has a long dash in it)
+}
+// The song has ended: paint the card, make its file, and bring it in.
+function postcardShow(){
+  if(!postcard.has || !postcard.snap) return;
+  const mine = ++postcard.making;
+  let made = null;
+  try{ made = postcardPaint(); }catch(e){ return; }
+  postcard.has = false;
+  const done = (blob)=>{
+    made.canvas.width = made.canvas.height = 0;   // the big canvases are given back: the card is a file now
+    if(postcard.snap){ postcard.snap.width = postcard.snap.height = 0; postcard.snap = null; }
+    if(!blob || mine !== postcard.making || !postcardOn) return;
+    if(audioEl && !audioEl.ended) return;   // the next song is already on
+    if(postcard.url) URL.revokeObjectURL(postcard.url);
+    postcard.blob = blob; postcard.name = postcardFileName(made.title);
+    postcard.share = null;
+    try{ postcard.share = new File([blob], postcard.name, { type: 'image/png' }); }catch(e){}   // made now, so a press can hand it straight to the share sheet
+    postcard.url = URL.createObjectURL(blob);
+    pcImg.alt = 'Postcard of ' + made.title;
+    pcImg.onload = ()=>{
+      if(mine !== postcard.making) return;
+      postcardEl.style.setProperty('--room', made.room);
+      pcNote.textContent = PC_TOUCH ? 'Save, or press and hold the picture' : '';
+      postcard.open = true; postcard.held = false;
+      postcardEl.hidden = false;
+      void postcardEl.offsetWidth;   // (so the fade starts from nothing)
+      postcardEl.classList.add('on');
+    };
+    pcImg.src = postcard.url;
+  };
+  try{ made.canvas.toBlob(done, 'image/png'); }catch(e){ done(null); }
+}
+function postcardClose(){
+  if(!postcard.open) return;
+  postcard.open = false;
+  postcard.making++;
+  postcardEl.classList.remove('on');
+  setTimeout(()=>{
+    if(postcard.open) return;
+    postcardEl.hidden = true;
+    pcImg.removeAttribute('src');
+    if(postcard.url){ URL.revokeObjectURL(postcard.url); postcard.url = ''; }
+    postcard.blob = postcard.share = null;
+  }, reduceMotion ? 260 : 1200);
+}
+function postcardCanShare(){
+  try{ return !!(postcard.share && navigator.share && navigator.canShare && navigator.canShare({ files: [postcard.share] })); }catch(e){ return false; }
+}
+// The sheet; true = handed over, false = closed without choosing, null = no sheet here.
+async function postcardShareSheet(){
+  if(!postcardCanShare()) return null;
+  try{ await navigator.share({ files: [postcard.share] }); return true; }
+  catch(e){ return e && e.name === 'AbortError' ? false : null; }
+}
+function postcardDownload(){
+  const a = document.createElement('a');
+  a.href = postcard.url; a.download = postcard.name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+// Save: on a phone the share sheet ("Save Image" puts it in Photos); in a
+// browser a download; in the Mac app the same download, which asks where.
+pcSave.onclick = async ()=>{
+  pcSave.blur();
+  if(!postcard.blob) return;
+  postcard.held = true;
+  if(PC_TOUCH){
+    const went = await postcardShareSheet();
+    if(went === true){ pcNote.textContent = 'Done'; return; }
+    if(went === false) return;
+  }
+  postcardDownload();
+  pcNote.textContent = window.studioApp ? '' : PC_TOUCH ? 'Saved to Downloads (in Files)' : 'Saved to Downloads';
+};
+// Open on phone: the share sheet, wherever there is one (AirDrop, Messages…).
+// The Mac app has its own (see 'share-postcard' in app/main.js). A browser
+// with no sheet says what to do instead.
+pcPhone.onclick = async ()=>{
+  pcPhone.blur();
+  if(!postcard.blob) return;
+  postcard.held = true;
+  if(window.studioApp && window.studioApp.sharePostcard){
+    let ok = false;
+    try{ ok = await window.studioApp.sharePostcard(await postcard.blob.arrayBuffer(), postcard.name); }catch(e){}
+    pcNote.textContent = ok ? 'Choose AirDrop or Messages to send it to your phone' : 'Could not open the share menu: save the card, then AirDrop it';
+    return;
+  }
+  const went = await postcardShareSheet();
+  if(went === null) pcNote.textContent = 'No share sheet in this browser: save the card, then AirDrop or message it to your phone';
+};
+document.getElementById('pcClose').onclick = postcardClose;
+postcardEl.addEventListener('pointerdown', (e)=>{ if(e.target === postcardEl) postcardClose(); else postcard.held = true; });   // a press beside the card puts it away
+pcImg.addEventListener('pointerenter', ()=>{ postcard.held = true; });
+// Esc puts the card away, and goes no further while it is up.
+window.addEventListener('keydown', (e)=>{
+  if(!postcard.open || e.key !== 'Escape') return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  postcardClose();
+}, true);
+function postcardUI(){ pcToggle.classList.toggle('loaded', postcardOn); pcToggle.setAttribute('aria-pressed', postcardOn ? 'true' : 'false'); }
+pcToggle.onclick = ()=>{
+  postcardOn = !postcardOn;
+  savePref('postcard', postcardOn);
+  postcardUI();
+  if(!postcardOn){ postcardClose(); postcardReset(); if(postcard.snap){ postcard.snap.width = postcard.snap.height = 0; postcard.snap = null; } }
+  pcToggle.blur();
+};
+postcardUI();
+// ================== end THE SONG'S POSTCARD ==================
+
 // --- Which version is this ---------------------------------------------------
 // At the foot of the panel: when the studio's own file was last changed. A
 // rebuilt Mac app on disk doesn't refresh a window that is already open, and
