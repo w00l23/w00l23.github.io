@@ -403,6 +403,7 @@ const NOWLIGHT = {
       STRIDE_S: [0.85, 1.4],   // ...and takes no less than the first of these, no more than the second
       RUN_S: 7, PACE: [0.7, 1.15], FLOOR: 0.7,   // as the train's, but he is never made to dawdle (FLOOR: frames a second, at the least)
       TO: 0.8, IN_S: 1.2, BREAK_S: 1.2,
+      SHORT: { SIZE: 0.8, PACE: 0.36, TO: 0.9 },   // where the view is short (an upright phone) he is smaller and slower, so he is not gone in a moment
       CARRY: 0.25, RISE: 0.12, GOLD: 0.35,
       LIGHT: 0.95,        // ← how bright the smoke inside him is, against RIDER_BONES
       EDGE_STEP: 0.055, EDGE_SIZE: 0.14, EDGE_LIGHT: 0.22,   // ← what forms his shape: beads of smoke this far apart along his edges (his units), this large and this bright
@@ -3375,7 +3376,7 @@ function createGhosts(base, dance, seed){
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
               active: false, kind: '', still: false, phase: '', t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
               rider: { on: false, gait: null } };
-  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, emit: 0, hoof: 0, gait: 0 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
+  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, emit: 0, hoof: 0, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
@@ -3470,9 +3471,12 @@ function createGhosts(base, dance, seed){
       d -= m; }
   }
   function beginRider(o, share){
-    const len = (H.front - H.back)*base.filmH*RN.SIZE/base.pitch;
+    const short = o.right - o.left < T.SHORT_VIEW, S_ = RN.SHORT;
+    RD.size = short ? S_.SIZE : 1;
+    const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: RN.RUN_S, TO: S_.TO } : RN;
+    const len = (H.front - H.back)*base.filmH*RN.SIZE*RD.size/base.pitch;
     RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.emit = 0; RD.hoof = 0; RD.gait = 0;
-    course(RD, o, len, o.c + RN.TO*(o.right - o.c) - (o.left - 0.3), RN);
+    course(RD, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
     // his smoke, held to his bones: how far along its bone, how far across it, and how big
     let i = 0;
     HB.forEach((b, bi) => { const n = Math.max(2, Math.round(b[1]*share));
@@ -3614,7 +3618,7 @@ function createGhosts(base, dance, seed){
   }
   function rider(dt, along){
     if(!appear(RN.IN_S)) return;
-    const k = base.filmH*RN.SIZE, perFrame = k/base.pitch;
+    const k = base.filmH*RN.SIZE*RD.size, perFrame = k/base.pitch;
     if(!G.still){
       RD.to += along;
       RD.head = Math.min(lastU, RD.head + RD.pace*dt + along);
