@@ -481,6 +481,7 @@ const NOWLIGHT = {
     // where it is: all of it in the empty sky above the strip, dark by the cards and the words
     DARK: 0.13,           // ← how much of it is left by the strip (0: none)
     BELOW: 0.3,           // ...and under the strip, at the most
+    ROSE_DARK: 0.065,     // ← Rose, the larger nebula: less of it by the strip, so the strip stays as dark as before
     NEAR: [1.1, 2.2],     // it stays that dark to this far above the strip's middle, and is all there by this far (in half heights of the film on the screen)...
     RISE: 0.12, FALL: 0.2,   // ...and this much of the screen's height farther (above · below)
     WIDE: 0.5,            // the ending, the whole film in view: this much of it everywhere
@@ -521,7 +522,7 @@ const NOWLIGHT = {
     ROSE_TEAL: [0.10, 0.66, 0.66], WISPS: 0.3,   // ← the near wisps' teal, and how bright (faint: away from the core, and where the body is thin)
     // rose: its core, big and bold: a hot magenta middle, red round it, then the rose light; soft-rolled, never clipped flat
     CORE_AT: [0.57, 0.8], // ← where it is on the screen: from the left, from the bottom
-    CORE_R: [0.0079, 0.0495, 0.12, 0.32],     // how wide the hot middle is, its red glow, the bloom, and the halo the clouds turn rose in (squared, in screen heights)
+    CORE_R: [0.0079, 0.0495, 0.12, 0.92],     // how wide the hot middle is, its red glow, the bloom, and the halo the clouds turn rose in (squared, in screen heights)
     CORE_LIGHT: [4.6, 0.85, 0.22],          // ← how bright the hot middle, the glow and the bloom are (rolled off softly toward full, the hue kept)
     CORE_HOT: [1, 0.2, 0.62],             // the hot middle: magenta
     CORE_RED: [1, 0.05, 0.16],              // ...and its glow, red
@@ -534,6 +535,7 @@ const NOWLIGHT = {
     COCOON_RIM: 0.9,     // ← how bright its lit edges are
     DUST_STRIP: 0.6,      // ← the dust by the strip: the fade to dark there is ragged dust, not a smooth gradient
     // rose: light from the baby stars, beaming out through the gas in wide slow wings
+    LIGHT_HALO: 0.32,     // (the halo's size the light's dust is measured in: kept as it was when the nebula grew, so the light, the petals and their dust stay just as they were)
     RAY_DUST: [0.26, 0.36, 0.50, 0.66],    // the dust that stops the beams (where the cocoon was before the core grew: the turning light is kept just as it was)
     RAYS: 3,              // how many beams (two wings opposite, a third fainter)
     RAY_W: [0.05, 0.22],  // how wide a beam is at the core, and far out (it spreads like a wing)
@@ -4012,9 +4014,9 @@ function nebColours(warm, out, look){
 // How much of the clouds is left at a place: above > 0 is that far above the
 // strip's middle (in screen heights), half the film's half height there.
 // (NEB_FS below is this, in the shader.)
-function nebShade(above, half, wide){
-  const B = NOWLIGHT.NEB, a = B.NEAR[0]*half, b = B.NEAR[1]*half;
-  const sh = B.DARK + (1 - B.DARK)*sstep(a, b + B.RISE, above) + (B.BELOW - B.DARK)*sstep(a, b + B.FALL, -above);
+function nebShade(above, half, wide, look){
+  const B = NOWLIGHT.NEB, a = B.NEAR[0]*half, b = B.NEAR[1]*half, dk = B.DARK + (B.ROSE_DARK - B.DARK)*clamp01(look || 0);   // (look 1: Rose)
+  const sh = dk + (1 - dk)*sstep(a, b + B.RISE, above) + (B.BELOW - dk)*sstep(a, b + B.FALL, -above);
   return sh + (B.WIDE - sh)*clamp01(wide || 0);
 }
 // ...and how much is left where the page's own words are: off is how far a place is from the words' middle, half their half height (both in screen heights).
@@ -4105,14 +4107,14 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  float dn = smoothstep(0.36, 0.60, 0.6*mid + 0.4*w.x + 0.15*(ridge - 0.5));',                                                         // the dust's own pattern
   '  float rc = r*' + GL(1/Math.sqrt(B.CORE_R[3])) + ', coc = smoothstep(' + GL(B.COCOON[0]) + ', ' + GL(B.COCOON[1]) + ', rc)*(1.0 - smoothstep(' + GL(B.COCOON[2]) + ', ' + GL(B.COCOON[3]) + ', rc))*dn;',   // the cocoon: dust in a ring round the core
   '  float lit = coc*(1.0 - coc)*4.0*(1.0 - smoothstep(' + GL(B.COCOON[0]) + ', ' + GL(B.COCOON[2]) + ', rc));',                          // ...its inner edges, lit by the core
-  '  float cr = r*' + GL(1/Math.sqrt(B.CORE_R[3])) + ', cocR = smoothstep(' + GL(B.RAY_DUST[0]) + ', ' + GL(B.RAY_DUST[1]) + ', cr)*(1.0 - smoothstep(' + GL(B.RAY_DUST[2]) + ', ' + GL(B.RAY_DUST[3]) + ', cr))*dn;',
+  '  float cr = r*' + GL(1/Math.sqrt(B.LIGHT_HALO)) + ', cocP = smoothstep(' + GL(B.COCOON[0]) + ', ' + GL(B.COCOON[1]) + ', cr)*(1.0 - smoothstep(' + GL(B.COCOON[2]) + ', ' + GL(B.COCOON[3]) + ', cr))*dn, cocR = smoothstep(' + GL(B.RAY_DUST[0]) + ', ' + GL(B.RAY_DUST[1]) + ', cr)*(1.0 - smoothstep(' + GL(B.RAY_DUST[2]) + ', ' + GL(B.RAY_DUST[3]) + ', cr))*dn;',
   '  float ang = atan(cc.y, cc.x*0.8), ray = 0.0;',
   '  for(int k = 0; k < ' + B.RAYS + '; k++){ float a0 = uRayAng + 3.14159*float(k) + 1.3*float(k/2), wd = ' + GL(B.RAY_W[0]) + ' + ' + GL(B.RAY_W[1] - B.RAY_W[0]) + '*min(1.0, r*2.5); ray += (k < 2 ? 1.0 : 0.45)*exp(-(1.0 - cos(ang - a0))/(wd*wd)); }',   // wings of light, wider as they go
   '  ray *= exp(-r/' + GL(B.RAY_LEN) + ')*smoothstep(0.02, 0.1, r)*(0.25 + dM + 0.6*dF)*(1.0 - 0.8*cocR)*uRay;',                         // seen where they pass through gas; the cocoon's dust stops them
   '  float clear = smoothstep(' + GL(B.CORE_CLEAR[0]) + ', ' + GL(B.CORE_CLEAR[1]) + ', vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)));',   // (the strip stays dark)
   '  vec2 q0 = cc*uCore.z; float sr = 0.0;',
   ...nebPetals(B),
-  '  sr *= (0.2 + dM + 0.6*dF)*(1.0 - 0.8*coc)*uStar*clear;',                                                                      // the petals, seen in the gas, stopped by the cocoon
+  '  sr *= (0.2 + dM + 0.6*dF)*(1.0 - 0.8*cocP)*uStar*clear;',                                                                      // the petals, seen in the gas, stopped by the cocoon
   '  vec3 colR = uRViolet*dF*' + GL(B.VEIL) + '*(1.0 + 0.6*halo)',                                                                       // far: a dim violet veil
   '            + mix(uRViolet, uRose, smoothstep(0.2, 0.8, halo))*(dM*(' + GL(B.BODY[0]) + ' + ' + GL(B.BODY[1]) + '*halo) + rim*' + GL(B.RIM) + ')',   // middle: violet, turning rose by the core
   '            + vec3(' + B.ROSE_TEAL.map(GL).join(', ') + ')*dN*(1.0 - 0.7*dM)*(1.0 - 0.6*halo)*' + GL(B.WISPS) + '',                       // near: faint teal wisps
@@ -4125,7 +4127,7 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  vec3 col = mix(colV, colR, uLook);',
   '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
-  '  float sh = ' + GL(B.DARK) + ' + ' + GL(1 - B.DARK) + '*smoothstep(a, b + ' + GL(B.RISE) + ', above) + ' + GL(B.BELOW - B.DARK) + '*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
+  '  float dk = mix(' + GL(B.DARK) + ', ' + GL(B.ROSE_DARK) + ', uLook), sh = dk + (1.0 - dk)*smoothstep(a, b + ' + GL(B.RISE) + ', above) + (' + GL(B.BELOW) + ' - dk)*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
   '  sh *= 1.0 - ' + GL(B.DUST_STRIP) + '*uLook*dn*(1.0 - sh);',   // (Rose: the fade to dark by the strip is ragged dust)
   '  col *= mix(sh, ' + GL(B.WIDE) + ', uWide)*(1.0 - ' + GL(B.WORDS) + '*uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(vUv.y - uBand.x))));',   // (nebWords)
   '  gl_FragColor = vec4(sqrt(max(col, 0.0)) + (h(vUv*uRes + 0.37) - 0.5)/255.0, 1.0);',     // (kept as its root, with a grain: the dark of it has no steps when it is laid over the sky)
