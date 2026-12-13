@@ -443,6 +443,64 @@ const NOWLIGHT = {
     // the pace guard: when frames run long the dots are thinned first, before the page makes the picture smaller
     DIAL: { SHARES: [1, 0.7, 0.5, 0.35], SLOW: 1.14, CLEAN: 1.045, DOWN_S: 1, UP_S: 10, EASE_S: 0.8 },   // the share of the dots drawn, step by step · a frame's gap over SLOW times the screen's own for DOWN_S: a step down; under CLEAN for UP_S: a step up (a step up that does not hold waits twice as long)
   },
+  // Nebula 🌌 (a switch: the page says o.neb, and which look in o.nebLook; without it the sky is as it was, to the pixel)
+  NEB: {
+    FADE_S: 1.4,          // the switch eases it in, and out, over about this long
+    LEVEL: 0.8,           // ← how bright it is
+    EYE: 0.5,             // ← ...and this much of that through the butterfly's eye (o.eye): that eye makes every colour richer
+    EYE_S: 0.8,           // (eased over about this long)
+    END: 0.75,            // ...and through the ending, when the lit film is the picture
+    // where it is: all of it in the empty sky above the strip, dark by the cards and the words
+    DARK: 0.13,           // ← how much of it is left by the strip (0: none)
+    BELOW: 0.3,           // ...and under the strip, at the most
+    NEAR: [1.1, 2.2],     // it stays that dark to this far above the strip's middle, and is all there by this far (in half heights of the film on the screen)...
+    RISE: 0.12, FALL: 0.2,   // ...and this much of the screen's height farther (above · below)
+    WIDE: 0.5,            // the ending, the whole film in view: this much of it everywhere
+    WORDS: 0.6,           // ← where the page's own words are (o.band), this much of it is taken away again...
+    WORDS_SOFT: 0.1,      // ...fading out over this much of the screen's height above and below them
+    // its clouds: three depths, far, middle and near
+    SCALE: 2.6,           // how much cloud a screen's height shows (more: smaller clouds)
+    TALL: 1.9,            // ...and an upright phone this many times more, so its narrow view is not one cloud
+    FREQ: [0.7, 1.5, 3.1],       // how fine each depth's cloud is: far, middle, near
+    DEPTH: [0.25, 0.45, 0.7],    // ← how far each depth slides across the screen as the eye turns and travels, as a share of what the stars do (parallax)
+    TURN: 3.9, TRAVEL: 0.02,     // ...the stars' own: this far for a radian the eye turns (in SCALE's units) · and this far for a frame it travels
+    DRIFT: [0.002, 0.004, 0.007],    // ← each depth's own slow drift across the screen, a second (in SCALE's units: the near one is about a quarter of a hundredth of the screen's height)
+    LANES: 0.6,           // how dark the dust lanes are (0: none)
+    // the bass: a glow that swells, softly
+    SWELL: 0.24,          // ← this much brighter at the bass's fullest...
+    CORE: 1.3,            // ...and the thick of the cloud glows this much more
+    SWELL_UP: 0.55, SWELL_DOWN: 1.9,   // seconds: how slowly it rises, and settles (a passage, never a beat)
+    // the lit card: its colour leans the clouds a little (warm on a red card, cool on a blue one)
+    TINT: 0.45,           // ← how far, at the most (0: not at all)
+    TINT_S: 2.6,          // eased over about this long
+    PROBE_S: 1.5,         // the card under the light is looked at this often
+    // its looks. Each is three colours (the cloud's dark, its body, its light), and where a warm and a cool card lean them
+    LOOKS: {
+      rose:   { BASE: [[0.07, 0.13, 0.46], [0.45, 0.16, 0.50], [1.00, 0.40, 0.50]],          // a warm rose core, fading to navy: navy, plum, rose
+                WARM: [[0.11, 0.10, 0.40], [0.54, 0.16, 0.42], [1.00, 0.44, 0.46]],          // ...leaning warm: a redder plum, a warmer rose
+                COOL: [[0.05, 0.14, 0.54], [0.38, 0.16, 0.60], [0.90, 0.38, 0.66]] },        // ...leaning cool: a bluer navy, the rose toward orchid
+      violet: { BASE: [[0.16, 0.05, 0.42], [0.34, 0.12, 0.78], [0.05, 0.66, 0.64]],          // deep violet, teal edges: deep, violet, teal
+                WARM: [[0.30, 0.05, 0.36], [0.60, 0.13, 0.62], [0.36, 0.42, 0.74]],          // ...leaning warm: plum, rose-violet, and a dusk blue at the edges
+                COOL: [[0.08, 0.06, 0.46], [0.20, 0.16, 0.86], [0.03, 0.64, 0.80]] },        // ...leaning cool: blue-violet, and a bluer teal
+    },
+    LOOK: 'rose',         // ← the look it has unless the page names another (o.nebLook)
+    LOOK_S: 1.6,          // one look turns into the other over about this long
+    // rose: its core, a soft round glow in the upper sky
+    CORE_AT: [0.57, 0.8], // ← where it is on the screen: from the left, from the bottom
+    CORE_R: [0.022, 0.2], // how wide its bright middle is, and the rose round it (squared, in screen heights)
+    CORE_SLIDE: 0.3, CORE_MOST: 0.3,   // it slides with the far clouds, this share of their way, and never more than this much of the screen from its place
+    CORE_PEAK: [1, 0.94, 0.61],        // its middle leans the rose toward this: a pale warm light
+    CORE_TALL: 1.9,       // an upright phone: the core is this many times smaller, so its narrow view still fades to navy
+    // its stars: three sizes; a few twinkle, the rest are steady
+    STARS: [520, 140, 36], STAR_PX: [[2.6, 3.8], [5, 7], [12, 18]],   // how many of each · how wide, in points
+    STARS_SMALL: 0.6,     // a small screen draws this share of them
+    TWINKLE: [0.06, 0.15, 0.3],  // the share of each size that twinkles...
+    TWINKLE_DEPTH: 0.6,   // ...dimming this far, each on its own slow wave
+    // its cost: the clouds are worked out small and laid over the sky (they are soft: nothing is lost)
+    PIXELS: 130e3, PIXELS_SMALL: 110e3,   // at the most this many pixels of cloud (a small screen: fewer)
+    OCTAVES: 5, OCTAVES_SMALL: 4,        // how fine the cloud's noise is
+    SKIP_UNDER: 0.75,     // the page's quality under this: the clouds are worked out every second frame
+  },
 };
 // The water's shape: the numbers its shader and silkWater/silkGold below share.
 const SILK_F = { K1: 4.2, W1: 1.5, Q1: 1.1, A1: 0.5,          // the long folds
@@ -2957,6 +3015,110 @@ const STAR2_VS = [                                                              
   '  vCol = aCol*tw*uLevel; gl_PointSize = aSize*uDpr; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0);',
   '}'].join('\n');
 
+// ---- Nebula 🌌: gas clouds behind the strip (the parts that need no browser) ----
+// How warm a colour is: 1 a red, -1 a blue, 0 a grey or a green (r, g, b: 0..1).
+function nebWarmth(r, g, b){
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+  if(!(hi > 0.02)) return 0;
+  const sat = (hi - lo)/hi;
+  return Math.max(-1, Math.min(1, (r - b)/hi*1.5))*sstep(0.06, 0.4, sat);
+}
+// A look's three colours for a card that warm (its dark, its body, its light: nine numbers into out).
+function nebColours(warm, out, look){
+  const B = NOWLIGHT.NEB, K = B.LOOKS[look] || B.LOOKS[B.LOOK], to = warm >= 0 ? K.WARM : K.COOL, k = B.TINT*clamp01(Math.abs(warm)), base = K.BASE;
+  out = out || new Float32Array(9);
+  for(let i = 0; i < 3; i++) for(let c = 0; c < 3; c++) out[i*3 + c] = base[i][c] + (to[i][c] - base[i][c])*k;
+  return out;
+}
+// How much of the clouds is left at a place: above > 0 is that far above the
+// strip's middle (in screen heights), half the film's half height there.
+// (NEB_FS below is this, in the shader.)
+function nebShade(above, half, wide){
+  const B = NOWLIGHT.NEB, a = B.NEAR[0]*half, b = B.NEAR[1]*half;
+  const sh = B.DARK + (1 - B.DARK)*sstep(a, b + B.RISE, above) + (B.BELOW - B.DARK)*sstep(a, b + B.FALL, -above);
+  return sh + (B.WIDE - sh)*clamp01(wide || 0);
+}
+// ...and how much is left where the page's own words are: off is how far a place is from the words' middle, half their half height (both in screen heights).
+function nebWords(off, half, on){ const B = NOWLIGHT.NEB; return 1 - B.WORDS*clamp01(on)*(1 - sstep(half, half + B.WORDS_SOFT, Math.abs(off))); }
+// The bass's swell: the light's glow, followed slowly up and more slowly down.
+function createNebSwell(){
+  const B = NOWLIGHT.NEB, S = { v: 0, mid: 0 };
+  function step(dt, pulse, reduce){
+    const to = reduce ? 0 : clamp01(pulse || 0);
+    S.mid += (to - S.mid)*(1 - Math.exp(-dt/0.25));        // (first the beat is taken out of it...)
+    S.v += (S.mid - S.v)*(1 - Math.exp(-dt/(S.mid > S.v ? B.SWELL_UP : B.SWELL_DOWN)));   // ...then it rises and settles
+    if(reduce && S.v < 0.002) S.v = 0;
+    return S.v;
+  }
+  return { state: S, step: step };
+}
+// How large the clouds are worked out, for a picture w by h.
+function nebSize(w, h, small){
+  const B = NOWLIGHT.NEB, k = Math.sqrt((small ? B.PIXELS_SMALL : B.PIXELS)/Math.max(1, w*h));
+  return [Math.max(16, Math.round(w*Math.min(1, k))), Math.max(16, Math.round(h*Math.min(1, k)))];
+}
+// Its stars: [angle round, angle up, how far, size in points, phase, twinkle, r, g, b] each. Three sizes.
+function nebStars(seed, share){
+  const B = NOWLIGHT.NEB, r = rng(seed || 20261224), out = [];
+  for(let k = 0; k < 3; k++){
+    const c = Math.max(k === 2 ? 6 : 1, Math.round(B.STARS[k]*(share || 1)));
+    for(let i = 0; i < c; i++){
+      const a = (r() - 0.5)*3.4, e = -0.7 + 1.8*r(), R = 160 + r()*110;
+      const px = B.STAR_PX[k][0] + (B.STAR_PX[k][1] - B.STAR_PX[k][0])*r(), b = (k === 2 ? 0.75 : 0.4) + (k === 2 ? 0.25 : 0.55)*r(), hue = r();
+      const col = hue < 0.2 ? [b*0.82, b, b*0.98] : hue < 0.5 ? [b*0.86, b*0.8, b] : [b*0.84, b*0.9, b];   // a few sea-green, some lilac, the rest pale blue
+      out.push({ k: k, a: a, e: e, R: R, px: px, phase: r(), tw: r() < B.TWINKLE[k] ? B.TWINKLE_DEPTH : 0, col: col });
+    }
+  }
+  return out;
+}
+const NEB_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
+  '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNavy, uPlum, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
+  'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
+  'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
+  'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
+  'void main(){',
+  '  vec2 q = (vUv - 0.5)*vec2(uAsp, 1.0)*uScale;',
+  '  vec2 pf = q*' + GL(B.FREQ[0]) + ' + uOff0, pm = q*' + GL(B.FREQ[1]) + ' + uOff1, pn = q*' + GL(B.FREQ[2]) + ' + uOff2;',                       // three depths: far, middle, near
+  '  vec2 w = vec2(fbm(pf*1.43 + vec2(3.1, 7.7)), fbm(pf*1.43 + vec2(8.3, 2.8)));',            // the far depth bends the others: one gas, not three sheets
+  '  float far = fbm(pf + 1.5*w), mid = fbm(pm + 2.2*w + 4.0), near = fbm(pn - 1.6*w + 9.0);',
+  '  float d = clamp(smoothstep(0.34, 0.86, far)*0.75 + smoothstep(0.46, 0.90, mid)*0.45, 0.0, 1.0);',
+  '  float wisp = smoothstep(0.5, 0.92, near)*d;',
+  '  float ridge = 1.0 - abs(2.0*fbm(pn*0.355 + 2.6*w + 15.0) - 1.0);',
+  '  float lane = smoothstep(0.86, 0.985, ridge)*smoothstep(0.40, 0.60, w.y);',                // faint dust lanes, here and there
+  '  float edge = smoothstep(0.06, 0.26, d)*(1.0 - smoothstep(0.26, 0.52, d));',               // teal where the cloud thins
+  '  vec3 colV = mix(uDeep, uViolet, smoothstep(0.3, 0.8, mid))*d*1.05 + uTeal*edge*0.44 + uTeal*wisp*0.2*(1.0 - d)',                      // violet: deep violet, teal edges
+  '            + mix(uViolet, vec3(1.0), 0.42)*d*d*d*0.3*(1.0 + ' + GL(B.CORE) + '*uSwell);',  // the thick of it glows, and more with the bass
+  '  vec2 cc = (vUv - uCore.xy)*vec2(uAsp, 1.0); float r = length(cc*vec2(0.7, 1.0) + 0.10*(w - 0.5))*uCore.z, r2 = r*r;',                           // rose: a warm core, fading to navy (its edge wanders with the gas)
+  '  float core = exp(-r2/' + GL(B.CORE_R[0]) + '), halo = exp(-r2/' + GL(B.CORE_R[1]) + ');',
+  '  vec3 body = mix(mix(uNavy, uPlum, smoothstep(0.10, 0.5, halo)), uRose, smoothstep(0.38, 0.92, halo));',
+  '  vec3 colR = body*d*(0.62 + 0.42*halo) + uNavy*0.10*(1.0 - halo) + uRose*wisp*0.28*halo',
+  '            + mix(uRose, vec3(' + B.CORE_PEAK.map(GL).join(', ') + '), 0.55)*core*(0.14 + 0.34*d)*(1.0 + ' + GL(B.CORE) + '*uSwell);',   // the core glows, and more with the bass
+  '  vec3 col = mix(colV, colR, uLook);',
+  '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + ' + GL(B.SWELL) + '*uSwell);',
+  '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
+  '  float sh = ' + GL(B.DARK) + ' + ' + GL(1 - B.DARK) + '*smoothstep(a, b + ' + GL(B.RISE) + ', above) + ' + GL(B.BELOW - B.DARK) + '*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
+  '  col *= mix(sh, ' + GL(B.WIDE) + ', uWide)*(1.0 - ' + GL(B.WORDS) + '*uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(vUv.y - uBand.x))));',   // (nebWords)
+  '  gl_FragColor = vec4(sqrt(max(col, 0.0)) + (h(vUv*uRes + 0.37) - 0.5)/255.0, 1.0);',     // (kept as its root, with a grain: the dark of it has no steps when it is laid over the sky)
+  '}'].join('\n'); }
+const NEB_LAY_FS = ['precision mediump float; uniform sampler2D tNeb; uniform float uLevel; varying vec2 vUv;',
+  'void main(){ vec3 c = texture2D(tNeb, vUv).rgb; c *= c;',
+  '  float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453);',
+  '  gl_FragColor = vec4(max(c*uLevel + (g - 0.5)/255.0, 0.0), 1.0); }'].join('\n');
+const NEB_STAR_VS = [
+  'attribute float aSize; attribute float aPhase; attribute float aTw; attribute vec3 aCol;',
+  'uniform float uTime, uTwinkle, uDpr, uLevel; varying vec3 vCol;',
+  'void main(){',
+  '  float tw = 1.0 - aTw*uTwinkle*(0.5 + 0.5*sin(uTime*(0.5 + 0.8*fract(aPhase*7.0)) + aPhase*6.2832));',   // (a fifth of a turn a second at the most)
+  '  vCol = aCol*tw*uLevel; gl_PointSize = aSize*uDpr; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0);',
+  '}'].join('\n');
+const NEB_STAR_FS = [
+  'precision mediump float; varying vec3 vCol;',
+  'void main(){ vec2 c = (gl_PointCoord - 0.5)*2.0; float r2 = dot(c, c);',
+  '  float a = (exp(-r2*14.0) + 0.16*exp(-r2*4.0))*(1.0 - smoothstep(0.75, 1.0, sqrt(r2)));',                  // a bright middle and a soft halo
+  '  gl_FragColor = vec4(vCol*a, 1.0); }'].join('\n');
+
 function create(THREE, doc, random){
   THREE = THREE || root.THREE; doc = doc || root.document;
   if(!THREE || !doc) throw new Error('Now Light needs three.js and a page');
@@ -3325,6 +3487,7 @@ function create(THREE, doc, random){
     if(!dust.built) return;
     const seen = dust.on > 0.002;
     dust.dots.visible = dust.gl.visible = dust.haze.visible = dust.stars.visible = seen;
+    if(neb.on > 0.998) dust.haze.visible = false;          // (the Nebula has all of the haze's place: it is not drawn under it)
     if(!seen) return;
     if(!reduce) dust.t += dt;                              // the sparkle's own clock: it stands still with Reduce Motion
     const shim = dust.shim.step(dt, o.playing ? (L.glow - N.GLOW_REST)/(1 - N.GLOW_REST) : 0, reduce), apart = dust.drift.step(dt, e, reduce);
@@ -3338,8 +3501,133 @@ function create(THREE, doc, random){
     dust.glints.step(dt, { voice: o.voice, playing: !!o.playing, reduce: reduce, left: dust.view[0], right: dust.view[1] });
     dust.gl.geometry.attributes.aLevel.needsUpdate = true;
     gu.uLevel.value = dust.on; gu.uScale.value = scale; gu.uDrift.value = apart;
-    dust.haze.material.uniforms.uLevel.value = DU.HAZE*dust.on*(1 - DU.HAZE_END*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    dust.haze.material.uniforms.uLevel.value = DU.HAZE*dust.on*(1 - neb.on)*(1 - DU.HAZE_END*sstep(N.END_EYE[0], N.END_EYE[1], e));   // (the Nebula takes the haze's place)
     const su = dust.stars.material.uniforms; su.uTime.value = cam.t; su.uTwinkle.value = reduce ? 0 : 0.3; su.uDpr.value = cam.dpr; su.uLevel.value = dust.on;
+  }
+
+  // Nebula 🌌: layered gas clouds behind everything, and stars of three sizes.
+  // Built the first time its switch is on (a film with it off never makes
+  // them), and not drawn at all while it is off. The clouds are worked out
+  // small, into a picture of their own, and that picture is laid over the
+  // whole sky before anything else is drawn; while it is on, Stardust's haze
+  // gives way to it.
+  const NB = N.NEB;
+  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+                off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
+                strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
+  const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
+  function nebBuild(){
+    neb.built = true;
+    const sz = nebSize(canvas.width || 2, canvas.height || 2, neb.small); neb.w = sz[0]; neb.h = sz[1];
+    neb.rt = new THREE.WebGLRenderTarget(neb.w, neb.h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
+    neb.rt.texture.generateMipmaps = false;
+    const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
+    const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
+      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uWide: { value: 0 },
+                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNavy: v3(), uPlum: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+    neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
+    neb.pass.scene.add(quad);
+    const lmat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: NEB_LAY_FS, uniforms: { tNeb: { value: neb.rt.texture }, uLevel: { value: 0 } },
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+    neb.lay = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lmat); neb.lay.frustumCulled = false; neb.lay.renderOrder = -2; scene.add(neb.lay);
+    // its stars
+    { const list = nebStars(0, neb.small ? NB.STARS_SMALL : 1), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), phase = new Float32Array(c), tw = new Float32Array(c), col = new Float32Array(c*3);
+      for(let i = 0; i < c; i++){ const s = list[i];
+        pos.set([Math.sin(s.a)*Math.cos(s.e)*s.R, Math.sin(s.e)*s.R, -Math.cos(s.a)*Math.cos(s.e)*s.R], i*3);
+        size[i] = s.px; phase[i] = s.phase; tw[i] = s.tw; col.set(s.col, i*3); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1)); geo.setAttribute('aTw', new THREE.BufferAttribute(tw, 1)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+      const smat = new THREE.ShaderMaterial({ vertexShader: NEB_STAR_VS, fragmentShader: NEB_STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      neb.stars = new THREE.Points(geo, smat); neb.stars.frustumCulled = false; neb.stars.renderOrder = 0; scene.add(neb.stars); }
+    neb.probe = doc.createElement('canvas'); neb.probe.width = neb.probe.height = 8;
+  }
+  // The card under the light: how warm its picture is, all of it at once (looked at now and then; a card that cannot be read is no colour).
+  function nebProbe(f){
+    try{
+      const g = neb.probe.getContext('2d', { willReadFrequently: true });
+      g.drawImage(f.pg.canvas, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gr = 0, b = 0;
+      for(let k = 0; k < 256; k += 4){ r += d[k]; gr += d[k + 1]; b += d[k + 2]; }
+      neb.rgb[0] = r/16320; neb.rgb[1] = gr/16320; neb.rgb[2] = b/16320;
+      return nebWarmth(neb.rgb[0], neb.rgb[1], neb.rgb[2]);
+    }catch(err){ return 0; }
+  }
+  // A frame of it: the switch easing, where the strip is on the screen, the eye's turn and travel in its depths, the bass, the card's colour.
+  function nebStep(dt, o, L, on, e, reduce){
+    const to = o.neb ? 1 : 0;
+    if(neb.on !== to){ neb.on += (to - neb.on)*(1 - Math.exp(-dt/NB.FADE_S)); if(Math.abs(to - neb.on) < 0.004) neb.on = to; }
+    if(to && !neb.built) nebBuild();
+    if(!neb.built) return;
+    const seen = neb.on > 0.002;
+    neb.lay.visible = neb.stars.visible = seen;
+    if(!seen){ neb.yaw = null; return; }
+    if(!reduce) neb.t += dt;                               // its drift's own clock: it stands still with Reduce Motion
+    const sz = nebSize(canvas.width, canvas.height, neb.small);
+    if(sz[0] !== neb.w || sz[1] !== neb.h){ neb.w = sz[0]; neb.h = sz[1]; neb.rt.setSize(neb.w, neb.h); neb.turn = 0; }
+    // where the strip is on the screen: a line through its middle either side of the eye's place, and half its height there
+    camera.updateMatrixWorld();
+    const u = neb.pass.mat.uniforms;
+    at(cam.c - 1.5, 0, nebV).project(camera); at(cam.c + 1.5, 0, nebV2).project(camera);
+    if(nebV.z < 1 && nebV2.z < 1 && Math.abs(nebV2.x - nebV.x) > 0.02){
+      const x0 = (nebV.x + 1)/2, y0 = (nebV.y + 1)/2, x1 = (nebV2.x + 1)/2, y1 = (nebV2.y + 1)/2;
+      neb.strip[0] = (x0 + x1)/2; neb.strip[1] = (y0 + y1)/2; neb.strip[2] = Math.max(-1.5, Math.min(1.5, (y1 - y0)/(x1 - x0)));
+      at(cam.c, 0.5, nebV).project(camera); at(cam.c, -0.5, nebV2).project(camera);
+      neb.strip[3] = Math.max(0.02, Math.min(0.4, Math.abs(nebV.y - nebV2.y)/4));
+    }
+    u.uStrip.value.set(neb.strip[0], neb.strip[1], neb.strip[2], neb.strip[3]); u.uWide.value = cam.wide;
+    // ...and where the page's own words are, if it shows any (o.band: their top and bottom, as shares of the screen from its top)
+    { const bd = o.band, k = 1 - Math.exp(-dt/0.6);
+      if(bd && bd.bottom > bd.top){ const y = 1 - (bd.top + bd.bottom)/2, hh = (bd.bottom - bd.top)/2;
+        if(neb.band[2] < 0.01){ neb.band[0] = y; neb.band[1] = hh; } else { neb.band[0] += (y - neb.band[0])*k; neb.band[1] += (hh - neb.band[1])*k; }
+        neb.band[2] += (1 - neb.band[2])*k;
+      } else { neb.band[2] += (0 - neb.band[2])*k; if(neb.band[2] < 0.004) neb.band[2] = 0; }
+      u.uBand.value.set(neb.band[0], neb.band[1], neb.band[2]); }
+    // the eye's turn and travel: each depth slides by its share (a leap, to a new song or back from away, moves nothing)
+    camera.getWorldDirection(nebV);
+    const yaw = Math.atan2(nebV.x, -nebV.z), pitch = Math.asin(Math.max(-1, Math.min(1, nebV.y)));
+    if(neb.yaw !== null){
+      let dy = yaw - neb.yaw; if(dy > Math.PI) dy -= 2*Math.PI; else if(dy < -Math.PI) dy += 2*Math.PI;
+      const dc = cam.c - neb.c, dp = pitch - neb.pitch, most = Math.max(0.02, 3*dt);
+      if(Math.abs(dy) < most && Math.abs(dp) < most && Math.abs(dc) < N.FOLLOW_MAX*dt*1.5 + 0.02){ neb.off[0] += dy*NB.TURN + dc*NB.TRAVEL; neb.off[1] += dp*NB.TURN; }
+    }
+    neb.yaw = yaw; neb.pitch = pitch; neb.c = cam.c;
+    const aspect = canvas.width/Math.max(1, canvas.height), tall = clamp01(1/Math.max(0.01, aspect) - 1);
+    u.uAsp.value = aspect; u.uScale.value = NB.SCALE*(1 + (NB.TALL - 1)*tall); u.uRes.value.set(neb.w, neb.h);
+    const F = NB.FREQ, slide = (k, ax, dir) => F[k]*(neb.off[ax]*NB.DEPTH[k] + neb.t*NB.DRIFT[k]*dir);   // (a depth's slide across the screen, in its own cloud's units)
+    u.uOff0.value.set(4.3 + slide(0, 0, 1), 2.1 + slide(0, 1, 0.3));
+    u.uOff1.value.set(1.7 + slide(1, 0, -0.6), 6.4 + slide(1, 1, 0.8));
+    u.uOff2.value.set(8.9 + slide(2, 0, 1), 3.3 + slide(2, 1, -0.45));
+    // the bass: the light's glow, followed slowly
+    u.uSwell.value = neb.swell.step(dt, o.playing ? (L.glow - N.GLOW_REST)/(1 - N.GLOW_REST) : 0, reduce);
+    // the lit card's colour (through the ending, when every card is lit: none of its own)
+    if(cam.t - neb.probeAt > NB.PROBE_S){
+      neb.probeAt = cam.t;
+      const f = frames[Math.max(0, Math.min(n - 1, Math.floor(on.U)))];
+      if(e > 0.3) neb.warmTo = 0; else if(on.here > 0.5 && f && f.painted) neb.warmTo = nebProbe(f);
+    }
+    neb.warm += (neb.warmTo - neb.warm)*(1 - Math.exp(-dt/NB.TINT_S));
+    nebColours(neb.warm, neb.col, 'violet'); nebColours(neb.warm, neb.colR, 'rose');
+    u.uDeep.value.set(neb.col[0], neb.col[1], neb.col[2]); u.uViolet.value.set(neb.col[3], neb.col[4], neb.col[5]); u.uTeal.value.set(neb.col[6], neb.col[7], neb.col[8]);
+    u.uNavy.value.set(neb.colR[0], neb.colR[1], neb.colR[2]); u.uPlum.value.set(neb.colR[3], neb.colR[4], neb.colR[5]); u.uRose.value.set(neb.colR[6], neb.colR[7], neb.colR[8]);
+    // which look (one turns into the other slowly), and where the rose one's core is: it slides a little with the far clouds
+    { const lookTo = (NB.LOOKS[o.nebLook] ? o.nebLook : NB.LOOK) === 'rose' ? 1 : 0;
+      if(neb.look < 0) neb.look = lookTo; else { neb.look += (lookTo - neb.look)*(1 - Math.exp(-dt/NB.LOOK_S)); if(Math.abs(lookTo - neb.look) < 0.004) neb.look = lookTo; }
+      u.uLook.value = neb.look;
+      const sx = neb.off[0]*NB.DEPTH[0]*NB.CORE_SLIDE/(aspect*u.uScale.value), sy = neb.off[1]*NB.DEPTH[0]*NB.CORE_SLIDE/u.uScale.value, m = NB.CORE_MOST;
+      u.uCore.value.set(NB.CORE_AT[0] - m*Math.tanh(sx/m), NB.CORE_AT[1] - 0.1*Math.tanh(sy/0.1), 1 + (NB.CORE_TALL - 1)*tall); }
+    // how bright: less through the butterfly's eye, and through the ending
+    neb.eye += (clamp01(o.eye || 0) - neb.eye)*(1 - Math.exp(-dt/NB.EYE_S));
+    neb.level = NB.LEVEL*neb.on*Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    neb.lay.material.uniforms.uLevel.value = neb.level;
+    const su = neb.stars.material.uniforms; su.uTime.value = neb.t; su.uTwinkle.value = reduce ? 0 : 1; su.uDpr.value = cam.dpr; su.uLevel.value = neb.on;
+    // the clouds' own picture (when the page is short of time: every second frame; they are slow)
+    neb.turn++;
+    if(neb.turn <= 2 || o.quality === undefined || o.quality >= NB.SKIP_UNDER || neb.turn % 2 === 0){
+      renderer.setRenderTarget(neb.rt); renderer.render(neb.pass.scene, neb.pass.cam); renderer.setRenderTarget(null);
+    }
   }
 
   const fin = createFinale();
@@ -3543,6 +3831,7 @@ function create(THREE, doc, random){
     bloomS.scale.setScalar(filmH*(3 + 6*L.bloom));
     bloomS.material.opacity = g*overLight(L.bloom);
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
+    nebStep(dt, o, L, on, e, reduce);
     dustStep(dt, gapMs, o, L, e, reduce);
 
     renderer.render(scene, camera);
@@ -3558,6 +3847,8 @@ function create(THREE, doc, random){
       if(ob.geometry) ob.geometry.dispose();
       if(ob.material){ for(const k in (ob.material.uniforms || {})){ const v = ob.material.uniforms[k].value; if(v && v.isTexture) v.dispose(); } if(ob.material.map) ob.material.map.dispose(); ob.material.dispose(); }
     });
+    if(neb.rt) neb.rt.dispose();
+    if(neb.pass){ neb.pass.scene.traverse(ob => { if(ob.geometry) ob.geometry.dispose(); if(ob.material) ob.material.dispose(); }); }
     renderer.dispose();
     try{ renderer.forceContextLoss(); }catch(e){}
     canvas.width = canvas.height = 0;
@@ -3566,7 +3857,7 @@ function create(THREE, doc, random){
   pictures();
   return { frame: frame, kick: light.kick, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
            debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
-                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust } };
+                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb } };
 }
 
 const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, createFinale: createFinale, createLight: createLight,
@@ -3574,6 +3865,7 @@ const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PI
               GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
               dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
+              nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebSize: nebSize, nebStars: nebStars,
               FRAME_W: FRAME_W, WIN_V: WIN_V, TAIL: TAIL,
               photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
