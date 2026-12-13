@@ -3,8 +3,9 @@
 // A long strip of film curves through dark space, a frame for each card:
 // twenty-one. Five are small scenes painted here, each on a loop (stars, a
 // bee, the ocean, a butterfly, a guitar's silhouette); the others are the
-// picture cards (the sixteen paintings in now-light-frames/). Each song is
-// dealt its own film: the cards in a new order (createDealer). (A strip is
+// picture cards (the twenty-two paintings in now-light-frames/). Each song is
+// dealt its own film: twenty-one of the cards, in a new order (createDealer;
+// the others are first on the next song's film). (A strip is
 // never shorter than NOWLIGHT.FRAMES: with fewer cards than that, some are on
 // it twice, in other colours.) One warm light travels along the strip: with a
 // song playing, once, from the first frame to the last (ONE JOURNEY A SONG:
@@ -188,7 +189,7 @@ const ASKED = (function(){ try{ const sc = root.document && root.document.curren
 
 // ← the numbers to turn
 const NOWLIGHT = {
-  FRAMES: 20,            // frames on the strip (more, if there are more cards than that: every card is on it once at least)
+  FRAMES: 21,            // frames on the strip (with more cards than that, each song is dealt this many of them, and the rest come round in the next songs: createDealer)
   // the light's pace
   BEATS: 8,              // ← beats of the song the light spends on one frame (4: twice as fast)
   BPM_RANGE: [40, 200],  // a tempo outside this is not believed
@@ -1584,6 +1585,14 @@ const BALLOONS = [[71, 236, 30, '255,226,150'], [36.5, 193, 19, '236,180,236'], 
                   [175, 87, 7.5, '255,226,150'], [234.6, 86.2, 9.5, '150,226,230'], [348, 43.8, 10, '255,190,200'], [355.8, 75.8, 7, '200,170,240'], [325, 90.4, 8, '255,226,150'], [214.6, 120.8, 7.5, '240,180,220'], [278.8, 132.3, 7, '200,170,240'], [213, 220, 10, '255,226,150']];
 const BOKEH = moteList(1616, 8, 30, 370, 60, 280);
 const SKY13 = [[140, 50.5], [353, 39], [240.5, 33.5], [79.5, 35], [45, 53.5], [111, 80.5]];   // the stars the last four cards share
+// the six cards after them (17-22)
+const TRAIN_STEAM = [[242, 142], [230, 132], [212, 126], [190, 122], [164, 118], [138, 114]];
+const TRAIN_WINDOWS = [[131, 151], [146, 151], [160, 151], [172, 151], [188, 151], [203, 151]];
+const LAMP_MOTHS = moteList(1818, 6, 92, 124, 92, 126), MEADOW = moteList(1819, 7, 20, 230, 205, 262);
+const SCOPE_STARS = [[192, 47], [224, 58], [248, 80], [288, 88], [279, 108], [247, 100], [248, 80]];
+const PLANE = [[184, 127], [232, 116], [204, 145], [196, 141]];
+const PLANE_TRAIL = [[200, 137], [180, 146], [158, 156], [134, 164], [108, 172], [84, 175], [62, 169], [54, 157], [70, 148], [90, 151]];
+const SWING_MOTES = moteList(2222, 7, 150, 250, 120, 210);
 
 const ALIVE = {
   // a piano on a cloud: a light runs along its keys, gold dust and notes rise from its strings toward the Moon
@@ -1845,6 +1854,96 @@ const ALIVE = {
     motes(g, BOKEH, ph, '255,236,214', 0.3*a);                                          // small lights adrift among them
     twinkles(g, SKY13, ph, a);
   } },
+  // a night train on a viaduct: a light runs along its windows and back, its lamp glows with the bass, its steam drifts away behind it
+  '17-night-train-viaduct': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, k = 0.5 - 0.5*Math.cos(TAU*ph), at = along(TRAIN_WINDOWS, k);
+    lighter(g);
+    softLight(g, 340, 37, 40 + 10*p, MOON, a*(0.07 + 0.12*p));                         // the Moon's halo, with the bass
+    TRAIN_WINDOWS.forEach((q, j) => softLight(g, q[0], q[1], 7, '255,214,140', a*(0.1 + 0.2*swell(ph + j/TRAIN_WINDOWS.length))));   // the windows, one after another
+    softLight(g, at[0], at[1], 14 + 4*p, '255,232,180', a*(0.28 + 0.3*p));             // ...and a light along them, there and back
+    softLight(g, 249, 153, 12 + 10*p, '255,226,160', a*(0.3 + 0.45*p));               // its lamp
+    softLight(g, 190, 176, 70, '226,206,255', a*(0.03 + 0.08*p));                      // the arches catch it
+    plain(g);
+    dust(g, TRAIN_STEAM, 10, ph, '236,230,255', 0.8*a, 1.6, 4);                         // its steam, drifting back
+    twinkles(g, [[35, 16], [64, 30], [118, 32], [247, 55], [283, 34], [372, 22], [15, 79]], ph, a);
+  } },
+  // a lamp post in a field: its lantern breathes with the bass, moths circle it, meteors fall as the light goes by (more in a solo)
+  '18-lamp-post-meteors': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, breathe = 0.5 - 0.5*Math.cos(TAU*ph);
+    lighter(g);
+    softLight(g, 107, 107, 40 + 14*breathe + 18*p, '255,206,130', a*(0.16 + 0.1*breathe + 0.35*p));   // the lantern
+    softLight(g, 110, 228, 70, '255,214,150', a*(0.04 + 0.12*p));                     // ...on the grass at its foot
+    plain(g);
+    motes(g, LAMP_MOTHS, ph, '255,236,200', 0.6*a);                                     // moths about the light
+    motes(g, MEADOW, ph, '255,240,190', 0.35*a);                                        // fireflies in the grass
+    shoot(g, 262, 34, 180, 82, (m.w - 0.3)/0.12, a, 40 + 20*m.bloom);
+    shoot(g, 360, 22, 280, 68, (m.w - 0.5)/0.12, a, 40 + 20*m.bloom);
+    shoot(g, 322, 78, 250, 120, (m.w - 0.68)/0.1, a*m.bloom, 36);                      // (a third in a solo)
+    twinkles(g, [[150, 44], [31, 18], [226, 37], [279, 102], [365, 128], [47, 117], [330, 151]], ph, a);
+  } },
+  // a lone tree under a galaxy: stars go slowly round its arms, its heart glows with the bass, a comet crosses as the light goes by
+  '19-lone-tree-galaxy': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    softLight(g, 200, 90, 30 + 16*p, '255,236,200', a*(0.18 + 0.36*p));                 // the galaxy's heart
+    softLight(g, 200, 92, 110, '196,170,255', a*(0.04 + 0.08*p));
+    g.save(); g.translate(0, 252); g.scale(1, 0.25); g.translate(0, -252);
+    softLight(g, 200, 252, 190, '255,170,200', a*(0.05 + 0.1*p)); g.restore();          // the last light on the horizon
+    plain(g);
+    for(let arm = 0; arm < 2; arm++) for(let j = 0; j < 9; j++){                       // stars going round the two arms, a whole turn a story
+      const r = 18 + j*9.5, th = TAU*ph + arm*Math.PI + 1.15*Math.log(r/18) + j*0.07;
+      const x = 200 + r*1.45*Math.cos(th), y = 90 + r*0.62*Math.sin(th), s = swell(ph + j/9 + arm*0.5);
+      g.fillStyle = 'rgba(255,244,230,' + (a*(0.25 + 0.55*s)*(1 - j/12)).toFixed(3) + ')';
+      g.beginPath(); g.arc(x, y, 0.8 + 0.9*s, 0, TAU); g.fill();
+    }
+    glint(g, 310, 137, 3 + 5*p, a*(0.3 + 0.5*p));                                      // the comet's head
+    shoot(g, 40, 40, 150, 12, (m.w - 0.42)/0.14, a, 46 + 20*m.bloom);
+    twinkles(g, [[73, 13], [140, 70], [356, 85], [50, 170], [270, 180], [117, 192], [365, 45]], ph, a);
+  } },
+  // a telescope under a constellation: the constellation's lines are drawn star to star as the light goes by, its stars flare as they are reached; the glass catches the bass
+  '20-telescope-constellation': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, n = SCOPE_STARS.length - 1, run = n*sstep(0.12, 0.82, m.w);
+    lighter(g);
+    softLight(g, 52, 37, 38 + 10*p, MOON, a*(0.07 + 0.12*p));
+    softLight(g, 250, 160, 14 + 10*p, '255,226,160', a*(0.2 + 0.45*p));               // the glass
+    plain(g);
+    if(run > 0 && a > 0.01){
+      g.strokeStyle = 'rgba(255,236,190,' + (0.7*a).toFixed(3) + ')'; g.lineWidth = 1.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(SCOPE_STARS[0][0], SCOPE_STARS[0][1]);
+      for(let j = 0; j < n && j < run; j++){ const b = SCOPE_STARS[j], c = SCOPE_STARS[j + 1], f = Math.min(1, run - j); g.lineTo(b[0] + (c[0] - b[0])*f, b[1] + (c[1] - b[1])*f); }
+      g.stroke();
+    }
+    SCOPE_STARS.forEach((q, j) => { const near = Math.max(0, 1 - Math.abs(run - j)), s = swell(ph + j/n); glint(g, q[0], q[1], 2.5 + 3*s + 5*near, a*(0.35*s + 0.6*near)); });
+    twinkles(g, [[135, 81], [33, 134], [323, 22], [370, 51], [148, 210], [55, 146], [366, 148]], ph, a);
+  } },
+  // a paper plane in the stars: it bobs on the air, gold dust runs back along its swirl of a trail
+  '21-paper-plane-stars': {
+    cut: { box: [182, 113, 235, 147], grow: 2, rows: true, draw: function(g){ g.beginPath(); poly(g, PLANE); g.fill(); } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, y = c.fg ? 2.2*Math.sin(TAU*2*ph) : 0;
+      lighter(g); softLight(g, 335, 45, 38 + 10*p, MOON, a*(0.07 + 0.12*p)); plain(g);
+      dust(g, PLANE_TRAIL, 14, ph, GOLD, a, 1.1, 2.5);
+      thing(g, c, 0, y, 0.035*Math.sin(TAU*2*ph + 0.6) - 0.035*Math.sin(0.6), 208, 130);   // the plane, bobbing
+      lighter(g); softLight(g, 210, 130 + y, 36, '255,236,200', a*(0.05 + 0.15*p)); plain(g);
+      twinkles(g, [[35, 84], [134, 81], [371, 103], [283, 176], [88, 113], [149, 21], [268, 65]], ph, a);
+    } },
+  // a swing from the Moon: it sways, more with the bass; the Moon glows, motes drift about it
+  '22-moon-swing': {
+    cut: { box: [170, 90, 228, 227], grow: 2, rows: true, draw: function(g){
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(185, 99); g.lineTo(179, 214); g.moveTo(213, 94); g.lineTo(217, 214); g.stroke();
+      g.fillRect(172, 212, 52, 13);
+    } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, turn = c.fg ? (0.03 + 0.03*p)*Math.sin(TAU*2*ph) : 0;
+      lighter(g);
+      softLight(g, 190, 62, 70 + 18*p, MOON, a*(0.08 + 0.18*p + 0.1*m.bloom));          // the Moon, with the bass
+      softLight(g, 199, 240, 80, '255,214,170', a*(0.03 + 0.1*p));                     // ...on the clouds
+      plain(g);
+      thing(g, c, 0, 0, turn, 199, 96);
+      motes(g, SWING_MOTES, ph, '255,240,206', 0.45*a);
+      twinkles(g, [[69, 42], [272, 63], [307, 39], [119, 98], [287, 151], [31, 141], [348, 79]], ph, a);
+    } },
 };
 const NO_CUT = {};
 // A picture card at the moment m. pic: its picture (4:3); alive: its entry in
@@ -1960,7 +2059,7 @@ function heal(doc, c){
   for(let i = 1; i < levels.length; i++) levels[i].width = levels[i].height = 0;
 }
 
-// The cards. First the five painted here...
+// The cards (more than the strip has frames: see FRAMES). First the five painted here...
 const PAINTED = [
   { name: 'stars',     paint: paintStars,     line: lineStars },
   { name: 'bee',       paint: paintBee,       line: lineBee },
@@ -1988,10 +2087,15 @@ const PICTURES = [
   '14-hourglass-stars',
   '15-paper-boat-clouds',
   '16-glowing-balloons',
+  '17-night-train-viaduct',
+  '18-lamp-post-meteors',
+  '19-lone-tree-galaxy',
+  '20-telescope-constellation',
+  '21-paper-plane-stars',
+  '22-moon-swing',
 ];
 const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
 const SCENES = PAINTED.concat(PICTURES.map(name => ({ name: name, picture: name, alive: ALIVE[name] || null })));
-NOWLIGHT.FRAMES = Math.max(NOWLIGHT.FRAMES, SCENES.length);
 // The strip's frames: the cards in turn, and round again in the painted scenes' next colours.
 function sceneOf(i){ return { scene: SCENES[i % SCENES.length], v: Math.floor(i/SCENES.length) % 4 }; }
 
