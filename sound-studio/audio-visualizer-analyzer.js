@@ -18,6 +18,8 @@
  *   viz.connectAudioElement(document.querySelector('audio'));
  *   viz.setSensitivity(0.6);   // 0.0 (strict) .. 1.0 (twitchy)
  *   viz.start();
+ *   ...
+ *   viz.dispose();             // when done with it: out of the graph, and its own context closed
  *
  * (Add "export" back in front of the class below if you'd rather consume
  * this as an ES module from a build pipeline instead.)
@@ -153,7 +155,10 @@ class AudioVisualizerAnalyzer {
    * @param {function} [options.onVoiceHit]             (hit) => void — bloom a heart shape.
    */
   constructor(options = {}) {
+    this._ownsContext = !options.audioContext;   // only a context made here is closed by dispose()
     this.audioContext = options.audioContext || new (window.AudioContext || window.webkitAudioContext)();
+    this._sources = [];                 // every source wired in, so disconnect() can let them go
+    this._elementSources = new Map();   // media element -> its source node (an element can only ever have one)
 
     this.analyser = this.audioContext.createAnalyser();
     this.analyser.fftSize = 2048;
@@ -193,10 +198,16 @@ class AudioVisualizerAnalyzer {
    * Connects an <audio>/<video> element as the analysis + playback source.
    * Routes it through the analyser and on to the speakers, so playback is
    * unaffected — the analyser is a transparent pass-through node.
-   * Returns the created MediaElementAudioSourceNode.
+   * Returns the analyser node. An element can be handed to
+   * createMediaElementSource() only once, so connecting the same element
+   * again reuses its source node instead of throwing.
    */
   connectAudioElement(mediaElement) {
-    const source = this.audioContext.createMediaElementSource(mediaElement);
+    let source = this._elementSources.get(mediaElement);
+    if (!source) {
+      source = this.audioContext.createMediaElementSource(mediaElement);
+      this._elementSources.set(mediaElement, source);
+    }
     return this.connectSource(source);
   }
 
@@ -204,7 +215,35 @@ class AudioVisualizerAnalyzer {
   connectSource(sourceNode) {
     sourceNode.connect(this.analyser);
     this.analyser.connect(this.audioContext.destination);
+    if (!this._sources.includes(sourceNode)) this._sources.push(sourceNode);
     return this.analyser;
+  }
+
+  /**
+   * Takes the analyser back out of the graph: stops the loop, unhooks every
+   * source that was connected here from the analyser, and the analyser from
+   * whatever it feeds. The sources themselves are left alone (an element's
+   * source node is kept, so connectAudioElement() can wire it in again).
+   */
+  disconnect() {
+    this.stop();
+    for (const source of this._sources) {
+      try { source.disconnect(this.analyser); } catch (e) {}   // already unhooked elsewhere
+    }
+    this._sources.length = 0;
+    try { this.analyser.disconnect(); } catch (e) {}
+  }
+
+  /**
+   * The end of this analyser: disconnect(), and the AudioContext is closed
+   * too if it was made here (one passed in as options.audioContext is the
+   * caller's, and stays open). Returns a promise.
+   */
+  dispose() {
+    this.disconnect();
+    this._elementSources.clear();
+    if (this._ownsContext && this.audioContext.state !== 'closed') return this.audioContext.close();
+    return Promise.resolve();
   }
 
   /**
