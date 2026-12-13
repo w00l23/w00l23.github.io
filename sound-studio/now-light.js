@@ -89,19 +89,18 @@
 //   the ending  it eases back into its arc before the eye draws back
 // With Reduce Motion the strip holds its arc and does not dance.
 //
-// THE GHOST SIDE (a switch, on at first). Now and then a ghost train passes
-// just behind the film: a glass train, its cars drawn in pale and gold lines
-// (a long window with stardust and music in it), soft smoke inside them, its
-// wheels rings, its rails sharp lines, a beam from the lamp on its nose. It
-// has two looks, turn about: that bright glass train, and a ghost glass one
-// (one pale line round each car and its window, everything fainter). It
-// runs along the strip and breaks into dust that drifts off. Sometimes two
-// race: a second train on a far track, one catching the other up and passing
-// it. One comes at a big moment of the song (a loud part beginning: a train;
-// a solo: a race), never sooner than twenty seconds after the last (a moment
-// that falls sooner is kept in mind while its part of the song lasts), and
-// with no big moment for forty seconds one comes anyway. A ghost goes along
-// with the eye, so it stays in view. They are drawn before the film and the
+// THE GHOST SIDE (a switch, on at first). Now and then a ghost passes just
+// behind the film. A train of smoke: an engine and its cars, a soft outline of
+// moonlight round each so it reads as a train, its wheels rings, its rails
+// sharp lines, a beam from its lamp; sometimes two race, a second on a far
+// track catching the other up and passing it. Or a sentinel on a galloping
+// horse, both of smoke.
+// Each breaks into dust that drifts off. One comes at a big moment of the song
+// (a loud part beginning: the sentinel or a train, turn about; a solo: a
+// race), never sooner than twenty seconds after the last (a moment that falls
+// sooner is kept in mind while its part of the song lasts), and with no big
+// moment for forty seconds one comes anyway. A ghost goes along with the eye,
+// so it stays in view. They are drawn before the film and the
 // frames, so they are never over a picture; where the strip has turned in its
 // dance, more of a ghost shows. Nothing of a ghost turns brighter or dimmer
 // more than three times a second. With Reduce Motion a ghost is one train,
@@ -368,16 +367,16 @@ const NOWLIGHT = {
     REVEAL_S: 1,          // ...followed over about this long
     BEHIND: 0.18,         // how far behind the film they are (in the scene's units)
     LEFT: 2,              // when the eye goes back along the strip by more than this many frames (to its beginning, for the light's next pass), a ghost that is there is over
-    POOL: 768,            // puffs of smoke and specks of dust, at the most: one pool, used again
+    POOL: 1600,           // puffs of smoke and specks of dust, at the most: one pool, used again
     DUST_S: [3, 5],       // a speck of dust fades out over this long
     DUST_GROW: 0.5,       // ...growing this much wider as it goes
     DRAG_S: 0.5,          // what it was moving with leaves it over about this long: then it only drifts
     STILL: { IN_S: 3, HOLD_S: 5, OUT_S: 4, SHARE: 0.5 },   // Reduce Motion: a ghost stands still, fades in, stays and fades out over these, with this share of its puffs
     TRAIN: {
-      SIZE: 0.93,         // the first car's length, in film heights
+      SIZE: 0.9,          // the engine's length, in film heights
       ACROSS: 0.43,       // its rails: this far up the film from its middle (0.5: its top edge), behind the sprocket holes
       RUN_S: 8.5,         // it crosses what of the strip is in view in about this long...
-      SHORT_VIEW: 4.5, SHORT_CARS: 2,   // where fewer frames than this are in view (an upright phone), it is the first car and one more
+      SHORT_VIEW: 4.5, SHORT_CARS: 2,   // where fewer frames than this are in view (an upright phone), it is the engine and one car
       PACE: [0.45, 1.1],  // ...but no slower and no faster than these (frames a second)
       TO: 0.8,            // it breaks up this far from the eye's place toward the right edge of the view
       IN_S: 1,            // it fades in over this long, already running
@@ -385,15 +384,30 @@ const NOWLIGHT = {
       CARRY: 0.35,        // its dust keeps this share of its speed, for a moment
       RISE: 0.14,         // ...and then drifts up this fast (units a second)
       GOLD: 0.35,         // how gold its dust turns (0: pale as its smoke)
-      SMOKE: 9,           // puffs a second of the mist it leaves behind, off its roof
+      SMOKE: 9,           // puffs a second from its chimney
+      PUFFS: 2.6, PUFF_SIZE: [0.15, 0.22], PUFF_LIGHT: [0.09, 0.15],   // its body's smoke is fine: this many puffs for each one of a part's count (GHOST_TRAIN), each this large (of the engine's length) and this bright, laid evenly over the part, so the engine and its cars keep their shapes
+      EDGE_STEP: 0.03, EDGE_SIZE: 0.078, EDGE_LIGHT: 0.24,   // ← what forms its shape: small beads of smoke this far apart along its edges (of the engine's length), this large and this bright
+      WINDOW_LIGHT: 0.34,        // ...and the warm smoke in its windows
       WHEELS: 0.9, RAILS: 0.8,   // how bright its wheels and its rails are
-      BODY: 0.78, BEAM: 0.5,     // ...its drawn cars (glass, gold lines, lit windows), and its lamp's beam
-      GLASS: { BODY: 0.62, WHEELS: 0.5, RAILS: 0.7, BEAM: 0.5, SMOKE: 0.5 },   // every other ghost is the ghost glass train: one pale line round each car and its window, barely any details; and this much of the bright train's light in each of its parts
-      BODY_SEGS: [3, 2],         // a drawn car bends as the strip does: the first car in this many pieces, the others in this many
-      BODY_OUT_S: 0.35,          // as it breaks up its drawn cars go out from the nose back, each place over this long
+      BEAM: 0.5,                 // ...and its lamp's beam
+      BEAM_OUT_S: 0.35,          // as it breaks up its beam goes out over this long
       RAIL_PAST: 1, RAIL_AHEAD: 1.5, RAIL_SEGS: 10,   // its rails are lit this far behind it and ahead of it (frames), drawn in this many pieces
       BEND_SEGS: 8,                                   // it bends as the strip does: this many pieces, tail to nose
       SHORT_RUN: 0.5,                                 // near the strip's beginning it cannot come in from out of view: it still runs this share of its usual way (as far as the view lets it), and slower
+    },
+    RIDER: {              // the sentinel on his horse: smoke round a moving frame (riderPose), sharp light only at its hooves
+      SIZE: 0.46,         // one of his own units (about his horse's height at the withers), in film heights
+      ACROSS: 0.46,       // where his hooves fall: this far up the film from its middle, just behind its top edge
+      BACK: 0.45,         // ...and this much farther behind it than the train (the scene's units): he is long, and the strip bends
+      STRIDE: 0.95,       // ← one stride of the gallop carries him this far (frames), so his hooves do not slide...
+      STRIDE_S: [0.85, 1.4],   // ...and takes no less than the first of these, no more than the second
+      RUN_S: 7, PACE: [0.7, 1.15], FLOOR: 0.7,   // as the train's, but he is never made to dawdle (FLOOR: frames a second, at the least)
+      TO: 0.8, IN_S: 1.2, BREAK_S: 1.2,
+      CARRY: 0.25, RISE: 0.12, GOLD: 0.35,
+      LIGHT: 0.95,        // ← how bright the smoke inside him is, against RIDER_BONES
+      EDGE_STEP: 0.055, EDGE_SIZE: 0.14, EDGE_LIGHT: 0.22,   // ← what forms his shape: beads of smoke this far apart along his edges (his units), this large and this bright
+      HOOVES: 0.8,        // how bright the rings at its hooves are
+      HOOF: 14, TRAIL_S: 2,      // specks of gold a second struck up by his hooves, each gone in about this long
     },
     RACE: {               // now and then two trains race: the second on a far track, a little higher and farther behind the film
       UP: 0.11,           // the far track: this much higher up the film (film heights)...
@@ -3199,10 +3213,9 @@ function createDance(base){
 //           drifts slowly and fades out
 // One pool of puffs serves every ghost (GHOST.POOL), used again each time.
 // To add a ghost (a whale, a bird, a lantern): its lines get a place on the
-// sheet (it is full: make it larger first, GHOST_SHEET and ghostCell; they
-// are painted in ghostSheet, below), its shape a list like
+// sheet (GHOST_SHEET and ghostCell; they are painted in ghostSheet, below), its shape a list like
 // GHOST_TRAIN's, and its movement a step like `trains` in createGhosts.
-const GHOST_CELL = { ring: 0, spoked: 1, rail: 2, lead: 3, car: 4, beam: 5, leadFaint: 6, carFaint: 7 };   // the sheet: four across, two down (all eight places used)
+const GHOST_CELL = { ring: 0, spoked: 1, rail: 2, beam: 3 };   // the sheet: four across, two down
 const GHOST_SHEET = [2048, 1024];
 function ghostCell(cell, out){           // a place on the sheet, as the picture's own u0, v0, u1, v1 (a hair inside it)
   const cx = cell % 4, cy = (cell - cx)/4, pad = 2;
@@ -3210,27 +3223,111 @@ function ghostCell(cell, out){           // a place on the sheet, as the picture
   return out;
 }
 // The train, from its side, running to the right: x along it and y up from the
-// rail, in its own size (1: about the first car's length). It is a glass
-// train: each car is a drawn picture (the sheet's `lead` and `car`: pale and
-// gold lines, a long window with stardust and music in it) with soft smoke
-// inside it. Each car's smoke is boxes of puffs [x0, x1, y0, y1, how many];
-// its wheels are [x, radius].
+// rail, in its own size (1: about the engine's length). It is a ghost of smoke:
+// each car is boxes of puffs [x0, x1, y0, y1, how many] for its body, `edge`
+// lines [x, y, x, y, ...] that beads of smoke follow to form its shape, and
+// `lit` windows [x, y] of warm smoke; its wheels are [x, radius].
+// A coach: its arched roof and square ends.
+const GHOST_COACH = [[-0.36, 0.14, -0.36, 0.385, -0.24, 0.412, -0.12, 0.428, 0, 0.433, 0.12, 0.428, 0.24, 0.412, 0.36, 0.385, 0.36, 0.14, -0.36, 0.14]];
+// The engine: its cab and roof, boiler and round nose, chimney, dome and cowcatcher.
+const GHOST_ENGINE = [
+  [-0.44, 0.16, -0.44, 0.47, -0.12, 0.47, -0.12, 0.16], [-0.475, 0.49, -0.28, 0.525, -0.085, 0.49],
+  [-0.12, 0.37, 0.265, 0.37], [0.355, 0.37, 0.4, 0.365, 0.44, 0.33, 0.45, 0.27, 0.43, 0.2, 0.4, 0.175], [-0.44, 0.155, 0.43, 0.155],
+  [0.285, 0.37, 0.278, 0.475, 0.25, 0.54, 0.38, 0.54, 0.352, 0.475, 0.345, 0.37], [0.035, 0.37, 0.05, 0.41, 0.09, 0.428, 0.13, 0.41, 0.145, 0.37],
+  [0.43, 0.155, 0.565, 0.045, 0.43, 0.045],
+];
+const GHOST_WINDOWS = [-0.24, -0.08, 0.08, 0.24].map(x => [x, 0.29]);
 const GHOST_TRAIN = {
   cars: [
-    { at: 0,     boxes: [[-0.44, 0.1, 0.13, 0.345, 30], [0.1, 0.4, 0.12, 0.3, 9], [0.38, 0.52, 0.11, 0.2, 4]], wheels: [[-0.32, 0.07], [-0.14, 0.07], [0.04, 0.07], [0.4, 0.045]] },   // the first car: its body, and its long nose
-    { at: -0.9,  boxes: [[-0.37, 0.37, 0.13, 0.345, 19]], wheels: [[-0.24, 0.052], [0.24, 0.052]] },
-    { at: -1.73, boxes: [[-0.37, 0.37, 0.13, 0.345, 19]], wheels: [[-0.24, 0.052], [0.24, 0.052]] },
-    { at: -2.56, boxes: [[-0.37, 0.37, 0.13, 0.345, 19]], wheels: [[-0.24, 0.052], [0.24, 0.052]] },
+    { at: 0,     boxes: [[-0.44, -0.1, 0.17, 0.5, 17], [-0.1, 0.42, 0.17, 0.37, 20], [0.27, 0.36, 0.37, 0.54, 4], [0.03, 0.15, 0.37, 0.44, 2], [0.42, 0.55, 0.05, 0.2, 4]], wheels: [[-0.3, 0.085], [-0.08, 0.085], [0.14, 0.085], [0.41, 0.05]], edge: GHOST_ENGINE, lit: [[-0.335, 0.36], [-0.22, 0.36]] },   // the engine: its cab, boiler, chimney, dome and nose
+    { at: -0.98, boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]], edge: GHOST_COACH, lit: GHOST_WINDOWS },
+    { at: -1.8,  boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]], edge: GHOST_COACH, lit: GHOST_WINDOWS },
+    { at: -2.62, boxes: [[-0.36, 0.36, 0.13, 0.4, 19]], wheels: [[-0.23, 0.055], [0.23, 0.055]], edge: GHOST_COACH, lit: GHOST_WINDOWS },
   ],
-  chimney: [-0.2, 0.38], lamp: [0.52, 0.15], front: 0.56, half: 0.4, ring: 0.78,   // chimney: where its mist leaves its roof   // half: from a car's middle to its end   // ring: a wheel's rim, as a share of its picture's half-width
-  // The drawn cars: a picture on the sheet is SPAN wide and tall, in the
-  // train's size; a car's picture begins at x0 (from the car's own place), and
-  // its rail is BASE up from the picture's foot. The beam's picture begins at the lamp.
-  SPAN: 1.16, BASE: 0.066, lead: { x0: -0.52, u: [0, 0.98] }, car: { x0: -0.58, u: [0.1, 0.9] }, top: 0.44, beam: 0.24,   // u: the part of a picture's width that is drawn; top: of its height; beam: of the beam's height, each side of its middle
+  chimney: [0.315, 0.56], lamp: [0.54, 0.3], front: 0.56, half: 0.4, ring: 0.78,   // half: from a car's middle to its end   // ring: a wheel's rim, as a share of its picture's half-width
+  SPAN: 1.16, beam: 0.24,   // the beam's picture: this long, in the train's size, from the lamp; and of its height, each side of its middle
 };
+// The sentinel on his horse, a ghost of smoke as the train is. In his own
+// units (1: about his horse's height at the withers), x forward and y up from
+// the ground. riderPose(gait) is where he is at that moment of a gallop's
+// stride (0..1; null: standing still): `bones`, each [x0, y0, r0, x1, y1, r1]
+// with smoke held round it (r: how thick at each end), the four `hooves`, his
+// horse's eye (`head`) and where he sits (`seat`). He rides: the horse rocks
+// with its gallop, and he lifts out of the saddle and leans with it. RIDER_BONES says
+// which bone is which, and how its smoke looks: n puffs, this bright, this gold.
+const GHOST_RIDER = { front: 1.25, back: -1.35, hoof: 0.085 };
+const RIDER_BONES = [
+  // name, puffs, light, gold
+  ['rump', 44, 0.15, 0], ['chest', 40, 0.15, 0], ['neck', 34, 0.16, 0], ['head', 18, 0.2, 0], ['ear', 4, 0.2, 0],
+  ['farHindUp', 9, 0.08, 0], ['farHindLow', 9, 0.09, 0], ['farForeUp', 9, 0.08, 0], ['farForeLow', 9, 0.09, 0],
+  ['hindUp', 16, 0.15, 0], ['hindLow', 14, 0.18, 0], ['foreUp', 16, 0.15, 0], ['foreLow', 14, 0.18, 0],
+  ['farHindFoot', 4, 0.1, 0], ['farForeFoot', 4, 0.1, 0], ['hindFoot', 5, 0.2, 0], ['foreFoot', 5, 0.2, 0],
+  ['tail', 16, 0.13, 0], ['tailEnd', 18, 0.11, 0], ['mane', 20, 0.13, 0],
+  ['torso', 30, 0.19, 0.15], ['helm', 12, 0.22, 0.15], ['thigh', 9, 0.18, 0.1], ['shin', 9, 0.18, 0.1], ['armUp', 8, 0.18, 0.1], ['armLow', 8, 0.2, 0.2],
+  ['cape', 22, 0.11, 0], ['capeEnd', 20, 0.08, 0], ['plume', 14, 0.18, 0.9], ['rein', 8, 0.16, 0.7],
+];
+// A hoof through one stride, from the moment it lands: [when, x from the hip,
+// y, the slope of its pastern]. It moves through these smoothly, never stopping
+// dead: on the ground going back, tucked up behind, swung under and reached out.
+const GALLOP = {
+  fore: [[0, 0.38, 0.05, -1.05], [0.11, 0.1, 0.05, -0.9], [0.23, -0.2, 0.05, -1.1], [0.33, -0.38, 0.09, -1.7], [0.47, -0.3, 0.3, -2.5], [0.63, 0.0, 0.42, -2.3], [0.8, 0.38, 0.3, -1.2], [0.92, 0.48, 0.13, -0.85]],
+  hind: [[0, 0.3, 0.05, -1.05], [0.12, 0.02, 0.05, -0.9], [0.25, -0.28, 0.05, -1.15], [0.36, -0.5, 0.11, -1.75], [0.51, -0.47, 0.27, -2.35], [0.67, -0.14, 0.31, -2.0], [0.83, 0.24, 0.23, -1.25], [0.93, 0.36, 0.11, -0.95]],
+};
+function gallopAt(keys, p){                              // [x, y, slope] at p (0..1), round and round
+  const n = keys.length; let i = n - 1; while(i > 0 && keys[i][0] > p) i--;
+  const key = k => { const w = Math.floor(k/n), q = keys[k - w*n]; return [q[0] + w, q[1], q[2], q[3]]; };
+  const a = key(i), b = key(i + 1), z = key(i - 1), c = key(i + 2), h = b[0] - a[0], t = (p - a[0])/h, t2 = t*t, t3 = t2*t;
+  return [1, 2, 3].map(j => (2*t3 - 3*t2 + 1)*a[j] + (t3 - 2*t2 + t)*h*(b[j] - z[j])/(b[0] - z[0]) + (3*t2 - 2*t3)*b[j] + (t3 - t2)*h*(c[j] - a[j])/(c[0] - a[0]));
+}
+function riderPose(gait){
+  const TAU2 = Math.PI*2, run = gait !== null && gait !== undefined, ph = run ? gait : 0;
+  const swing = at => run ? Math.cos(TAU2*(ph - at)) : 0, wave = (k, a) => run ? a*Math.sin(TAU2*(ph - k)) : 0;
+  // the horse: highest as all four leave the ground, its nose up as its hind legs drive and down as its fore legs take it
+  const bob = 0.045*swing(0.9), th = 0.075*swing(0.12), nod = 0.06*swing(0.7), ct = Math.cos(th), st = Math.sin(th);
+  const on = (x, y) => [x*ct - (y - 0.9)*st, 0.9 + bob + x*st + (y - 0.9)*ct];          // a place on the horse
+  const bone = (a, ra, b, rb) => [a[0], a[1], ra, b[0], b[1], rb];
+  // A leg: its hoof on its way round the stride, the pastern above it, and the knee between that and the hip (forward in front, back behind).
+  const leg = (hip, off, fore) => {
+    const hx = hip[0], hy = hip[1], P = 0.11, L1 = 0.43, L2 = 0.4;
+    const k_ = run ? gallopAt(fore ? GALLOP.fore : GALLOP.hind, (ph + off) % 1) : [(fore ? 0.07 : -0.08) + (off > 0.3 ? 0.05 : -0.05), 0.05, -1.2];
+    const hoofY = Math.max(0.05, k_[1]), c = Math.cos(k_[2]), sn = Math.sin(k_[2]);
+    let fx = hx + k_[0] - P*c, fy = hoofY - P*sn, dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy);
+    if(d > L1 + L2 - 0.004){ dx *= (L1 + L2 - 0.004)/d; dy *= (L1 + L2 - 0.004)/d; d = L1 + L2 - 0.004; fx = hx + dx; fy = hy + dy; }
+    const a = Math.acos(Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2)/(2*L1*d)))), k = Math.atan2(dy, dx) + (fore ? a : -a);
+    const kx = hx + L1*Math.cos(k), ky = hy + L1*Math.sin(k), tx = fx + P*c, ty = Math.max(0.04, fy + P*sn);
+    return { up: [hx, hy, fore ? 0.11 : 0.15, kx, ky, 0.05], low: [kx, ky, 0.045, fx, fy, 0.032], foot: [fx, fy, 0.032, tx, ty, 0.045], hoof: [tx, ty] };
+  };
+  // (they land one after another: the two hind, the two fore, and then it is in the air)
+  const hind = leg(on(-0.56, 0.86), 0.0, false), farHind = leg(on(-0.42, 0.9), 0.88, false), farFore = leg(on(0.5, 0.86), 0.64, true), fore = leg(on(0.36, 0.82), 0.52, true);
+  // the man: he lifts out of the saddle and sits again, and leans forward as his horse's nose goes down
+  const rise = run ? 0.045*(1 + swing(0.35)) : 0, lean = run ? 0.2 + 0.07*swing(0.6) : 0.02;
+  const seat = on(-0.03, 1.13); seat[1] += rise;
+  const up = (x, h) => [seat[0] + x + lean*h/0.55, seat[1] + h - 0.5*lean*lean*h];       // a place on him: x from his seat, h up from it
+  const shoulder = up(0.12, 0.31), hand = on(0.42 + 0.5*nod, 1.27 + nod), mouth = on(1.08, 1.17 + 1.4*nod);
+  const elbow = [(shoulder[0] + hand[0])/2 - 0.07, (shoulder[1] + hand[1])/2 - 0.09];
+  const stirrup = on(0.16, 0.62), knee = [(seat[0] + stirrup[0])/2 + 0.19, (seat[1] + stirrup[1])/2 + 0.05];
+  const lift = run ? 0 : -0.3, neckTop = on(0.8, 1.44 + nod), tailMid = on(-0.98, (run ? 1.1 : 0.9) + wave(0.25, 0.13));
+  const capeMid = up(-0.38, 0.26 + lift*0.4 + wave(0.35, 0.12)), capeTip = up(-0.84 - lift*0.4, 0.2 + lift + wave(0.7, 0.2));
+  const B = {
+    rump: bone(on(-0.56, 0.9), 0.23, on(-0.06, 0.82), 0.22), chest: bone(on(-0.06, 0.82), 0.22, on(0.44, 0.87), 0.23),
+    neck: bone(on(0.4, 0.98), 0.17, neckTop, 0.09), head: bone(on(0.82, 1.47 + nod), 0.1, on(1.13, 1.18 + 1.4*nod), 0.05), ear: bone(on(0.8, 1.55 + nod), 0.035, on(0.78, 1.72 + nod), 0.008),
+    farHindUp: farHind.up, farHindLow: farHind.low, farForeUp: farFore.up, farForeLow: farFore.low, hindUp: hind.up, hindLow: hind.low, foreUp: fore.up, foreLow: fore.low,
+    farHindFoot: farHind.foot, farForeFoot: farFore.foot, hindFoot: hind.foot, foreFoot: fore.foot,
+    tail: bone(on(-0.72, 1.02), 0.06, tailMid, 0.1), tailEnd: bone(tailMid, 0.1, on(run ? -1.32 : -1.06, (run ? 0.86 : 0.42) + wave(0.55, 0.22)), 0.03),
+    mane: bone(on(0.74, 1.66 + nod), 0.035, on(0.22, (run ? 1.24 : 1.14) + wave(0.4, 0.1)), 0.07),
+    torso: bone(up(-0.02, 0.03), 0.12, up(0.12, 0.33), 0.14), helm: bone(up(0.17, 0.53), 0.11, up(0.2, 0.59), 0.09),
+    thigh: bone(seat, 0.085, knee, 0.06), shin: bone(knee, 0.055, stirrup, 0.035),
+    armUp: bone(shoulder, 0.065, elbow, 0.045), armLow: bone(elbow, 0.045, hand, 0.035),
+    cape: bone(up(0.06, 0.31), 0.09, capeMid, 0.18), capeEnd: bone(capeMid, 0.18, capeTip, 0.07),
+    plume: bone(up(0.18, 0.71), 0.045, up(-0.2, 0.71 + wave(0.3, 0.1)), 0.015),
+    rein: bone(hand, 0.012, mouth, 0.008),
+  };
+  return { bones: RIDER_BONES.map(b => B[b[0]]), hooves: [hind.hoof, fore.hoof, farHind.hoof, farFore.hoof], head: on(0.93, 1.43 + nod), seat: seat };
+}
 // When one comes. step(dt, o) once a frame says 'train', 'race' (two trains,
 // racing) or null;
 // o: { on, playing, warm, ending, loud, quiet, solo, busy }:
+//   (step says 'rider' too: the train and the sentinel take turns, he first)
 //   on            the switch
 //   loud, quiet   the dance's read: a loud part is on (its beginning is a big moment: a train); the music has gone quiet again
 //   solo          a solo is on (its beginning: a race)
@@ -3242,7 +3339,7 @@ const GHOST_TRAIN = {
 // comes anyway (the two take turns).
 function ghostClock(){
   const N = NOWLIGHT.GHOST;
-  const C = { since: N.GAP_S[0] - N.FIRST_S, loud: false, solo: false, train: false, race: false, last: '', count: 0 };   // train, race: one is waited for
+  const C = { since: N.GAP_S[0] - N.FIRST_S, loud: false, solo: false, train: false, race: false, last: '', alone: '', count: 0 };   // train, race: one is waited for; alone: which of the train and the rider came last
   function step(dt, o){
     o = o || {};
     if(o.solo && !C.solo) C.race = true;
@@ -3254,27 +3351,31 @@ function ghostClock(){
     if(!o.on || !o.playing || (o.ending || 0) > N.END[0]) return null;                   // (the wait is not counted through these)
     C.since += Math.max(0, dt || 0);
     if(C.since < N.GAP_S[0] || o.busy) return null;
-    const kind = C.race ? 'race' : C.train && !o.quiet ? 'train'           // (a solo first: it is the shorter. The train waits out a quiet dip in its loud part)
-               : C.since >= N.GAP_S[1] ? (C.last === 'train' ? 'race' : 'train') : '';
+    const alone = C.alone === 'rider' ? 'train' : 'rider';
+    const kind = C.race ? 'race' : C.train && !o.quiet ? alone             // (a solo first: it is the shorter. A loud part's ghost waits out a quiet dip in it)
+               : C.since >= N.GAP_S[1] ? (!C.last || C.last === 'race' ? alone : C.last === 'rider' ? 'train' : 'race') : '';
     if(!kind) return null;
-    C.since = 0; C.last = kind; C[kind] = false; C.count++;
+    C.since = 0; C.last = kind; C.count++;
+    if(kind === 'race') C.race = false; else { C.train = false; C.alone = kind; }
     return kind;
   }
   return { state: C, step: step };
 }
-// The ghosts themselves. start(kind, o) begins one; o: { c, left, right, reduce, look }
+// The ghosts themselves. start(kind, o) begins one; o: { c, left, right, reduce }
 // (the eye's place on the strip, how far of the strip is in view either side of
-// it, in frames; Reduce Motion; 'bright' or 'ghost' to ask for a look, else by turns). step(dt, c) once a frame while one is there (c:
+// it, in frames; Reduce Motion). step(dt, c) once a frame while one is there (c:
 // the eye's place now: a ghost goes along with the eye, so it stays in view).
 // What is to be drawn is in pos, size, alpha, gold (the puffs: where, how wide,
 // how bright, how gold) and qpos, quv, qalpha (the lines' pictures, `quads` of
-// them: four corners each).
+// them: four corners each), and in `rider`, how far through its stride the
+// sentinel's horse is.
 function createGhosts(base, dance, seed){
-  const N = NOWLIGHT.GHOST, T = N.TRAIN, RC = N.RACE, R = GHOST_TRAIN, POOL = N.POOL, QUADS = 96, D = dance.state, M = base.M, r = rng(seed || 20261208), TAU2 = Math.PI*2;
+  const N = NOWLIGHT.GHOST, T = N.TRAIN, RC = N.RACE, RN = N.RIDER, R = GHOST_TRAIN, H = GHOST_RIDER, HB = RIDER_BONES, POOL = N.POOL, QUADS = 96, D = dance.state, M = base.M, r = rng(seed || 20261208), TAU2 = Math.PI*2;
   const G = { pos: new Float32Array(POOL*3), size: new Float32Array(POOL), alpha: new Float32Array(POOL), gold: new Float32Array(POOL),
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
-              active: false, kind: '', still: false, phase: '', t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0, look: 'bright', turn: { train: 0, race: 0 } };
-  const WHOLE = { BODY: 1, WHEELS: 1, RAILS: 1, BEAM: 1, SMOKE: 1 };
+              active: false, kind: '', still: false, phase: '', t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
+              rider: { on: false, gait: null } };
+  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, emit: 0, hoof: 0, gait: 0 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
@@ -3303,7 +3404,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; spare = 0; TR[0].on = TR[1].on = false; }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; spare = 0; TR[0].on = TR[1].on = false; RD.on = false; G.rider.on = false; }
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
   }
@@ -3343,25 +3444,71 @@ function createGhosts(base, dance, seed){
   // -- the trains
   const trainBack = () => R.cars[G.cars - 1].at - R.half;    // where a train's last car ends
   const lastU = base.n + 0.7;                                // (no ghost goes past here: the strip's last place is just beyond)
+  // The way one runs: from out of view on the left to where it breaks up. len:
+  // its length, in frames; run: how far it runs when it has the room.
+  function course(tr, o, len, run, how){
+    const first = base.U0 + 0.4 + len;                       // the first place its nose can be with all of it on the strip
+    tr.pace = Math.max(how.PACE[0], Math.min(how.PACE[1], (o.right - o.left)/how.RUN_S));
+    tr.head = Math.max(first, G.still ? Math.min(base.n + 0.8, o.c + 0.25*(o.right - o.c) + len/2) : o.left - 0.3);   // (Reduce Motion: it stands in view)
+    tr.to = Math.max(tr.head + 1, o.c + how.TO*(o.right - o.c), Math.min(tr.head + T.SHORT_RUN*run, o.right - 0.5));
+    tr.pace = Math.max(how.FLOOR || how.PACE[0]*T.SHORT_RUN, tr.pace*Math.min(1, (tr.to - tr.head)/run));   // (with less far to go it goes slower: it is not over in a blink)
+    return first;
+  }
+  // Puffs laid evenly over a box: the part is cut into rows of near-square
+  // places, as many places as it has puffs, one puff somewhere in each; every
+  // row has its share, within one, spread over its whole width.
+  function fill(b, n, put){
+    const w = b[1] - b[0], h = b[3] - b[2], cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n*w/Math.max(1e-6, h))))), rows = Math.ceil(n/cols);
+    for(let row = 0; row < rows; row++){ const k0 = Math.floor(row*n/rows), cnt = Math.floor((row + 1)*n/rows) - k0;
+      for(let col = 0; col < cnt; col++) put(b[0] + w*(col + 0.15 + 0.7*r())/cnt, b[2] + h*(row + 0.15 + 0.7*r())/rows); }
+  }
+  const between_ = a => a[0] + (a[1] - a[0])*r();
+  function beads(line, step, put){                           // places along a line [x, y, x, y, ...], `step` apart
+    let d = step/2;
+    for(let j = 0; j + 3 < line.length; j += 2){ const dx = line[j + 2] - line[j], dy = line[j + 3] - line[j + 1], m = Math.hypot(dx, dy);
+      for(; d < m; d += step) put(line[j] + dx*d/m + (r() - 0.5)*0.006, line[j + 1] + dy*d/m + (r() - 0.5)*0.006);
+      d -= m; }
+  }
+  function beginRider(o, share){
+    const len = (H.front - H.back)*base.filmH*RN.SIZE/base.pitch;
+    RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.emit = 0; RD.hoof = 0; RD.gait = 0;
+    course(RD, o, len, o.c + RN.TO*(o.right - o.c) - (o.left - 0.3), RN);
+    // his smoke, held to his bones: how far along its bone, how far across it, and how big
+    let i = 0;
+    HB.forEach((b, bi) => { const n = Math.max(2, Math.round(b[1]*share));
+      for(let j = 0; j < n; j++){ const u = (j + 0.15 + 0.7*r())/n, v = (((j*0.618034) % 1) - 0.5)*1.7 + 0.2*(r() - 0.5);
+        hold(i++, bi, u, v, (r() - 0.5)*0.08, 0.85 + 0.3*r(), b[2]*RN.LIGHT*(0.85 + 0.3*r()), 0); G.gold[i - 1] = b[3]; } });
+    // ...and the beads that form him: down both sides of each bone, only where no other part of him covers them
+    const bones = riderPose(null).bones;
+    const covered = (x, y, self) => bones.some((b, j) => { if(j === self) return false; const dx = b[3] - b[0], dy = b[4] - b[1], t = Math.max(0, Math.min(1, ((x - b[0])*dx + (y - b[1])*dy)/(dx*dx + dy*dy || 1)));
+      return Math.hypot(x - b[0] - dx*t, y - b[1] - dy*t) < (b[2] + (b[5] - b[2])*t)*0.82; });
+    let d = 0;
+    bones.forEach((b, bi) => { const dx = b[3] - b[0], dy = b[4] - b[1], m = Math.hypot(dx, dy) || 1, step = RN.EDGE_STEP/share;
+      for(const side of [1, -1]){ for(d = step/2; d < m; d += step){ const u = d/m, rad = b[2] + (b[5] - b[2])*u;
+        if(covered(b[0] + dx*u - dy/m*rad*side, b[1] + dy*u + dx/m*rad*side, bi)) continue;
+        hold(i++, bi, u, side, 0, RN.EDGE_SIZE*(0.85 + 0.3*r()), RN.EDGE_LIGHT*(HB[bi][0].startsWith('far') ? 0.55 : 1), 0); G.gold[i - 1] = HB[bi][3]; } } });
+    hold(i++, HB.length, 0, 0, 0, 0.16, 0.9, 0);             // his horse's eye
+    G.bound = i;
+  }
   function begin(o, share){
+    if(G.kind === 'rider') return beginRider(o, share);
     const race = G.kind === 'race' && !G.still;              // (with Reduce Motion: one train, standing)
     G.cars = o.right - o.left < T.SHORT_VIEW ? T.SHORT_CARS : R.cars.length;      // (an upright phone sees few frames: a shorter train)
-    const back = trainBack(), to = o.c + T.TO*(o.right - o.c), run = to - (o.left - 0.3);          // where it breaks up, and how far it runs to there, when it has the room
+    const back = trainBack(), run = o.c + T.TO*(o.right - o.c) - (o.left - 0.3);          // how far it runs, when it has the room
     const fast = race ? (r() < 0.5 ? 0 : 1) : -1;            // in a race: which of the two begins behind, and is the faster
     let i = 0;
     for(let t = 0; t < 2; t++){
       const tr = TR[t]; tr.on = t === 0 || race; if(!tr.on) continue;
       tr.size = t ? RC.SIZE : 1; tr.up = t ? RC.UP : 0; tr.back = t ? RC.BACK : 0; tr.bright = t ? RC.BRIGHT : 1; tr.phase = 'run'; tr.bt = 0; tr.emit = 0; tr.qn = 0;
-      const len = (R.front - back)*base.filmH*T.SIZE*tr.size/base.pitch, first = base.U0 + 0.4 + len;   // its length, in frames; and the first place its nose can be with all of it on the strip
-      tr.pace = Math.max(T.PACE[0], Math.min(T.PACE[1], (o.right - o.left)/T.RUN_S));
-      tr.head = Math.max(first, G.still ? Math.min(base.n + 0.8, o.c + 0.25*(o.right - o.c) + len/2) : o.left - 0.3);   // (Reduce Motion: it stands in view)
-      tr.to = Math.max(tr.head + 1, to, Math.min(tr.head + T.SHORT_RUN*run, o.right - 0.5));
-      tr.pace = Math.max(T.PACE[0]*T.SHORT_RUN, tr.pace*Math.min(1, (tr.to - tr.head)/run));     // (with less far to go it goes slower: it is not over in a blink)
+      const first = course(tr, o, (R.front - back)*base.filmH*T.SIZE*tr.size/base.pitch, run, T);
       if(t === fast){ tr.head = Math.max(first, tr.head - RC.LEAD*run); tr.pace *= RC.FASTER; tr.to += RC.AHEAD*run; }
       tr.i0 = i;
-      R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes){ for(let k = 0, n = Math.max(1, Math.round(b[4]*share*(t ? RC.SHARE : 1))); k < n; k++){
-        const x = b[0] + (b[1] - b[0])*r(), y = b[2] + (b[3] - b[2])*r();
-        hold(i++, ci, x, y, (r() - 0.5)*0.1, 0.24 + 0.1*r(), 0.11 + 0.09*r(), (R.front - (car.at + x))/(R.front - back)); } } });
+      R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes) fill(b, Math.max(1, Math.round(b[4]*T.PUFFS*share*(t ? RC.SHARE : 1))),
+        (x, y) => { hold(i++, ci, x, y, (r() - 0.5)*0.1, between_(T.PUFF_SIZE), between_(T.PUFF_LIGHT), (R.front - (car.at + x))/(R.front - back)); });
+        const some = share*(t ? RC.SHARE : 1), order_ = x => (R.front - (car.at + x))/(R.front - back);
+        for(const line of car.edge) beads(line, T.EDGE_STEP/some, (x, y) => { hold(i++, ci, x, y, 0, T.EDGE_SIZE*(0.85 + 0.3*r()), T.EDGE_LIGHT*(0.85 + 0.3*r()), order_(x)); });
+        car.lit.forEach((w, wi) => { if(share < 1 && wi % 2) return; for(let n = 0, m = Math.round(3*some); n < m; n++){ const x = w[0] + (n % 2 ? 0.012 : -0.012), y = w[1] + (n - 1)*0.022;
+          hold(i++, ci, x, y, 0, 0.085, T.WINDOW_LIGHT, order_(x)); G.gold[i - 1] = 0.9; } }); });
       hold(i++, 0, R.lamp[0], R.lamp[1], 0, 0.14, 0.9, 0);                  // its lamp
       tr.i1 = i;
     }
@@ -3378,9 +3525,8 @@ function createGhosts(base, dance, seed){
   }
   function place(tr, U, f){ frameAt(U, T.ACROSS + tr.up, f); if(tr.back) for(let c = 0; c < 3; c++) f.o[c] -= f.z[c]*tr.back; return f; }   // (the far track: higher, and farther behind the film)
   function trains(dt, along){
-    const S = N.STILL, back = trainBack(), faint = G.look === 'ghost', L = faint ? T.GLASS : WHOLE;
-    if(G.still){ G.show = sstep(0, S.IN_S, G.t)*(1 - sstep(S.IN_S + S.HOLD_S, S.IN_S + S.HOLD_S + S.OUT_S, G.t)); if(G.t >= S.IN_S + S.HOLD_S + S.OUT_S){ clear(); G.active = false; return; } }
-    else G.show = sstep(0, T.IN_S, G.t);
+    const back = trainBack();
+    if(!appear(T.IN_S)) return;
     // where each is now
     for(let t = 0; t < 2; t++){
       const tr = TR[t]; if(!tr.on) continue;
@@ -3397,7 +3543,7 @@ function createGhosts(base, dance, seed){
     }
     G.head = TR[0].head; G.to = TR[0].to; G.pace = TR[0].pace; G.phase = TR[0].phase; G.bt = TR[0].bt; G.U = TR[0].head;
     const shown = showing(dt, F[SEG >> 1].lean);
-    // its smoke, the mist off its roof, its lines
+    // its smoke, its chimney's trail, its lines
     G.quads = 0;
     for(let t = 0; t < 2; t++){
       const tr = TR[t]; if(!tr.on) continue;
@@ -3407,26 +3553,26 @@ function createGhosts(base, dance, seed){
       // its smoke: held, or let go from the front back as it breaks up
       for(let i = tr.i0; i < tr.i1; i++){
         if(mode[i] !== 1) continue;
-        const w = G.still ? 0 : 0.014, f = bend(R.cars[part[i]].at + lx[i] + w*Math.sin(G.t*0.7 + wob[i])), Y = (ly[i] + w*Math.sin(G.t*0.9 + wob[i]*1.7))*k, Z = lz[i]*k;
+        const w = G.still ? 0 : 0.006, f = bend(R.cars[part[i]].at + lx[i] + w*Math.sin(G.t*0.7 + wob[i])), Y = (ly[i] + w*Math.sin(G.t*0.9 + wob[i]*1.7))*k, Z = lz[i]*k;
         for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*Y + f.z[c]*Z;
-        G.size[i] = s0[i]*k; G.alpha[i] = a0[i]*L.SMOKE*G.show*shown*tr.bright;
+        G.size[i] = s0[i]*k; G.alpha[i] = a0[i]*G.show*shown*tr.bright;
         if(tr.phase === 'break' && tr.bt >= T.BREAK_S*order[i]){
           const c = speed*T.CARRY, j = 0.16;
           free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*T.RISE, f.y[1]*T.RISE, f.y[2]*T.RISE, dustS(), 0, T.GOLD);
           a0[i] = G.alpha[i]; s0[i] = G.size[i];
         }
       }
-      // the mist it leaves behind it, off its roof
+      // its chimney's smoke, left behind it
       if(!G.still && tr.phase === 'run'){
         tr.emit += T.SMOKE*dt;
         while(tr.emit >= 1){ tr.emit -= 1; const i = slot(); if(i < 0) break; const f = bend(R.chimney[0]);
           for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*R.chimney[1]*k;
-          G.gold[i] = 0; a0[i] = 0.17*L.SMOKE*G.show*shown*tr.bright; s0[i] = 0.3*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+          G.gold[i] = 0; a0[i] = 0.17*G.show*shown*tr.bright; s0[i] = 0.3*k; G.size[i] = s0[i]; G.alpha[i] = 0;
           free(i, f.x[0]*speed*0.12 + (r() - 0.5)*0.08, f.x[1]*speed*0.12 + (r() - 0.5)*0.08, f.x[2]*speed*0.12, f.y[0]*0.3, f.y[1]*0.3, f.y[2]*0.3, 2.6 + r(), 0.35, 0); }
       }
       // its lines: the wheels, and two rails under them, lit only round the train
       if(lines > 0.002){
-        const q0 = G.quads, br = lines*shown*T.WHEELS*L.WHEELS*tr.bright;
+        const q0 = G.quads, br = lines*shown*T.WHEELS*tr.bright;
         for(let c = 0; c < G.cars; c++) for(const w of R.cars[c].wheels) quad(G.still ? GHOST_CELL.spoked : GHOST_CELL.ring, bend(R.cars[c].at + w[0]), 0, w[1]*k, w[1]*k/R.ring, w[1]*k/R.ring, br);
         const tail = tr.head - (R.front - back)*perFrame, from = tail - T.RAIL_PAST, to = tr.head + T.RAIL_AHEAD, R0 = t*PER + SEG + 1, hw = 0.11*k;
         for(let rail = 0; rail < 2; rail++) for(let j = 0; j < RS; j++){
@@ -3434,23 +3580,83 @@ function createGhosts(base, dance, seed){
           const up = rail*0.035*k, far = rail*0.3;                            // the far rail: a little higher on the screen, and fainter
           for(let c = 0; c < 4; c++){ const f = c & 1 ? fb : fa, Y = up + (c & 2 ? hw : -hw), U = from + (to - from)*(j + (c & 1))/RS;
             for(let n = 0; n < 3; n++) G.qpos[q*12 + c*3 + n] = f.o[n] + f.y[n]*Y - f.z[n]*far;
-            G.qalpha[q*4 + c] = lines*shown*T.RAILS*L.RAILS*tr.bright*(rail ? 0.55 : 1)*sstep(from, from + 1, U)*(1 - sstep(to - 1, to, U)); }
+            G.qalpha[q*4 + c] = lines*shown*T.RAILS*tr.bright*(rail ? 0.55 : 1)*sstep(from, from + 1, U)*(1 - sstep(to - 1, to, U)); }
           ghostCell(GHOST_CELL.rail, uv); const vm = (uv[1] + uv[3])/2, vh = (uv[3] - uv[1])/8; G.quv.set([uv[0], vm - vh, uv[2], vm - vh, uv[0], vm + vh, uv[2], vm + vh], q*8);
         }
-        // its drawn cars, and the beam of its lamp (after its wheels and its
-        // rails, which keep their places among the line pictures). As it
-        // breaks up they go out from the nose back, as its smoke is let go:
-        // only ever fading, and gone a little before its wheels are.
+        // the beam of its lamp (after its wheels and its rails, which keep
+        // their places among the line pictures): it goes out as it breaks up
         const lit = G.show*shown*tr.bright, breaking = !G.still && tr.phase === 'break';
-        const there = x => breaking ? 1 - sstep(0, T.BODY_OUT_S, tr.bt - (T.BREAK_S*0.9 - T.BODY_OUT_S)*Math.max(0, Math.min(1, (R.front - x)/(R.front - back)))) : 1;
-        for(let c = 0; c < G.cars; c++){ const d = c ? R.car : R.lead, n = T.BODY_SEGS[c ? 1 : 0], x0 = R.cars[c].at + d.x0 + R.SPAN*d.u[0], x1 = R.cars[c].at + d.x0 + R.SPAN*d.u[1];
-          strip(c ? (faint ? GHOST_CELL.carFaint : GHOST_CELL.car) : faint ? GHOST_CELL.leadFaint : GHOST_CELL.lead, n, j => bend(x0 + (x1 - x0)*j/n), -R.BASE*k, (R.SPAN*R.top - R.BASE)*k, d.u[0], d.u[1], 0, R.top, j => lit*T.BODY*L.BODY*there(x0 + (x1 - x0)*j/n)); }
-        const lampU = tr.head - (R.front - R.lamp[0])*perFrame, nose = lit*T.BEAM*L.BEAM*there(R.front), bh = R.SPAN*R.beam;
+        const lampU = tr.head - (R.front - R.lamp[0])*perFrame, nose = lit*T.BEAM*(breaking ? 1 - sstep(0, T.BEAM_OUT_S, tr.bt) : 1), bh = R.SPAN*R.beam;
         const room = Math.max(0, Math.min(1, (lastU - lampU)/(R.SPAN*perFrame))), cut = 1 - sstep(0.8, 1, room);   // (near the strip's end there is less room ahead: the beam is shorter, and fades out to its end, never squeezed)
         strip(GHOST_CELL.beam, 2, j => place(tr, lampU + R.SPAN*perFrame*room*j/2, FB), (R.lamp[1] - bh)*k, (R.lamp[1] + bh)*k, 0, room, 0.5 - R.beam, 0.5 + R.beam, j => nose*(1 - cut*j/2));
         tr.qn = G.quads - q0;
       }
       else if(t === 0 && TR[1].on && tr.qn){ const o = F[0].o; for(let i = G.quads*12, n = (G.quads + tr.qn)*12; i < n; i++) G.qpos[i] = o[i % 3]; G.qalpha.fill(0, G.quads*4, (G.quads + tr.qn)*4); G.quads += tr.qn; }   // (in a race, the near train's lines gone first: their places are kept, unseen, so the far train's lines stay where they are)
+    }
+  }
+  // how much of one shows as it comes (false: Reduce Motion's still one has had its time, and is over)
+  function appear(inS){
+    const S = N.STILL;
+    if(!G.still){ G.show = sstep(0, inS, G.t); return true; }
+    G.show = sstep(0, S.IN_S, G.t)*(1 - sstep(S.IN_S + S.HOLD_S, S.IN_S + S.HOLD_S + S.OUT_S, G.t));
+    if(G.t >= S.IN_S + S.HOLD_S + S.OUT_S){ clear(); G.active = false; return false; }
+    return true;
+  }
+  // -- the sentinel
+  // one of the lines' pictures laid from a to b (in his units, on the place f), hw to each side
+  function along_(cell, f, k, a, b, hw, vHalf, bright){
+    const q = G.quads; if(q >= QUADS) return; G.quads = q + 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, nx = -dy/m*hw, ny = dx/m*hw;
+    for(let c = 0; c < 4; c++){ const e = c & 1 ? b : a, sg = c & 2 ? 1 : -1, X = (e[0] + nx*sg)*k, Y = (e[1] + ny*sg)*k;
+      for(let n = 0; n < 3; n++) G.qpos[q*12 + c*3 + n] = f.o[n] + f.x[n]*X + f.y[n]*Y;
+      G.qalpha[q*4 + c] = bright; }
+    ghostCell(cell, uv); const vm = (uv[1] + uv[3])/2, vh = (uv[3] - uv[1])*vHalf; G.quv.set([uv[0], vm - vh, uv[2], vm - vh, uv[0], vm + vh, uv[2], vm + vh], q*8);
+  }
+  function rider(dt, along){
+    if(!appear(RN.IN_S)) return;
+    const k = base.filmH*RN.SIZE, perFrame = k/base.pitch;
+    if(!G.still){
+      RD.to += along;
+      RD.head = Math.min(lastU, RD.head + RD.pace*dt + along);
+      if(RD.phase === 'run' && (RD.head >= RD.to || RD.head >= lastU - 1.4)){ RD.phase = 'break'; RD.bt = 0; }
+      if(RD.phase === 'break') RD.bt += dt;
+    }
+    G.head = RD.head; G.to = RD.to; G.pace = RD.pace; G.phase = RD.phase; G.bt = RD.bt; G.U = RD.head;
+    const f = frameAt(RD.head - H.front*perFrame, RN.ACROSS, FR); for(let c = 0; c < 3; c++) f.o[c] -= f.z[c]*RN.BACK;
+    const shown = showing(dt, f.lean), lit = G.show*shown, speed = G.still ? 0 : (RD.pace + (dt > 0 ? along/dt : 0))*base.pitch;
+    const P = G.rider; P.on = true; if(!G.still) RD.gait = (RD.gait + dt*Math.max(1/RN.STRIDE_S[1], Math.min(1/RN.STRIDE_S[0], RD.pace/RN.STRIDE))) % 1;
+    P.gait = G.still ? null : RD.gait;
+    const pose = riderPose(P.gait), at3 = (i, X, Y, Z) => { for(let n = 0; n < 3; n++) G.pos[i*3 + n] = f.o[n] + f.x[n]*X*k + f.y[n]*Y*k + f.z[n]*Z*k; };
+    // his smoke: held round his bones, or let go from the front back
+    for(let i = 0; i < G.bound; i++){
+      if(mode[i] !== 1) continue;
+      let X, Y, size;
+      if(part[i] < HB.length){ const b = pose.bones[part[i]], u = lx[i], dx = b[3] - b[0], dy = b[4] - b[1], m = Math.hypot(dx, dy) || 1, rad = b[2] + (b[5] - b[2])*u;
+        X = b[0] + dx*u - dy/m*rad*ly[i]; Y = b[1] + dy*u + dx/m*rad*ly[i]; size = Math.abs(ly[i]) === 1 ? s0[i] : Math.max(0.1, Math.min(0.32, rad*1.4 + 0.08))*s0[i]; }
+      else { X = pose.head[0]; Y = pose.head[1]; size = s0[i]; }
+      const w = G.still ? 0 : 0.006; X += w*Math.sin(G.t*0.7 + wob[i]); Y += w*Math.sin(G.t*0.9 + wob[i]*1.7);
+      at3(i, X, Y, lz[i]); G.size[i] = size*k; G.alpha[i] = a0[i]*lit;
+      if(RD.phase === 'break' && RD.bt >= RN.BREAK_S*Math.max(0, Math.min(1, (H.front - X)/(H.front - H.back)))){
+        const c = speed*RN.CARRY, j = 0.14;
+        free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*RN.RISE, f.y[1]*RN.RISE, f.y[2]*RN.RISE, dustS(), 0, RN.GOLD);
+        a0[i] = G.alpha[i]; s0[i] = G.size[i];
+      }
+    }
+    // gold struck up by his hooves, left behind
+    if(!G.still && RD.phase === 'run'){
+      RD.hoof += RN.HOOF*dt;
+      while(RD.hoof >= 1){ RD.hoof -= 1; const i = slot(); if(i < 0) break;
+        at3(i, -0.7 + 1.3*r(), 0.03 + 0.1*r(), 0);
+        G.gold[i] = 0.8; a0[i] = 0.3*lit; s0[i] = 0.09*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const c = speed*0.1 - 0.1 - 0.1*r();
+        free(i, f.x[0]*c, f.x[1]*c, f.x[2]*c, f.y[0]*(0.04 + 0.1*r()), f.y[1]*(0.04 + 0.1*r()), f.y[2]*0.08, RN.TRAIL_S, 0.6, 0.8); }
+    }
+    // its sharp light: a ring at each hoof
+    G.quads = 0;
+    const lines = lit*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RN.BREAK_S, RD.bt));
+    if(lines > 0.002){
+      const h = H.hoof;
+      pose.hooves.forEach((p, i) => along_(G.still ? GHOST_CELL.spoked : GHOST_CELL.ring, f, k, [p[0] - h, p[1]], [p[0] + h, p[1]], h, 0.5, lines*RN.HOOVES*(i < 2 ? 1 : 0.5)));
     }
   }
   // -- dust: every puff that has been let go
@@ -3474,10 +3680,7 @@ function createGhosts(base, dance, seed){
     o = o || {}; clear();
     const c = o.c === undefined ? base.n/2 : o.c, view = { c: c, left: o.left === undefined ? c - 3 : o.left, right: o.right === undefined ? c + 3 : o.right };
     if(view.right - view.left < 2){ view.left = c - 2; view.right = c + 2; }
-    G.kind = kind === 'race' ? 'race' : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
-    // the bright glass train first, then the ghost glass one, turn about: a train's turns and a race's each on their own (the clock too takes a train and a race
-    // by turns in a song with no big moments: on one count a train would always be bright, and a race always ghost glass)
-    G.look = o.look === 'ghost' || o.look === 'bright' ? o.look : G.turn[G.kind]++ % 2 ? 'ghost' : 'bright';
+    G.kind = kind === 'race' || kind === 'rider' ? kind : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
     begin(view, G.still ? N.STILL.SHARE : 1);
     step(0, c);
     return G;
@@ -3488,10 +3691,10 @@ function createGhosts(base, dance, seed){
     if(c !== undefined && c < G.c - N.LEFT){ clear(); G.active = false; return G; }   // the eye has gone back to the strip's beginning (a cut, in the dark): the ghost is left far behind, out of view, and is over
     let along = c === undefined || G.still ? 0 : c - G.c; if(c !== undefined) G.c = c;
     if(!(along > 0 && along < 0.1)) along = 0;               // how far the eye has gone along the strip since (not its leap back to the strip's beginning; and a ghost never goes back)
-    trains(dt, along);
+    if(G.kind === 'rider') rider(dt, along); else trains(dt, along);
     if(!G.active) return G;
     dust(dt);
-    if(!G.still && G.live === 0 && TR.every(tr => !tr.on || tr.phase === 'break')){ clear(); G.active = false; }
+    if(!G.still && G.live === 0 && TR.every(tr => !tr.on || tr.phase === 'break') && (!RD.on || (RD.phase === 'break' && RD.bt >= RN.BREAK_S))){ clear(); G.active = false; }
     return G;
   }
   return Object.assign(G, { start: start, step: step, frameAt: frameAt, reveal: reveal, partOf: i => part[i], trainOf: i => TR[1].on && i >= TR[1].i0 && i < TR[1].i1 ? 1 : 0 });
@@ -3661,90 +3864,23 @@ const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; unifor
 // The sheet of the ghosts' lines, painted once, in their own colours on black
 // (they are added to what is behind them): each line sharp with a soft glow
 // round it. Its places are GHOST_CELL's. The wheels and the rails are a pale
-// gold; the cars are glass: a pale violet line outside, a gold one inside, a
-// long window with a ribbon of stardust and two notes of music in it.
-const GHOST_INK = 'rgb(255,242,209)', GHOST_PALE = 'rgb(214,200,255)', GHOST_GOLD = 'rgb(255,224,150)', GHOST_MOON = 'rgb(226,232,255)';
+// gold. The bodies are smoke alone.
+const GHOST_INK = 'rgb(255,242,209)';
 function ghostSheet(doc){
   const c = doc.createElement('canvas'); c.width = GHOST_SHEET[0]; c.height = GHOST_SHEET[1];
   const g = c.getContext('2d'), S = GHOST_SHEET[0]/4, z = S/256, TAU2 = Math.PI*2, R_ = GHOST_TRAIN, P = S/R_.SPAN;
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
   g.lineCap = 'round'; g.lineJoin = 'round';
   // (w and blur in the sheet's own pixels, whatever the drawing's scale)
-  const line = (w, blur, draw, col) => { const sc = g.getTransform ? Math.abs(g.getTransform().a) || 1 : 1; g.save(); g.strokeStyle = col || GHOST_INK; g.lineWidth = w*z/sc;
-    g.save(); g.globalAlpha = 0.6; g.shadowColor = col || GHOST_INK; g.shadowBlur = blur*z; g.beginPath(); draw(); g.stroke(); g.restore(); g.beginPath(); draw(); g.stroke(); g.restore(); };   // its glow, then the line itself
+  const line = (w, blur, draw, col, a) => { const sc = g.getTransform ? Math.abs(g.getTransform().a) || 1 : 1; g.save(); g.strokeStyle = col || GHOST_INK; g.lineWidth = w*z/sc; g.globalAlpha = a === undefined ? 1 : a;
+    g.save(); g.globalAlpha *= 0.6; g.shadowColor = col || GHOST_INK; g.shadowBlur = blur*z; g.beginPath(); draw(); g.stroke(); g.restore(); g.beginPath(); draw(); g.stroke(); g.restore(); };   // its glow, then the line itself
   const cell = (k, draw) => { const x = (k % 4)*S, y = Math.floor(k/4)*S; g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.translate(x, y); draw(); g.restore(); };
   const wheel = spokes => { const R = S/2*R_.ring, m = S/2;
     g.save(); g.globalAlpha = 0.08; g.fillStyle = GHOST_INK; g.beginPath(); g.arc(m, m, R, 0, TAU2); g.fill(); g.restore();           // (the blur of its spokes, as it turns)
-    line(10, 16, () => g.arc(m, m, R, 0, TAU2)); line(5, 9, () => g.arc(m, m, R*0.62, 0, TAU2), GHOST_PALE); line(6, 10, () => g.arc(m, m, R*0.26, 0, TAU2));
-    if(spokes) line(5, 8, () => { for(let k = 0; k < 8; k++){ const a = k*TAU2/8 + 0.2; g.moveTo(m + Math.cos(a)*R*0.26, m + Math.sin(a)*R*0.26); g.lineTo(m + Math.cos(a)*R*0.62, m + Math.sin(a)*R*0.62); } }); };
+    line(10, 16, () => g.arc(m, m, R, 0, TAU2)); line(6, 10, () => g.arc(m, m, R*0.26, 0, TAU2));
+    if(spokes) line(5, 8, () => { for(let k = 0; k < 8; k++){ const a = k*TAU2/8 + 0.2; g.moveTo(m + Math.cos(a)*R*0.26, m + Math.sin(a)*R*0.26); g.lineTo(m + Math.cos(a)*R, m + Math.sin(a)*R); } }); };
   cell(GHOST_CELL.ring, () => wheel(false)); cell(GHOST_CELL.spoked, () => wheel(true));   // a wheel as it runs, and one standing (Reduce Motion)
   cell(GHOST_CELL.rail, () => line(6, 10, () => { g.moveTo(-8*z, S/2); g.lineTo(S + 8*z, S/2); }));
-  // A car is drawn in the train's own size: x along it from x0, y up from its rail.
-  const drawn = (k, x0, draw) => cell(k, () => { g.translate(-x0*P, S - R_.BASE*P); g.scale(P, -P); draw(); });
-  const box = (x0, y0, x1, y1, r) => { g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath(); };
-  const fill = (col, a, draw, blur) => { g.save(); g.globalAlpha = a; g.fillStyle = col; if(blur){ g.shadowColor = col; g.shadowBlur = blur*z; } g.beginPath(); draw(); g.fill(); g.restore(); };
-  const rr = rng(20261212);
-  // A window with the night in it: a deep violet glass, a ribbon of gold
-  // stardust waving along it, one brighter star, and two notes of music.
-  const window_ = (x0, y0, x1, y1, notes) => {
-    const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgb(70,50,170)'); gr.addColorStop(0.55, 'rgb(120,70,190)'); gr.addColorStop(1, 'rgb(80,60,180)');
-    fill(gr, 0.34, () => box(x0, y0, x1, y1, 0.02));
-    g.save(); g.beginPath(); box(x0, y0, x1, y1, 0.02); g.clip();
-    const ym = (y0 + y1)/2, amp = (y1 - y0)*0.24, wave = x => ym + amp*Math.sin((x - x0)/(x1 - x0)*TAU2*1.25 + 0.6);
-    line(5, 14, () => { for(let i = 0; i <= 40; i++){ const x = x0 + (x1 - x0)*i/40; if(i) g.lineTo(x, wave(x)); else g.moveTo(x, wave(x)); } }, 'rgb(190,150,255)');
-    for(let i = 0; i < 46; i++){ const x = x0 + (x1 - x0)*rr(), y = wave(x) + (rr() - 0.5)*(y1 - y0)*0.5; fill(i % 3 ? GHOST_GOLD : GHOST_INK, 0.45 + 0.5*rr(), () => g.arc(x, y, 0.0022 + 0.0034*rr(), 0, TAU2), 5); }
-    { const x = x0 + (x1 - x0)*0.3, y = wave(x); fill(GHOST_INK, 0.35, () => g.arc(x, y, 0.022, 0, TAU2), 14); fill(GHOST_INK, 1, () => g.arc(x, y, 0.008, 0, TAU2), 8); }   // the brighter star
-    for(const n of notes){ const x = x0 + (x1 - x0)*n[0], y = y0 + (y1 - y0)*n[1], hgt = (y1 - y0)*0.36;        // a note: its head, its stem, its flag (a pair: two heads under one beam)
-      fill(GHOST_GOLD, 1, () => g.ellipse(x, y, 0.011, 0.008, -0.4, 0, TAU2), 6);
-      line(3.2, 6, () => { g.moveTo(x + 0.0095, y + 0.002); g.lineTo(x + 0.0095, y + hgt); if(n[2]){ g.lineTo(x + 0.0445, y + hgt + 0.008); g.lineTo(x + 0.0445, y + 0.01); } else g.quadraticCurveTo(x + 0.03, y + hgt*0.75, x + 0.024, y + hgt*0.45); }, GHOST_GOLD);
-      if(n[2]) fill(GHOST_GOLD, 1, () => g.ellipse(x + 0.035, y + 0.008, 0.011, 0.008, -0.4, 0, TAU2), 6); }
-    g.restore();
-    line(2.4, 6, () => box(x0, y0, x1, y1, 0.02), GHOST_GOLD);
-  };
-  const Y0 = 0.105, Y1 = 0.365;                              // a car's floor and roof
-  const door = x => { line(2.2, 5, () => box(x - 0.028, 0.135, x + 0.028, 0.335, 0.012), GHOST_PALE); fill('rgb(110,80,200)', 0.3, () => box(x - 0.017, 0.235, x + 0.017, 0.318, 0.008)); line(2, 5, () => box(x - 0.017, 0.235, x + 0.017, 0.318, 0.008), GHOST_GOLD); };
-  const fold = x => { for(let i = 0; i < 3; i++){ const X = x + i*0.015; g.moveTo(X, Y0 + 0.03); g.lineTo(X, Y1 - 0.03); } };   // the fold to the next car
-  // a car: its glass, a pale line outside and a gold one inside, its window, a door at each end
-  drawn(GHOST_CELL.car, R_.car.x0, () => {
-    fill('rgb(120,96,230)', 0.11, () => box(-0.39, Y0, 0.39, Y1, 0.045));
-    line(3.6, 10, () => box(-0.39, Y0, 0.39, Y1, 0.045), GHOST_PALE);
-    line(2.4, 6, () => box(-0.37, Y0 + 0.02, 0.37, Y1 - 0.02, 0.03), GHOST_GOLD);
-    line(2.2, 5, () => { g.moveTo(-0.12, Y1); g.lineTo(-0.1, Y1 + 0.016); g.lineTo(0.1, Y1 + 0.016); g.lineTo(0.12, Y1); }, GHOST_PALE);        // on its roof
-    line(2.2, 5, () => { g.moveTo(-0.275, 0.178); g.lineTo(0.275, 0.178); }, GHOST_PALE);                                                           // a line along its side
-    window_(-0.262, 0.212, 0.262, 0.322, [[0.62, 0.3, 1], [0.84, 0.42, 0]]);
-    door(-0.325); door(0.325);
-    line(1.5, 4, () => fold(0.402), GHOST_PALE);                                                                                                   // (at its front only: the car ahead has none at its back, so no two lie on each other)
-  });
-  // the first car: the same, with a long nose, a windscreen swept back along it, and its lamp
-  const nose = () => { g.moveTo(-0.415, Y0); g.arcTo(-0.46, Y0, -0.46, Y0 + 0.045, 0.045); g.lineTo(-0.46, Y1 - 0.045); g.arcTo(-0.46, Y1, -0.415, Y1, 0.045); g.lineTo(0.02, Y1);
-    g.bezierCurveTo(0.26, Y1, 0.44, 0.27, 0.545, 0.165); g.bezierCurveTo(0.575, 0.13, 0.55, Y0, 0.5, Y0); g.closePath(); };
-  const screen = () => { g.moveTo(0.11, 0.326); g.bezierCurveTo(0.24, 0.322, 0.36, 0.275, 0.43, 0.222); g.lineTo(0.2, 0.222); g.quadraticCurveTo(0.125, 0.235, 0.11, 0.326); g.closePath(); };
-  drawn(GHOST_CELL.lead, R_.lead.x0, () => {
-    fill('rgb(120,96,230)', 0.11, nose);
-    line(3.6, 10, nose, GHOST_PALE);
-    line(2.4, 6, () => { g.moveTo(-0.44, Y0 + 0.045); g.lineTo(-0.44, Y1 - 0.05); g.arcTo(-0.44, Y1 - 0.02, -0.41, Y1 - 0.02, 0.03); g.lineTo(0.02, Y1 - 0.02); g.bezierCurveTo(0.24, Y1 - 0.02, 0.41, 0.262, 0.512, 0.168); }, GHOST_GOLD);
-    line(2.2, 5, () => { g.moveTo(-0.33, 0.178); g.lineTo(0.3, 0.178); g.quadraticCurveTo(0.45, 0.178, 0.505, 0.14); }, GHOST_PALE);
-    window_(-0.3, 0.212, 0.06, 0.322, [[0.64, 0.3, 1], [0.88, 0.44, 0]]);
-    door(-0.375);
-    fill('rgb(110,80,200)', 0.3, screen); line(2.2, 5, screen, GHOST_GOLD);
-    fill(GHOST_INK, 0.4, () => g.ellipse(R_.lamp[0], R_.lamp[1], 0.028, 0.018, 0.6, 0, TAU2), 16); fill(GHOST_INK, 1, () => g.ellipse(R_.lamp[0], R_.lamp[1], 0.015, 0.009, 0.6, 0, TAU2), 8);
-  });
-  // the ghost glass train's cars: the same shapes, barely drawn. One pale line
-  // round each (thin, with a wide soft glow), the faintest glass in it, and its
-  // window; no gold, no doors, no stardust, no music.
-  const pane = (x0, x1) => { fill('rgb(150,160,255)', 0.1, () => box(x0, 0.212, x1, 0.322, 0.02)); line(1.3, 7, () => box(x0, 0.212, x1, 0.322, 0.02), GHOST_MOON); };
-  drawn(GHOST_CELL.carFaint, R_.car.x0, () => {
-    fill('rgb(150,150,255)', 0.07, () => box(-0.39, Y0, 0.39, Y1, 0.045));
-    line(2, 12, () => box(-0.39, Y0, 0.39, Y1, 0.045), GHOST_MOON);
-    pane(-0.262, 0.262);
-  });
-  drawn(GHOST_CELL.leadFaint, R_.lead.x0, () => {
-    fill('rgb(150,150,255)', 0.07, nose);
-    line(2, 12, nose, GHOST_MOON);
-    pane(-0.3, 0.06);
-    line(1.3, 7, screen, GHOST_MOON);
-    fill(GHOST_MOON, 0.3, () => g.ellipse(R_.lamp[0], R_.lamp[1], 0.026, 0.017, 0.6, 0, TAU2), 16); fill(GHOST_MOON, 0.85, () => g.ellipse(R_.lamp[0], R_.lamp[1], 0.012, 0.008, 0.6, 0, TAU2), 8);
-  });
   // its lamp's beam: a soft cone of pale gold ahead of it, brightest at the lamp
   cell(GHOST_CELL.beam, () => { g.translate(0, S/2); g.scale(P, -P);
     for(let i = 0; i < 12; i++){ const half = 0.012 + 0.2*(1 - i/12), len = 0.55 + 0.4*(1 - i/12), gr = g.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, 'rgba(255,236,190,0.085)'); gr.addColorStop(1, 'rgba(255,236,190,0)');
@@ -5000,7 +5136,7 @@ function create(THREE, doc, random){
 
 const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
-              GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
+              GHOST_TRAIN: GHOST_TRAIN, GHOST_RIDER: GHOST_RIDER, RIDER_BONES: RIDER_BONES, riderPose: riderPose, GALLOP: GALLOP, gallopAt: gallopAt, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
               dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
               nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebBabies: nebBabies, nebSize: nebSize, nebStars: nebStars,
