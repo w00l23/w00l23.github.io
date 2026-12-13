@@ -443,7 +443,7 @@ const NOWLIGHT = {
     // the pace guard: when frames run long the dots are thinned first, before the page makes the picture smaller
     DIAL: { SHARES: [1, 0.7, 0.5, 0.35], SLOW: 1.14, CLEAN: 1.045, DOWN_S: 1, UP_S: 10, EASE_S: 0.8 },   // the share of the dots drawn, step by step · a frame's gap over SLOW times the screen's own for DOWN_S: a step down; under CLEAN for UP_S: a step up (a step up that does not hold waits twice as long)
   },
-  // Nebula 🌌 (a switch: the page says o.neb; without it the sky is as it was, to the pixel)
+  // Nebula 🌌 (a switch: the page says o.neb, and which look in o.nebLook; without it the sky is as it was, to the pixel)
   NEB: {
     FADE_S: 1.4,          // the switch eases it in, and out, over about this long
     LEVEL: 0.8,           // ← how bright it is
@@ -474,9 +474,23 @@ const NOWLIGHT = {
     TINT: 0.45,           // ← how far, at the most (0: not at all)
     TINT_S: 2.6,          // eased over about this long
     PROBE_S: 1.5,         // the card under the light is looked at this often
-    DEEP: [0.16, 0.05, 0.42], VIOLET: [0.34, 0.12, 0.78], TEAL: [0.05, 0.66, 0.64],          // look B: deep violet, teal edges
-    WARM: [[0.30, 0.05, 0.36], [0.60, 0.13, 0.62], [0.36, 0.42, 0.74]],                      // ...leaning warm: plum, rose-violet, and a dusk blue at the edges
-    COOL: [[0.08, 0.06, 0.46], [0.20, 0.16, 0.86], [0.03, 0.64, 0.80]],                      // ...leaning cool: blue-violet, and a bluer teal
+    // its looks. Each is three colours (the cloud's dark, its body, its light), and where a warm and a cool card lean them
+    LOOKS: {
+      rose:   { BASE: [[0.07, 0.13, 0.46], [0.45, 0.16, 0.50], [1.00, 0.40, 0.50]],          // a warm rose core, fading to navy: navy, plum, rose
+                WARM: [[0.11, 0.10, 0.40], [0.54, 0.16, 0.42], [1.00, 0.44, 0.46]],          // ...leaning warm: a redder plum, a warmer rose
+                COOL: [[0.05, 0.14, 0.54], [0.38, 0.16, 0.60], [0.90, 0.38, 0.66]] },        // ...leaning cool: a bluer navy, the rose toward orchid
+      violet: { BASE: [[0.16, 0.05, 0.42], [0.34, 0.12, 0.78], [0.05, 0.66, 0.64]],          // deep violet, teal edges: deep, violet, teal
+                WARM: [[0.30, 0.05, 0.36], [0.60, 0.13, 0.62], [0.36, 0.42, 0.74]],          // ...leaning warm: plum, rose-violet, and a dusk blue at the edges
+                COOL: [[0.08, 0.06, 0.46], [0.20, 0.16, 0.86], [0.03, 0.64, 0.80]] },        // ...leaning cool: blue-violet, and a bluer teal
+    },
+    LOOK: 'rose',         // ← the look it has unless the page names another (o.nebLook)
+    LOOK_S: 1.6,          // one look turns into the other over about this long
+    // rose: its core, a soft round glow in the upper sky
+    CORE_AT: [0.57, 0.8], // ← where it is on the screen: from the left, from the bottom
+    CORE_R: [0.022, 0.2], // how wide its bright middle is, and the rose round it (squared, in screen heights)
+    CORE_SLIDE: 0.3, CORE_MOST: 0.3,   // it slides with the far clouds, this share of their way, and never more than this much of the screen from its place
+    CORE_PEAK: [1, 0.94, 0.61],        // its middle leans the rose toward this: a pale warm light
+    CORE_TALL: 1.9,       // an upright phone: the core is this many times smaller, so its narrow view still fades to navy
     // its stars: three sizes; a few twinkle, the rest are steady
     STARS: [520, 140, 36], STAR_PX: [[2.6, 3.8], [5, 7], [12, 18]],   // how many of each · how wide, in points
     STARS_SMALL: 0.6,     // a small screen draws this share of them
@@ -3009,9 +3023,9 @@ function nebWarmth(r, g, b){
   const sat = (hi - lo)/hi;
   return Math.max(-1, Math.min(1, (r - b)/hi*1.5))*sstep(0.06, 0.4, sat);
 }
-// The clouds' three colours for a card that warm (deep, violet, teal: nine numbers into out).
-function nebColours(warm, out){
-  const B = NOWLIGHT.NEB, to = warm >= 0 ? B.WARM : B.COOL, k = B.TINT*clamp01(Math.abs(warm)), base = [B.DEEP, B.VIOLET, B.TEAL];
+// A look's three colours for a card that warm (its dark, its body, its light: nine numbers into out).
+function nebColours(warm, out, look){
+  const B = NOWLIGHT.NEB, K = B.LOOKS[look] || B.LOOKS[B.LOOK], to = warm >= 0 ? K.WARM : K.COOL, k = B.TINT*clamp01(Math.abs(warm)), base = K.BASE;
   out = out || new Float32Array(9);
   for(let i = 0; i < 3; i++) for(let c = 0; c < 3; c++) out[i*3 + c] = base[i][c] + (to[i][c] - base[i][c])*k;
   return out;
@@ -3060,7 +3074,7 @@ function nebStars(seed, share){
 const NEB_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNavy, uPlum, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
@@ -3074,8 +3088,14 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  float ridge = 1.0 - abs(2.0*fbm(pn*0.355 + 2.6*w + 15.0) - 1.0);',
   '  float lane = smoothstep(0.86, 0.985, ridge)*smoothstep(0.40, 0.60, w.y);',                // faint dust lanes, here and there
   '  float edge = smoothstep(0.06, 0.26, d)*(1.0 - smoothstep(0.26, 0.52, d));',               // teal where the cloud thins
-  '  vec3 col = mix(uDeep, uViolet, smoothstep(0.3, 0.8, mid))*d*1.05 + uTeal*edge*0.44 + uTeal*wisp*0.2*(1.0 - d)',
-  '           + mix(uViolet, vec3(1.0), 0.42)*d*d*d*0.3*(1.0 + ' + GL(B.CORE) + '*uSwell);',  // the thick of it glows, and more with the bass
+  '  vec3 colV = mix(uDeep, uViolet, smoothstep(0.3, 0.8, mid))*d*1.05 + uTeal*edge*0.44 + uTeal*wisp*0.2*(1.0 - d)',                      // violet: deep violet, teal edges
+  '            + mix(uViolet, vec3(1.0), 0.42)*d*d*d*0.3*(1.0 + ' + GL(B.CORE) + '*uSwell);',  // the thick of it glows, and more with the bass
+  '  vec2 cc = (vUv - uCore.xy)*vec2(uAsp, 1.0); float r = length(cc*vec2(0.7, 1.0) + 0.10*(w - 0.5))*uCore.z, r2 = r*r;',                           // rose: a warm core, fading to navy (its edge wanders with the gas)
+  '  float core = exp(-r2/' + GL(B.CORE_R[0]) + '), halo = exp(-r2/' + GL(B.CORE_R[1]) + ');',
+  '  vec3 body = mix(mix(uNavy, uPlum, smoothstep(0.10, 0.5, halo)), uRose, smoothstep(0.38, 0.92, halo));',
+  '  vec3 colR = body*d*(0.62 + 0.42*halo) + uNavy*0.10*(1.0 - halo) + uRose*wisp*0.28*halo',
+  '            + mix(uRose, vec3(' + B.CORE_PEAK.map(GL).join(', ') + '), 0.55)*core*(0.14 + 0.34*d)*(1.0 + ' + GL(B.CORE) + '*uSwell);',   // the core glows, and more with the bass
+  '  vec3 col = mix(colV, colR, uLook);',
   '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + ' + GL(B.SWELL) + '*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
   '  float sh = ' + GL(B.DARK) + ' + ' + GL(1 - B.DARK) + '*smoothstep(a, b + ' + GL(B.RISE) + ', above) + ' + GL(B.BELOW - B.DARK) + '*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
@@ -3493,7 +3513,7 @@ function create(THREE, doc, random){
   // gives way to it.
   const NB = N.NEB;
   const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
-                off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9),
+                off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
   function nebBuild(){
@@ -3504,7 +3524,7 @@ function create(THREE, doc, random){
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
       uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uWide: { value: 0 },
-                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3() } });
+                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNavy: v3(), uPlum: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
     neb.pass.scene.add(quad);
@@ -3589,8 +3609,15 @@ function create(THREE, doc, random){
       if(e > 0.3) neb.warmTo = 0; else if(on.here > 0.5 && f && f.painted) neb.warmTo = nebProbe(f);
     }
     neb.warm += (neb.warmTo - neb.warm)*(1 - Math.exp(-dt/NB.TINT_S));
-    nebColours(neb.warm, neb.col);
+    nebColours(neb.warm, neb.col, 'violet'); nebColours(neb.warm, neb.colR, 'rose');
     u.uDeep.value.set(neb.col[0], neb.col[1], neb.col[2]); u.uViolet.value.set(neb.col[3], neb.col[4], neb.col[5]); u.uTeal.value.set(neb.col[6], neb.col[7], neb.col[8]);
+    u.uNavy.value.set(neb.colR[0], neb.colR[1], neb.colR[2]); u.uPlum.value.set(neb.colR[3], neb.colR[4], neb.colR[5]); u.uRose.value.set(neb.colR[6], neb.colR[7], neb.colR[8]);
+    // which look (one turns into the other slowly), and where the rose one's core is: it slides a little with the far clouds
+    { const lookTo = (NB.LOOKS[o.nebLook] ? o.nebLook : NB.LOOK) === 'rose' ? 1 : 0;
+      if(neb.look < 0) neb.look = lookTo; else { neb.look += (lookTo - neb.look)*(1 - Math.exp(-dt/NB.LOOK_S)); if(Math.abs(lookTo - neb.look) < 0.004) neb.look = lookTo; }
+      u.uLook.value = neb.look;
+      const sx = neb.off[0]*NB.DEPTH[0]*NB.CORE_SLIDE/(aspect*u.uScale.value), sy = neb.off[1]*NB.DEPTH[0]*NB.CORE_SLIDE/u.uScale.value, m = NB.CORE_MOST;
+      u.uCore.value.set(NB.CORE_AT[0] - m*Math.tanh(sx/m), NB.CORE_AT[1] - 0.1*Math.tanh(sy/0.1), 1 + (NB.CORE_TALL - 1)*tall); }
     // how bright: less through the butterfly's eye, and through the ending
     neb.eye += (clamp01(o.eye || 0) - neb.eye)*(1 - Math.exp(-dt/NB.EYE_S));
     neb.level = NB.LEVEL*neb.on*Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
