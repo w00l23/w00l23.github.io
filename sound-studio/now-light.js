@@ -548,11 +548,17 @@ const NOWLIGHT = {
     BABY_PX: [[3, 7], [16, 26]],           // how wide, in points: small, large
     BABY_IN_S: 0.45, BABY_OUT_S: 1.6,      // a new star comes up over this long and fades over this long (never quicker than three times a second)
     BABY_TWINKLE: 0.35,
-    STAR_RAYS: 3,         // the largest baby stars that shine beams of their own: two wings each, one pair turning with the light, the next against it
-    STAR_W: [0.06, 0.24], // how wide a star's beam is at the star, and far out
-    STAR_LEN: 0.32,      // how far they reach (screen heights)
-    STAR_REST: 0.16, STAR_VOICE: 0.42,     // ← how bright with nobody singing, and how much more with the voice
-    STAR_COL: [1, 0.5, 0.78],              // their light: pink-white
+    // The light show in the core's middle (only there): petals of light, a rose opening. They do not spin: they sway slowly to and fro
+    // like a slow dance, curl and uncurl as they breathe, and open with the voice (longer, brighter), closing again when nobody sings.
+    PETALS: 5,            // how many
+    PETAL_W: [0.07, 0.26],                // how wide a petal is (radians) at the middle, and at its tip
+    PETAL_LEN: [0.15, 0.27],              // how far they reach (screen heights): closed, and open at a line sung out
+    PETAL_CURL: [1.1, 2.3],               // how much they curl round as they go out (radians a screen height): the breath's two ends
+    PETAL_SWAY: [0.10, 0.22],             // how far they sway to and fro (radians): at rest, and with the voice
+    PETAL_SWAY_S: 12, PETAL_BREATH_S: 8,  // seconds for one sway there and back, and one breath (slow: a slow song's few bars)
+    PETAL_S: [1.2, 3.0],                  // seconds: how softly they open with the voice, and close
+    PETAL_REST: 0.14, PETAL_VOICE: 0.42,  // ← how bright closed, and how much more open
+    PETAL_COL: [1, 0.52, 0.8],            // their light: pink-white
     CORE_CLEAR: [0.04, 0.3],              // the core's light and the stars' beams fade out this near the strip (screen heights above it): the strip stays dark   // the rest breathe this much, slowly
     CORE_SLIDE: 0.3, CORE_MOST: 0.3,   // it slides with the far clouds, this share of their way, and never more than this much of the screen from its place
     CORE_TALL: 1.9,       // an upright phone: the core is this many times smaller, so its narrow view still fades to the dark
@@ -4065,16 +4071,17 @@ function nebStars(seed, share){
   return out;
 }
 const NEB_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-// The largest baby stars' own beams, as lines of the clouds' shader: each star shines two wings, opposite; they turn on the light's own clock
-// (uRayAng: the first star's with it, the next against it), so they sweep through one another.
-function nebStarBeams(B){
-  const top = nebBabies().filter(s => s.big).sort((a, b) => b.px - a.px).slice(0, B.STAR_RAYS);
-  return top.map((s, j) => '  { vec2 q = q0 - vec2(' + GL(s.x) + ', ' + GL(s.y) + '); float d = length(q), an = atan(q.y, q.x), a0 = ' + (j % 2 ? '-' : '') + 'uRayAng + ' + GL(s.ph) + ', wd = ' + GL(B.STAR_W[0]) + ' + ' + GL(B.STAR_W[1] - B.STAR_W[0]) + '*min(1.0, d*3.0);'
-    + ' sr += ' + GL(1 - 0.2*j) + '*(exp(-(1.0 - cos(an - a0))/(wd*wd)) + exp(-(1.0 + cos(an - a0))/(wd*wd)))*exp(-d/' + GL(B.STAR_LEN) + ')*smoothstep(0.004, 0.03, d); }');
+// The petals of light in the core's middle, as lines of the clouds' shader: PETALS of them round the middle, each curling as it goes out
+// (uPetal: x their sway, y their curl, z how far they reach), rounded at the tip.
+function nebPetals(B){
+  return ['  { float d = length(q0), an = atan(q0.y, q0.x), wd = ' + GL(B.PETAL_W[0]) + ' + ' + GL(B.PETAL_W[1] - B.PETAL_W[0]) + '*min(1.0, d*5.0);',
+    '    for(int k = 0; k < ' + B.PETALS + '; k++){ float a0 = uPetal.x + ' + GL(2*Math.PI/B.PETALS) + '*float(k) + uPetal.y*d;',
+    '      sr += exp(-(1.0 - cos(an - a0))/(wd*wd)); }',
+    '    sr *= (1.0 - smoothstep(uPetal.z*0.45, uPetal.z, d))*smoothstep(0.004, 0.035, d); }'];   // (rounded at their tips, soft at the middle)
 }
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
@@ -4104,8 +4111,8 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  ray *= exp(-r/' + GL(B.RAY_LEN) + ')*smoothstep(0.02, 0.1, r)*(0.25 + dM + 0.6*dF)*(1.0 - 0.8*cocR)*uRay;',                         // seen where they pass through gas; the cocoon's dust stops them
   '  float clear = smoothstep(' + GL(B.CORE_CLEAR[0]) + ', ' + GL(B.CORE_CLEAR[1]) + ', vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)));',   // (the strip stays dark)
   '  vec2 q0 = cc*uCore.z; float sr = 0.0;',
-  ...nebStarBeams(B),
-  '  sr *= (0.2 + dM + 0.6*dF)*(1.0 - 0.8*coc)*uStar*clear;',                                                                      // the stars' beams, seen in the gas, stopped by the cocoon
+  ...nebPetals(B),
+  '  sr *= (0.2 + dM + 0.6*dF)*(1.0 - 0.8*coc)*uStar*clear;',                                                                      // the petals, seen in the gas, stopped by the cocoon
   '  vec3 colR = uRViolet*dF*' + GL(B.VEIL) + '*(1.0 + 0.6*halo)',                                                                       // far: a dim violet veil
   '            + mix(uRViolet, uRose, smoothstep(0.2, 0.8, halo))*(dM*(' + GL(B.BODY[0]) + ' + ' + GL(B.BODY[1]) + '*halo) + rim*' + GL(B.RIM) + ')',   // middle: violet, turning rose by the core
   '            + vec3(' + B.ROSE_TEAL.map(GL).join(', ') + ')*dN*(1.0 - 0.7*dM)*(1.0 - 0.6*halo)*' + GL(B.WISPS) + '',                       // near: faint teal wisps
@@ -4114,7 +4121,7 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '            ;',                                                                         // the baby stars' light
   '  colR = colR*(1.0 - ' + GL(B.COCOON_DARK) + '*coc) + vec3(' + B.CORE_RED.map(GL).join(', ') + ')*lit*' + GL(B.COCOON_RIM) + '*(0.6 + 0.4*lift);',   // the cocoon hides it, and glows red at its inner edge
   '  float mx = max(max(colR.r, colR.g), max(colR.b, 1e-4)); colR *= (1.0 - exp(-mx))/mx;',
-  '  colR += vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.STAR_COL.map(GL).join(', ') + ')*sr;',                                                                                          // the baby stars' light, over the gas (after the roll-off: it is thin, it never clips)                                         // rolled off softly toward full, its hue kept: never a flat disc, never washed white
+  '  colR += vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.PETAL_COL.map(GL).join(', ') + ')*sr;',                                                                                          // the baby stars' light, over the gas (after the roll-off: it is thin, it never clips)                                         // rolled off softly toward full, its hue kept: never a flat disc, never washed white
   '  vec3 col = mix(colV, colR, uLook);',
   '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
@@ -4560,7 +4567,7 @@ function create(THREE, doc, random){
   // whole sky before anything else is drawn; while it is on, Stardust's haze
   // gives way to it.
   const NB = N.NEB;
-  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
                 off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
@@ -4571,7 +4578,7 @@ function create(THREE, doc, random){
     neb.rt.texture.generateMipmaps = false;
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
-      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uWide: { value: 0 },
+      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uPetal: { value: new THREE.Vector3(0, 1.1, 0.15) }, uWide: { value: 0 },
                   uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
@@ -4681,7 +4688,15 @@ function create(THREE, doc, random){
       const v = o.playing ? clamp01(0.3 + (vo - neb.voiceAvg)*NB.RAY_GAIN) : 0;
       neb.ray += (v - neb.ray)*(1 - Math.exp(-dt/(v > neb.ray ? NB.RAY_S[0] : NB.RAY_S[1])));
       if(!reduce) neb.rayAng += dt*(NB.RAY_TURN[0] + (NB.RAY_TURN[1] - NB.RAY_TURN[0])*neb.ray);
-      u.uRay.value = NB.RAY_REST + NB.RAY_VOICE*(reduce ? 0 : neb.ray); u.uStar.value = NB.STAR_REST + NB.STAR_VOICE*(reduce ? 0 : neb.ray); u.uRayAng.value = neb.rayAng % (2*Math.PI); }
+      u.uRay.value = NB.RAY_REST + NB.RAY_VOICE*(reduce ? 0 : neb.ray); u.uRayAng.value = neb.rayAng % (2*Math.PI);
+      // the petals: they open softly with the same voice, sway to and fro and breathe (Reduce Motion: closed and still)
+      neb.petal += (v - neb.petal)*(1 - Math.exp(-dt/(v > neb.petal ? NB.PETAL_S[0] : NB.PETAL_S[1])));
+      if(!reduce) neb.petalT += dt;
+      const op = reduce ? 0 : neb.petal, T = 2*Math.PI*neb.petalT;
+      const sway = (NB.PETAL_SWAY[0] + (NB.PETAL_SWAY[1] - NB.PETAL_SWAY[0])*op)*Math.sin(T/NB.PETAL_SWAY_S);
+      const curl = NB.PETAL_CURL[0] + (NB.PETAL_CURL[1] - NB.PETAL_CURL[0])*(0.5 - 0.5*Math.cos(T/NB.PETAL_BREATH_S));
+      u.uPetal.value.set(0.3 + sway, curl, NB.PETAL_LEN[0] + (NB.PETAL_LEN[1] - NB.PETAL_LEN[0])*op);
+      u.uStar.value = NB.PETAL_REST + NB.PETAL_VOICE*op; }
     // the treble: new baby stars come up
     nebBabyStep(dt, o, reduce, u);
     // the lit card's colour (through the ending, when every card is lit: none of its own)
