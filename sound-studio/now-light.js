@@ -10,21 +10,29 @@
 // it twice, in other colours.) One warm light travels along the strip: with a
 // song playing, once, from the first frame to the last (ONE JOURNEY A SONG:
 // journeyPlan, and createLight). The frame it stands
-// behind is in full colour and alive: it is the only one that moves. The
-// frames it has passed are the past: sepia and still, with a soft film grain
-// and a gentle flicker, like an old film; after a while they are forgotten and
-// go dark again. The frames ahead are the future: dark film with the scene's
-// outline only, still.
+// behind is in full colour and alive. The frames it has passed are the
+// past: sepia, with a soft film grain, faint scratches and a gentle flicker,
+// like an old film; the life in one lets go over a few seconds, and after a
+// while it is forgotten and goes dark again. The frames ahead are the future:
+// dark film with the scene's main shapes in thin neon lines (traced by hand:
+// LINES), which draw in as the light comes near. Every frame has a thin
+// glowing border.
 //
 // COMING ALIVE. Each card has a small story of its own, told once while the
 // light is on it: the hourglass turns over and its star-sand runs, the paper
 // boat sails, the balloon rises, the fireflies leave their jar, a shooting
 // star crosses the Milky Way, the bee goes from flower to flower, the
 // butterfly opens its wings... (ALIVE below, and the five painted scenes.)
-//   only the light's card moves. A card comes alive as the light arrives
-//               (it fades in, then its story begins), and as the light moves
-//               on everything in it slows to a stop: it is left as its story
-//               ended, in sepia. When it has gone dark again it is put back
+//   only the light's card comes alive (it fades in, then its story begins),
+//               and as the light moves on everything in it slows to a stop
+//               over a few seconds: it is left as its story ended, in sepia.
+//   depth       under the light a card draws a touch nearer, and what was cut
+//               out of it slides a little against the rest (DEPTH).
+//   beats       each sparkles one of the card's own small lights (POP).
+//   arrival     as the light lands, the card's lines draw themselves, in
+//               another style each time (ARRIVE).
+//   guests      while the light stays: birds, boats, fish, fireflies, falling
+//               stars, butterflies... each card its own (MORE). When it has gone dark again it is put back
 //               as it began, for the light's next visit.
 //   the story   goes with the light's place on the strip, so with the song's
 //               tempo (STORY); what loops in a card (waves, a flame, a sway)
@@ -229,11 +237,22 @@ const NOWLIGHT = {
   GRAIN: 0.06,           // the grain's strength (0: none)
   GRAIN_MS: 420,         // a new grain pattern this often, cross-faded
   SEPIA: [1.0, 0.80, 0.56],   // the old frames' tone
-  SEPIA_LEVEL: 0.8,      // ...and how bright they sit (the light's frame is 1)
+  SEPIA_LEVEL: 0.88,     // ...and how bright they sit (the light's frame is 1)
+  SCRATCH: 0.055,        // the old film's faint scratches (0: none)
   // the look
   LIGHT: [1.0, 0.66, 0.30],   // the light: warm orange
   LINE: [0.42, 0.56, 0.92],   // the outlines of the frames to come: soft blue
-  LINE_LEVEL: 0.5,       // how bright those outlines are
+  LINE_LEVEL: 0.95,      // how bright those lines are at their fullest
+  DRAW: [0.7, 2.8],      // ← they draw in as the light comes: all there this many frames ahead of it (the first), not begun this far ahead (the second)
+  LINE_GHOST: 0.16,      // ...and before that they are only this faint
+  DRAW_S: 0.5,           // seconds for a frame's drawing to follow (a skip does not make it jump)
+  FADE_OUT_S: 2.4,       // ← a passed card's life lets go over about this long (it does not stop at once)
+  // depth under the light: the picture draws a touch nearer, and its layers slide against each other (card units, of 400 across)
+  DEPTH: { ZOOM: 0.035, BACK: 2, NEAR: 2.5, MOTES: 9, SWAY: 0.4, SWAY_S: 13, MOTE_LEVEL: 0.3 },
+  // the light lands on a card: its lines draw themselves (traceAt, goldAt)
+  ARRIVE: { AT: 0.2, DRAW_S: 2.0, HOLD: 0.4, S: 3.8, GOLD: 0.85, STYLES: 6 },   // ← it begins when this much of the light is on the card; drawn in DRAW_S, held HOLD, gone at S; how bright; how many styles take turns
+  // beats: a sparkle on one of the light's card's own small lights
+  POP: { GAP_S: 0.55, LIFE_S: 1.8, SPOTS: 10 },
   LOOP_S: 8,             // seconds for what loops in the light's card to come round (slower as the card is less lit)
   // coming alive: the light's own card
   STORY: 1.24,           // ← a card's story runs while the light crosses this many frames, the card in the middle (at 62 BPM: about ten seconds)
@@ -243,7 +262,7 @@ const NOWLIGHT = {
   QUIET_S: [1.5, 4],     // with no turn of the bass for this long, the strings play by themselves, softly
   VIVID: 0.3,            // ← under the light a painted frame's colours are this much richer than its paint (0: as painted)
   VIVID_PHOTO: 0.1,      // ...and a photo's, this much: faces stay faces
-  SHINE: 0.34,           // under the light a frame's own lights bloom this much, more with the glow (0: not at all)
+  SHINE: 0.24,           // under the light a frame's own lights bloom this much, more with the glow (0: not at all)
   SHINE_PHOTO: 0.1,      // ...and a photo's, this much: a bright sky stays a sky
   VIVID_PICTURE: 0.14, SHINE_PICTURE: 0.22,   // a picture card under the light: between the two (it is a painting already)
   CARD_IN_S: 0.7,        // a card whose picture has just arrived eases in over about this long
@@ -462,13 +481,14 @@ const NOWLIGHT = {
     SCALE: 2.6,           // how much cloud a screen's height shows (more: smaller clouds)
     TALL: 1.9,            // ...and an upright phone this many times more, so its narrow view is not one cloud
     FREQ: [0.7, 1.5, 3.1],       // how fine each depth's cloud is: far, middle, near
-    DEPTH: [0.25, 0.45, 0.7],    // ← how far each depth slides across the screen as the eye turns and travels, as a share of what the stars do (parallax)
+    DEPTH: [0.2, 0.5, 0.9],      // ← how far each depth slides across the screen as the eye turns and travels, as a share of what the stars do (parallax)
     TURN: 3.9, TRAVEL: 0.02,     // ...the stars' own: this far for a radian the eye turns (in SCALE's units) · and this far for a frame it travels
-    DRIFT: [0.002, 0.004, 0.007],    // ← each depth's own slow drift across the screen, a second (in SCALE's units: the near one is about a quarter of a hundredth of the screen's height)
+    DRIFT: [0.003, 0.0065, 0.012],   // ← each depth's own slow drift across the screen, a second (in SCALE's units: the near one is under half a hundredth of the screen's height)
     LANES: 0.6,           // how dark the dust lanes are (0: none)
     // the bass: a glow that swells, softly
-    SWELL: 0.24,          // ← this much brighter at the bass's fullest...
-    CORE: 1.3,            // ...and the thick of the cloud glows this much more
+    SWELL: 0.24,          // ← this much brighter at the bass's fullest (Rose: SWELL_ROSE)...
+    SWELL_ROSE: 0.12,     // ...Rose's clouds, less: there the bass is the core's breath (CORE_BREATH, CORE_LIFT)
+    CORE: 1.3,            // ...and the thick of the cloud glows this much more (Violet)
     SWELL_UP: 0.55, SWELL_DOWN: 1.9,   // seconds: how slowly it rises, and settles (a passage, never a beat)
     // the lit card: its colour leans the clouds a little (warm on a red card, cool on a blue one)
     TINT: 0.45,           // ← how far, at the most (0: not at all)
@@ -476,21 +496,50 @@ const NOWLIGHT = {
     PROBE_S: 1.5,         // the card under the light is looked at this often
     // its looks. Each is three colours (the cloud's dark, its body, its light), and where a warm and a cool card lean them
     LOOKS: {
-      rose:   { BASE: [[0.07, 0.13, 0.46], [0.45, 0.16, 0.50], [1.00, 0.40, 0.50]],          // a warm rose core, fading to navy: navy, plum, rose
-                WARM: [[0.11, 0.10, 0.40], [0.54, 0.16, 0.42], [1.00, 0.44, 0.46]],          // ...leaning warm: a redder plum, a warmer rose
-                COOL: [[0.05, 0.14, 0.54], [0.38, 0.16, 0.60], [0.90, 0.38, 0.66]] },        // ...leaning cool: a bluer navy, the rose toward orchid
+      rose:   { BASE: [[0.012, 0.008, 0.045], [0.40, 0.15, 0.82], [1.00, 0.16, 0.36]],      // a hot rose core, violet edges (and ROSE_TEAL's faint wisps): night, violet, rose
+                WARM: [[0.020, 0.008, 0.042], [0.50, 0.15, 0.74], [1.00, 0.20, 0.30]],      // ...leaning warm: a redder violet, a warmer rose
+                COOL: [[0.008, 0.012, 0.055], [0.32, 0.17, 0.88], [0.94, 0.18, 0.50]] },    // ...leaning cool: a bluer violet, the rose toward orchid
       violet: { BASE: [[0.16, 0.05, 0.42], [0.34, 0.12, 0.78], [0.05, 0.66, 0.64]],          // deep violet, teal edges: deep, violet, teal
                 WARM: [[0.30, 0.05, 0.36], [0.60, 0.13, 0.62], [0.36, 0.42, 0.74]],          // ...leaning warm: plum, rose-violet, and a dusk blue at the edges
                 COOL: [[0.08, 0.06, 0.46], [0.20, 0.16, 0.86], [0.03, 0.64, 0.80]] },        // ...leaning cool: blue-violet, and a bluer teal
     },
     LOOK: 'rose',         // ← the look it has unless the page names another (o.nebLook)
     LOOK_S: 1.6,          // one look turns into the other over about this long
-    // rose: its core, a soft round glow in the upper sky
+    // rose: three sheets, one to a depth: a dim violet veil far off, the violet body turning rose near the core, faint teal wisps near
+    VEIL: 0.16,           // ← how bright the far veil is (a little more near the core)
+    BODY: [0.30, 0.38],   // ← the body: how bright, and how much more near the core
+    RIM: 0.14,            // the body's thin edges: a little light of their own (the beat's flicker is here)
+    ROSE_TEAL: [0.10, 0.66, 0.66], WISPS: 0.3,   // ← the near wisps' teal, and how bright (faint: away from the core, and where the body is thin)
+    // rose: its core, big and bold: a hot magenta middle, red round it, then the rose light; soft-rolled, never clipped flat
     CORE_AT: [0.57, 0.8], // ← where it is on the screen: from the left, from the bottom
-    CORE_R: [0.022, 0.2], // how wide its bright middle is, and the rose round it (squared, in screen heights)
+    CORE_R: [0.0035, 0.022, 0.08, 0.32],     // how wide the hot middle is, its red glow, the bloom, and the halo the clouds turn rose in (squared, in screen heights)
+    CORE_LIGHT: [3.2, 0.6, 0.2],          // ← how bright the hot middle, the glow and the bloom are (rolled off softly toward full, the hue kept)
+    CORE_HOT: [1, 0.36, 0.7],             // the hot middle: magenta
+    CORE_RED: [1, 0.08, 0.2],              // ...and its glow, red
+    ROSE_LEVEL: 1.15,     // ← Rose is this much bolder than LEVEL
+    CORE_BREATH: 0.3,     // ← the bass: the core grows this much wider (squared) at its fullest...
+    CORE_LIFT: 0.45,      // ...and this much brighter
+    // rose: dark dust wrapped round the core like a cocoon, its inner edges lit by it
+    COCOON: [0.26, 0.36, 0.50, 0.66],      // where it is: from this far from the core it thickens, and thins out again by the last two (in the halo's units)
+    COCOON_DARK: 0.9,    // ← how much it hides
+    COCOON_RIM: 0.9,     // ← how bright its lit edges are
+    DUST_STRIP: 0.6,      // ← the dust by the strip: the fade to dark there is ragged dust, not a smooth gradient
+    // rose: light from the baby stars, beaming out through the gas in wide slow wings
+    RAYS: 3,              // how many beams (two wings opposite, a third fainter)
+    RAY_W: [0.05, 0.22],  // how wide a beam is at the core, and far out (it spreads like a wing)
+    RAY_LEN: 0.7,        // how far they reach (screen heights)
+    RAY_REST: 0.22, RAY_VOICE: 0.3,        // ← how bright with nobody singing, and how much more with the voice
+    RAY_TURN: [0.015, 0.22],               // radians a second they sweep round: at rest, and with the voice at its fullest
+    RAY_S: [0.5, 2.0],    // seconds: how quickly they follow the voice up, and back
+    RAY_AVG_S: 6, RAY_GAIN: 6,   // the voice is read against its own last RAY_AVG_S seconds, this many times over (a line sung out: a full sweep)
+    // rose: baby stars in the core, small bright points with four-pointed glints; the treble lights new ones
+    BABY: 30, BABY_BIG: 6, BABY_NEW: 12,   // how many in all · how many of them large · how many only come with the treble
+    BABY_R: 0.13,         // how far from the core's middle they are scattered (screen heights, most near the middle)
+    BABY_PX: [[3, 7], [16, 26]],           // how wide, in points: small, large
+    BABY_IN_S: 0.45, BABY_OUT_S: 1.6,      // a new star comes up over this long and fades over this long (never quicker than three times a second)
+    BABY_TWINKLE: 0.35,   // the rest breathe this much, slowly
     CORE_SLIDE: 0.3, CORE_MOST: 0.3,   // it slides with the far clouds, this share of their way, and never more than this much of the screen from its place
-    CORE_PEAK: [1, 0.94, 0.61],        // its middle leans the rose toward this: a pale warm light
-    CORE_TALL: 1.9,       // an upright phone: the core is this many times smaller, so its narrow view still fades to navy
+    CORE_TALL: 1.9,       // an upright phone: the core is this many times smaller, so its narrow view still fades to the dark
     // its stars: three sizes; a few twinkle, the rest are steady
     STARS: [520, 140, 36], STAR_PX: [[2.6, 3.8], [5, 7], [12, 18]],   // how many of each · how wide, in points
     STARS_SMALL: 0.6,     // a small screen draws this share of them
@@ -1139,16 +1188,17 @@ function paintStars(g, ph, v, m){
     g.fillStyle = '#eef2ff';
     for(const p of CONSTELLATION){ g.beginPath(); g.arc(p[0], p[1], 2.6, 0, TAU); g.fill(); }
   }
+  shoot(g, 24, 44, 376, 150, ((ph % 1) - 0.18)/0.64, 0.85*m.a, 84);   // a comet crosses, slowly, once each time round
   // its story: one shooting star, half way through; in a solo a second one follows it
   shoot(g, 70 + v*14, 36, 260 + v*14, 120, (m.w - 0.4)/0.12, 1, 62 + 20*m.bloom);
   shoot(g, 196 - v*10, 22, 330 - v*10, 96, (m.w - 0.6)/0.1, m.bloom, 50);
   for(let j = 0; j < 2; j++){                              // a low mist over the hills, swaying
-    const mx = 110 + j*190 + 30*Math.sin(TAU*(ph + j*0.4)), my = 238 - j*10;
+    const mx = 110 + j*190 + 55*Math.sin(TAU*(ph + j*0.4)) + 3*(m.tilt || 0), my = 238 - j*10;
     g.save(); g.translate(0, my); g.scale(1, 0.28); g.translate(0, -my);
     softLight(g, mx, my, 124, '170,186,255', 0.14);
     g.restore();
   }
-  g.fillStyle = '#05061a'; hillsPath(g, v); g.fill();
+  g.save(); g.translate(5*(m.tilt || 0), 0); g.fillStyle = '#05061a'; hillsPath(g, v); g.fill(); g.restore();
 }
 function starGlyph(g, x, y, r){
   g.beginPath();
@@ -1160,6 +1210,7 @@ function lineStars(g, v){
   for(const s of big) starGlyph(g, s.x, s.y, 5 + s.s*2.4);
   if(v === 1){ moonPath(g); g.stroke(); }
   if(v === 2){ g.beginPath(); CONSTELLATION.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  g.beginPath(); g.moveTo(96, 62); g.lineTo(176, 98); g.stroke(); starGlyph(g, 180, 100, 9);   // the comet
   hillsPath(g, v); g.stroke();
 }
 
@@ -1218,10 +1269,12 @@ function paintBee(g, ph, v, m){
   const w = m.w, b = beeAt(w);
   sky(g, BEE_SKIES[v][0], BEE_SKIES[v][1]);
   g.save(); flipFor(g, v);
+  const near = 5*(m.tilt || 0);
   g.fillStyle = 'rgba(20,60,44,0.55)';                     // the meadow's edge
   g.beginPath(); g.moveTo(0, 300); g.lineTo(0, 268); g.quadraticCurveTo(200, 244, 400, 272); g.lineTo(400, 300); g.closePath(); g.fill();
   softLight(g, 66, 44, 176 + 20*m.pulse, '255,244,206', 0.17 + 0.05*Math.sin(TAU*ph) + 0.08*m.pulse);   // the day's light, breathing (and with the bass)
   // the flowers sway; the small one leans under the bee while it sits there, and the tall one nods as it comes home
+  g.translate(near, 0);
   flower(g, 104, 300, 196, 21, PETALS[v], false, 6*Math.sin(TAU*ph) + 4*sstep(0.9, 0.95, w)*(1 - sstep(0.95, 1, w)));
   flower(g, 322, 300, 236, 13, PETALS[(v + 2) % 4], false, 4*Math.sin(TAU*ph + 2) - 4*Math.sin(2) - 5*sstep(0.42, 0.46, w)*(1 - sstep(0.58, 0.64, w)));
   for(let j = 0; j < 7; j++){                              // pollen rising from them, a grain at a time
@@ -1243,10 +1296,9 @@ function lineBee(g, v){
   g.save(); flipFor(g, v);
   flower(g, 104, 300, 196, 21, '', true);
   flower(g, 322, 300, 236, 13, '', true);
-  g.save(); g.setLineDash([3, 9]);                         // its two flights, dotted
-  for(const back of [false, true]){ g.beginPath(); for(let k = 0; k <= 40; k++){ const p = beeLeg(back, k/40); g[k ? 'lineTo' : 'moveTo'](p.x, p.y + 4); } g.stroke(); }
-  g.restore();
-  beeShape(g, beeAt(0), 0, true);
+  const b = beeAt(0);
+  b.x += 34; b.y -= 46;                                    // just above its flower, so the two lines do not tangle
+  beeShape(g, b, 0, true);
   g.restore();
 }
 
@@ -1573,6 +1625,7 @@ function thing(g, c, dx, dy, turn, px, py, alpha){
   const b = c.box;
   g.save();
   if(alpha !== undefined) g.globalAlpha = alpha;
+  dx += c.near || 0;                                       // depth: the thing is nearer than what is behind it
   g.translate(px + dx, py + dy); if(Math.abs(turn) > 1e-9) g.rotate(turn); g.translate(-px, -py);
   g.drawImage(c.fg, b[0], b[1], b[2] - b[0], b[3] - b[1]);
   g.restore();
@@ -1651,6 +1704,11 @@ const SCOPE_STARS = [[192, 47], [224, 58], [248, 80], [288, 88], [279, 108], [24
 const PLANE = [[184, 127], [232, 116], [204, 145], [196, 141]];
 const PLANE_TRAIL = [[200, 137], [180, 146], [158, 156], [134, 164], [108, 172], [84, 175], [62, 169], [54, 157], [70, 148], [90, 151]];
 const SWING_MOTES = moteList(2222, 7, 150, 250, 120, 210);
+// the shapes of the layers that stand nearer than their pictures' skies
+const VIOLIN = [[112, 117], [119, 111], [131, 110], [143, 117], [178, 140], [190, 139], [201, 155], [224, 157], [241, 169], [245, 185], [239, 203], [227, 212], [210, 212], [198, 205], [192, 193], [172, 181], [159, 172], [121, 133], [112, 126]];
+const TAPE = [[69, 123], [200, 95], [232, 171], [99, 217]];
+const TAPE_RIBBON = [[152, 201], [161, 216], [150, 232], [148, 243], [158, 248], [180, 242], [200, 224], [214, 213], [234, 198], [251, 195], [261, 202], [255, 216], [228, 224], [208, 222], [195, 214], [184, 198], [183, 186]];
+const TRAIN = [[123, 148], [209, 148], [210, 149], [213, 144], [225, 144], [225, 149], [240, 149], [240, 142], [247, 142], [247, 149], [251, 151], [251, 159], [123, 159]];
 
 const ALIVE = {
   // a piano on a cloud: a light runs along its keys, gold dust and notes rise from its strings toward the Moon
@@ -1662,7 +1720,8 @@ const ALIVE = {
     softLight(g, 262, 122, 34 + 12*p, '255,206,140', a*(0.12 + 0.22*p));               // the warmth under the lid
     plain(g);
     dust(g, PIANO_DUST, 9, ph, GOLD, a);
-    notesAlong(g, PIANO_NOTES, 3, ph, a, 0.8 + 0.3*m.bloom);                           // (larger in a solo)
+    notesAlong(g, PIANO_NOTES, 3, ph, a, 1.1 + 0.3*m.bloom);                           // (larger in a solo)
+    softLight(g, 200, 236, 120, '255,206,170', a*(0.05 + 0.07*(0.5 - 0.5*Math.cos(TAU*ph)) + 0.08*p));   // the cloud breathes under it
     twinkles(g, [[45, 54.5], [140, 50.5], [240.5, 33.5], [92, 88], [357, 87.5], [241.5, 107]], ph, a);
   } },
   // a candle on a cloud: its flame leans this way and that, its light swells with the bass, sparks rise along its smoke
@@ -1673,14 +1732,14 @@ const ALIVE = {
       g.fillStyle = gr; g.fillRect(-11, -11, 22, 22); g.restore();
     } },
     paint: function(g, ph, m, c){
-      const a = m.a, p = m.pulse, lean = 0.075*Math.sin(TAU*3*ph) + 0.04*Math.sin(TAU*5*ph), tall = 1 + 0.05*Math.sin(TAU*2*ph) + 0.06*p*a;
+      const a = m.a, p = m.pulse, lean = 0.15*Math.sin(TAU*3*ph) + 0.08*Math.sin(TAU*5*ph), tall = 1 + 0.12*Math.sin(TAU*2*ph) + 0.1*p*a, breathe = 0.5 - 0.5*Math.cos(TAU*ph);
       if(c.fg){ const b = c.box; g.save(); g.translate(200, 126); g.transform(1, 0, -lean, tall, 0, 0); g.translate(-200, -126); g.drawImage(c.fg, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.restore(); }   // the flame, leaning from its foot
       lighter(g);
-      softLight(g, 200 + 16*lean, 110, 42 + 20*p, '255,206,140', a*(0.14 + 0.3*p));    // its light, with the bass
-      softLight(g, 200, 198, 70, '255,214,160', a*(0.05 + 0.1*p));                     // ...on the cloud under it
+      softLight(g, 200 + 16*lean, 112, 52 + 30*breathe + 20*p, '255,206,140', a*(0.08 + 0.12*breathe + 0.24*p));   // its light breathes, and swells with the bass
+      softLight(g, 200, 214, 100, '255,214,160', a*(0.05 + 0.14*breathe + 0.1*p));     // ...on the cloud under it
       softLight(g, 321, 57, 44 + 10*p, MOON, a*(0.07 + 0.12*p));
       plain(g);
-      dust(g, CANDLE_SPARKS, 10, ph, '255,236,196', a);
+      dust(g, CANDLE_SPARKS, 12, ph, '255,236,196', a, 1.2, 4);
       twinkles(g, [[56.5, 23.5], [201, 44.5], [298, 22.5], [95, 117.5], [352.5, 17], [228.5, 57]], ph, a);
     } },
   // a dance in the moonlight: the two sway, a slow waltz (one sway in four seconds); the Moon swells with the bass
@@ -1692,10 +1751,11 @@ const ALIVE = {
     paint: function(g, ph, m, c){
       const a = m.a, p = m.pulse;
       lighter(g);
-      softLight(g, 200, 122, 96 + 12*p, MOON, a*(0.08 + 0.16*p + 0.1*m.bloom));
+      const breathe = 0.5 - 0.5*Math.cos(TAU*ph);
+      softLight(g, 200, 130, 100 + 26*breathe + 12*p, MOON, a*(0.05 + 0.09*breathe + 0.12*p + 0.1*m.bloom));
       plain(g);
-      thing(g, c, 0, 0, 0.028*Math.sin(TAU*2*ph), 204, 228);
-      motes(g, DANCE_MOTES, ph, '255,240,206', 0.55*a);                                // fireflies about them
+      thing(g, c, 0, 0, 0.034*Math.sin(TAU*2*ph), 204, 228);
+      motes(g, DANCE_MOTES, ph, '255,240,206', 0.85*a);                                // fireflies about them
       twinkles(g, [[132, 62.5], [32, 82.5], [236.5, 60.5], [373, 79.5], [58.5, 104]], ph, a);
     } },
   // rain on a window: drops run down the glass, the lights beyond it swell one after another, and with the bass
@@ -1723,24 +1783,27 @@ const ALIVE = {
     g.save(); g.translate(194.5, 187); g.scale(1, 11.2/52);
     g.beginPath(); g.arc(0, 0, 51, 0, TAU); g.arc(0, 0, 10.5, 0, TAU, true); g.clip('evenodd');
     g.rotate(TAU*((2*ph) % 1));
-    for(const s of [0, Math.PI]) for(const [half, al] of [[0.3, 0.13], [0.09, 0.16]]){
+    for(const s of [0, Math.PI]) for(const [half, al] of [[0.34, 0.24], [0.1, 0.3]]){
       g.fillStyle = 'rgba(255,244,224,' + (al*a).toFixed(3) + ')'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 52, s - half, s + half); g.closePath(); g.fill();
     }
     g.restore();
     plain(g);
     dust(g, RECORD_TRAIL, 8, ph, GOLD, a);
-    notesAlong(g, RECORD_TRAIL, 3, ph, a, 0.85 + 0.3*m.bloom);
+    notesAlong(g, RECORD_TRAIL, 3, ph, a, 1.2 + 0.3*m.bloom);
+    g.fillStyle = 'rgba(255,240,200,' + (0.85*a).toFixed(3) + ')'; g.beginPath(); g.arc(195 + 38*Math.cos(TAU*2*ph), 187 + 8*Math.sin(TAU*2*ph), 2, 0, TAU); g.fill();   // a glint going round on the record
     twinkles(g, [[293, 95], [82, 15.5], [186.5, 100], [38.5, 37], [285.5, 39.5], [120, 58.5]], ph, a);
   } },
   // a lighthouse: its beam swings a little about where it is painted, lamp and beam brighter with the bass; the Moon's path on the sea shimmers
-  '06-lighthouse-night': { paint: function(g, ph, m){
-    const a = m.a, p = m.pulse;
+  '06-lighthouse-night': {
+    paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, breathe = 0.5 - 0.5*Math.cos(TAU*2*ph);
     lighter(g);
-    const ang = Math.PI + 0.27 + 0.085*Math.sin(TAU*ph), ex = 301.5 + 300*Math.cos(ang), ey = 99 + 300*Math.sin(ang), sx = -Math.sin(ang)*24, sy = Math.cos(ang)*24;
+        shimmer(g, 6, 222, 228, 292, ph, a*(0.8 + 0.4*p), 30, '190,214,255');              // the sea shimmers
+    const ang = Math.PI + 0.27 + 0.14*Math.sin(TAU*ph), ex = 301.5 + 300*Math.cos(ang), ey = 99 + 300*Math.sin(ang), sx = -Math.sin(ang)*24, sy = Math.cos(ang)*24;
     const gr = g.createLinearGradient(301.5, 99, ex, ey);
     gr.addColorStop(0, 'rgba(255,236,180,' + (a*(0.1 + 0.22*p)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,236,180,0)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(301.5, 96); g.lineTo(ex + sx, ey + sy); g.lineTo(ex - sx, ey - sy); g.lineTo(301.5, 102); g.closePath(); g.fill();
-    softLight(g, 301.5, 100, 24 + 16*p, '255,232,160', a*(0.3 + 0.4*p));               // the lamp
+    softLight(g, 301.5, 100, 24 + 14*breathe + 16*p, '255,232,160', a*(0.3 + 0.2*breathe + 0.4*p));   // the lamp breathes
     softLight(g, 68, 50, 44 + 8*p, MOON, a*(0.06 + 0.1*p));
     waterLight(g, 75, 228, 8, 7.4, 5, ph, a, p);
     plain(g);
@@ -1783,22 +1846,25 @@ const ALIVE = {
       twinkles(g, [[199, 26.5], [111, 83], [351, 83.5], [258.5, 58], [43, 78.5], [252, 141], [334.5, 193.5]], ph, a);
     } },
   // a telescope under the Milky Way: a shooting star crosses it, half way through (in a solo, a second); its stars sparkle
-  '09-telescope-milky-way': { paint: function(g, ph, m){
+  '09-telescope-milky-way': {
+    paint: function(g, ph, m){
     const a = m.a, p = m.pulse, k = along(MILKY, 0.5 - 0.5*Math.cos(TAU*ph));
     lighter(g);
     softLight(g, k[0], k[1], 60 + 14*p, '206,190,255', a*(0.1 + 0.14*p));              // a soft light travels up the Milky Way and back
     plain(g);
-    MILKY.forEach((q, j) => { const s = swell(ph + 0.5 + j/MILKY.length); glint(g, q[0] + 9*Math.sin(j*2.4), q[1] + 7*Math.cos(j*1.7), 2 + 4*s, 0.7*s*a); });
+    MILKY.forEach((q, j) => { const s = swell(ph + 0.5 + j/MILKY.length); glint(g, q[0] + 9*Math.sin(j*2.4), q[1] + 7*Math.cos(j*1.7), 2 + 7*s, 0.95*s*a); });
+    shoot(g, 40, 20, 170, 100, ((ph % 1) - 0.3)/0.4, a, 58);                            // a meteor each time round
     shoot(g, 118, 34, 322, 128, (m.w - 0.4)/0.12, a, 54 + 22*m.bloom);
     shoot(g, 176, 18, 356, 92, (m.w - 0.62)/0.1, a*m.bloom, 44);
     glint(g, 291.5, 150.5, 3 + 5*p, a*(0.25 + 0.6*p));                                 // the telescope's glass catches the light
     twinkles(g, [[87.5, 138], [209, 33.5], [373, 145], [342, 80], [360, 32.5], [99.5, 40]], ph, a);
   } },
   // fireflies in a jar: one after another they leave it and wander off, each blinking slowly; the jar's light swells with the bass
-  '10-fireflies-in-a-jar': { paint: function(g, ph, m){
-    const a = m.a, p = m.pulse;
+  '10-fireflies-in-a-jar': {
+    paint: function(g, ph, m){
+    const a = m.a, p = m.pulse, breathe = 0.5 - 0.5*Math.cos(TAU*ph);
     lighter(g);
-    softLight(g, 201, 190, 58 + 12*p, '255,232,160', a*(0.08 + 0.2*p));
+    softLight(g, 200, 190, 62 + 22*breathe + 12*p, '255,232,160', a*(0.05 + 0.09*breathe + 0.15*p));
     softLight(g, 323, 47, 40, MOON, a*0.07);
     for(const f of FLIES){
       const t = sstep(f.d, f.d + 0.42, m.w), q = along([[f.sx, f.sy], [f.mx, 150], [f.mx, 118], [f.ex, f.ey]], t);
@@ -1810,8 +1876,12 @@ const ALIVE = {
     twinkles(g, [[135.5, 18.5], [168, 55], [337.5, 133.5], [28, 134]], ph, a);
   } },
   // a violin on a cloud: each turn of the bass sounds its next string, its notes glow one after another, new ones rise from it
-  '11-violin-on-cloud': { paint: function(g, ph, m){
-    const a = m.a, p = m.pulse;
+  '11-violin-on-cloud': {
+    cut: { box: [108, 106, 290, 230], grow: 2, rows: true, draw: function(g){ g.beginPath(); poly(g, VIOLIN); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(151, 226); g.lineTo(285, 136); g.stroke(); } },
+    paint: function(g, ph, m, c){
+    const a = m.a, p = m.pulse, rock = c.fg ? 0.033*Math.sin(TAU*2*ph) : 0, lift = c.fg ? -2*Math.sin(TAU*ph) : 0;
+    thing(g, c, 0, lift, rock, 205, 195);                                               // it rocks on its cloud, as if played
+    g.save(); g.translate(205 + (c.near || 0), 195 + lift); g.rotate(rock); g.translate(-205, -195);
     lighter(g);
     softLight(g, 60, 50, 44 + 10*p, MOON, a*(0.07 + 0.12*p));
     softLight(g, 207, 178, 50 + 12*p, '255,196,130', a*(0.05 + 0.16*p));               // its own warmth, with the bass
@@ -1822,12 +1892,14 @@ const ALIVE = {
       g.strokeStyle = 'rgba(255,226,170,' + (a*(0.1 + 0.6*s)).toFixed(3) + ')'; g.lineWidth = 0.5 + 0.7*s;
       g.beginPath(); g.moveTo(131 - 0.544*o, 125 + 0.84*o); g.lineTo(236 - 0.544*o, 193 + 0.84*o); g.stroke();
     }
+    g.restore();
     plain(g);
     notesAlong(g, VIOLIN_RISE, 3, ph, a, 0.8 + 0.3*m.bloom);
     twinkles(g, [[175.5, 110.5], [271.5, 120.5], [266.5, 33], [15, 54.5]], ph, a);
   } },
   // a shooting star over mountains: mist drifts between the ranges, sparks fall back along the star's tail, and a second star crosses beside it
-  '12-shooting-star-mountains': { paint: function(g, ph, m){
+  '12-shooting-star-mountains': {
+    paint: function(g, ph, m){
     const a = m.a, p = m.pulse;
     lighter(g);
     g.save(); g.translate(0, 190); g.scale(1, 0.3); g.translate(0, -190);
@@ -1835,19 +1907,27 @@ const ALIVE = {
     g.restore();
     plain(g);
     for(let j = 0; j < 3; j++){
-      const my = 206 + j*22, mx = 70 + j*130 + 40*Math.sin(TAU*(ph + j*0.37));
-      g.save(); g.translate(0, my); g.scale(1, 0.2); g.translate(0, -my); softLight(g, mx, my, 130, '226,210,255', 0.16*a); g.restore();
+      const my = 200 + j*24, mx = 70 + j*130 + 75*Math.sin(TAU*(ph + j*0.37));
+      g.save(); g.translate(0, my); g.scale(1, 0.2); g.translate(0, -my); softLight(g, mx, my, 130, '226,210,255', 0.3*a); g.restore();
     }
+    shoot(g, 372, 20, 60, 150, ((ph % 1) - 0.22)/0.56, a, 92);                         // a comet crosses, slowly
     dust(g, PEAK_TRAIL, 8, ph, '255,250,235', a, 0.9, 1.5);
     glint(g, 300, 36.5, 5 + 6*p, a*(0.35 + 0.55*p));                                   // its head flares with the bass
     shoot(g, 30, 98, 136, 44, (m.w - 0.42)/0.12, a, 46 + 24*m.bloom);                  // (longer in a solo)
     twinkles(g, [[119.5, 44], [53, 42.5], [169, 17], [386, 15.5], [328, 93]], ph, a);
   } },
   // a cassette: its reels turn, gold dust travels its ribbon of sound toward the Moon
-  '13-cassette-ribbon': { paint: function(g, ph, m){
-    const a = m.a, p = m.pulse;
+  '13-cassette-ribbon': {
+    cut: { box: [66, 92, 265, 251], grow: 2, draw: function(g){
+      g.beginPath(); poly(g, TAPE); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round'; g.beginPath(); TAPE_RIBBON.forEach((q, j) => j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke();
+    } },
+    paint: function(g, ph, m, c){
+    const a = m.a, p = m.pulse, lift = c.fg ? -4*Math.sin(TAU*ph) : 0, tip = c.fg ? 0.03*Math.sin(TAU*2*ph) : 0;
+    thing(g, c, 0, lift, tip, 150, 155);                                                // it floats
     lighter(g);
     softLight(g, 315, 62, 46 + 10*p, MOON, a*(0.07 + 0.14*p));
+    g.save(); g.translate(150 + (c.near || 0), 155 + lift); g.rotate(tip); g.translate(-150, -155);
     for(const [cx, cy, r] of [[125.4, 153.1, 23], [178.3, 137.7, 18]]){
       g.save(); g.translate(cx, cy); g.rotate(TAU*(ph % 1));
       g.strokeStyle = 'rgba(255,226,180,' + (0.2*a).toFixed(3) + ')'; g.lineWidth = r - 12.5;
@@ -1857,6 +1937,7 @@ const ALIVE = {
       g.restore();
     }
     softLight(g, 152, 146, 40, '255,220,170', a*0.14*p);                               // its window, with the bass
+    g.restore();
     plain(g);
     dust(g, TAPE_SWIRL, 14, ph, GOLD, a, 1.1, 2.5);
     twinkles(g, SKY13.concat([[271, 190], [312, 142.5]]), ph, a);
@@ -1895,7 +1976,7 @@ const ALIVE = {
       const a = m.a, p = m.pulse, go = c.fg ? sstep(0.06, 0.96, m.w) : 0, x = 50*go, y = -5*Math.sin(Math.PI*go) + (c.fg ? 1.5*Math.sin(TAU*2*ph) : 0);
       lighter(g); softLight(g, 315, 64, 46 + 10*p, MOON, a*(0.07 + 0.14*p)); plain(g);
       dust(g, BOAT_SWIRL, 12, ph, GOLD, a, 1.1, 2.5);
-      if(go > 0) for(const q of CLOUD_WAKE) softLight(g, q[0], q[1], q[2], q[3], q[4]*Math.min(1, go*4));   // the cloud closes where it lay
+      if(go > 0) for(const q of CLOUD_WAKE) softLight(g, q[0], q[1], q[2], q[3], 0.45*q[4]*Math.min(1, go*4));   // the cloud closes where it lay
       thing(g, c, x, y, 0.026*Math.sin(TAU*2*ph), 150, 200);
       for(let k = 0; k < 5; k++)                                                        // the cloud at its foot, rolling, once it is under way
         softLight(g, 116 + x + k*19 + 3*Math.sin(TAU*(2*ph + k*0.23)), 218.5 - k*2.4 + y*0.4 + 1.2*Math.cos(TAU*(2*ph + k*0.31)), 12, '238,214,236', 0.3*Math.min(1, go*6));
@@ -1913,35 +1994,51 @@ const ALIVE = {
     twinkles(g, SKY13, ph, a);
   } },
   // a night train on a viaduct: a light runs along its windows and back, its lamp glows with the bass, its steam drifts away behind it
-  '17-night-train-viaduct': { paint: function(g, ph, m){
-    const a = m.a, p = m.pulse, k = 0.5 - 0.5*Math.cos(TAU*ph), at = along(TRAIN_WINDOWS, k);
+  '17-night-train-viaduct': {
+    cut: { box: [120, 140, 254, 161], grow: 2, rows: true, draw: function(g){ g.beginPath(); poly(g, TRAIN); g.fill(); } },
+    paint: function(g, ph, m, c){
+    const a = m.a, p = m.pulse, k = 0.5 - 0.5*Math.cos(TAU*ph), at = along(TRAIN_WINDOWS, k), x = c.fg ? -26 + 52*sstep(0.04, 0.96, m.w) : 0;
+    if(c.fg){ const b = c.box; g.drawImage(c.fg, b[0] + x*sstep(0, 0.04, m.w), b[1], b[2] - b[0], b[3] - b[1]); }   // the train, on its way over (it stays on its rails: no depth of its own)
+    const dx = c.fg ? x*sstep(0, 0.04, m.w) : 0;
     lighter(g);
     softLight(g, 340, 37, 40 + 10*p, MOON, a*(0.07 + 0.12*p));                         // the Moon's halo, with the bass
-    TRAIN_WINDOWS.forEach((q, j) => softLight(g, q[0], q[1], 7, '255,214,140', a*(0.1 + 0.2*swell(ph + j/TRAIN_WINDOWS.length))));   // the windows, one after another
-    softLight(g, at[0], at[1], 14 + 4*p, '255,232,180', a*(0.28 + 0.3*p));             // ...and a light along them, there and back
-    softLight(g, 249, 153, 12 + 10*p, '255,226,160', a*(0.3 + 0.45*p));               // its lamp
-    softLight(g, 190, 176, 70, '226,206,255', a*(0.03 + 0.08*p));                      // the arches catch it
+    TRAIN_WINDOWS.forEach((q, j) => softLight(g, q[0] + dx, q[1], 8, '255,214,140', a*(0.16 + 0.24*swell(ph + j/TRAIN_WINDOWS.length))));   // the windows, one after another
+    softLight(g, at[0] + dx, at[1], 14 + 4*p, '255,232,180', a*(0.28 + 0.3*p));        // ...and a light along them, there and back
+    softLight(g, 249 + dx, 153, 12 + 9*p, '255,226,160', a*(0.24 + 0.36*p));          // its lamp
+    softLight(g, 190, 176, 80, '226,206,255', a*(0.05 + 0.1*p));                       // the arches catch it
+    shimmer(g, 212, 258, 268, 292, ph, a, 9, '220,226,255');                           // the river below
     plain(g);
-    dust(g, TRAIN_STEAM, 10, ph, '236,230,255', 0.8*a, 1.6, 4);                         // its steam, drifting back
+    g.save(); g.translate(dx, 0); dust(g, TRAIN_STEAM, 14, ph, '236,230,255', 0.65*a, 1.3, 4); g.restore();   // its steam, drifting back
     twinkles(g, [[35, 16], [64, 30], [118, 32], [247, 55], [283, 34], [372, 22], [15, 79]], ph, a);
   } },
   // a lamp post in a field: its lantern breathes with the bass, moths circle it, meteors fall as the light goes by (more in a solo)
-  '18-lamp-post-meteors': { paint: function(g, ph, m){
+  '18-lamp-post-meteors': {
+    paint: function(g, ph, m){
     const a = m.a, p = m.pulse, breathe = 0.5 - 0.5*Math.cos(TAU*ph);
     lighter(g);
-    softLight(g, 107, 107, 40 + 14*breathe + 18*p, '255,206,130', a*(0.16 + 0.1*breathe + 0.35*p));   // the lantern
-    softLight(g, 110, 228, 70, '255,214,150', a*(0.04 + 0.12*p));                     // ...on the grass at its foot
+    softLight(g, 107, 108, 36 + 38*breathe + 18*p, '255,206,130', a*(0.14 + 0.24*breathe + 0.3*p));   // the lantern breathes
+    softLight(g, 110, 232, 70 + 40*breathe, '255,214,150', a*(0.05 + 0.14*breathe + 0.1*p));          // ...on the grass at its foot
     plain(g);
-    motes(g, LAMP_MOTHS, ph, '255,236,200', 0.6*a);                                     // moths about the light
-    motes(g, MEADOW, ph, '255,240,190', 0.35*a);                                        // fireflies in the grass
+    motes(g, LAMP_MOTHS, ph, '255,236,200', 0.85*a);   // moths about the light
+    motes(g, MEADOW, ph, '255,240,190', 0.55*a);                                        // fireflies in the grass
     shoot(g, 262, 34, 180, 82, (m.w - 0.3)/0.12, a, 40 + 20*m.bloom);
     shoot(g, 360, 22, 280, 68, (m.w - 0.5)/0.12, a, 40 + 20*m.bloom);
     shoot(g, 322, 78, 250, 120, (m.w - 0.68)/0.1, a*m.bloom, 36);                      // (a third in a solo)
     twinkles(g, [[150, 44], [31, 18], [226, 37], [279, 102], [365, 128], [47, 117], [330, 151]], ph, a);
   } },
   // a lone tree under a galaxy: stars go slowly round its arms, its heart glows with the bass, a comet crosses as the light goes by
-  '19-lone-tree-galaxy': { paint: function(g, ph, m){
+  '19-lone-tree-galaxy': {
+    cut: { box: [84, 22, 316, 168], draw: function(g){
+      g.translate(200, 95); g.scale(1, 0.62);
+      const gr = g.createRadialGradient(0, 0, 70, 0, 0, 114); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(-116, -116, 232, 232);
+    } },
+    paint: function(g, ph, m, c){
     const a = m.a, p = m.pulse;
+    if(c.fg){                                                                           // the galaxy turns, slowly, in its own tilted plane
+      const b = c.box, turn = 0.42*sstep(0, 1, m.w);
+      g.save(); g.translate(200 + (c.near || 0)*0.4, 95); g.scale(1, 0.62); g.rotate(turn); g.scale(1, 1/0.62); g.translate(-200, -95); g.drawImage(c.fg, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.restore();
+    }
     lighter(g);
     softLight(g, 200, 90, 30 + 16*p, '255,236,200', a*(0.18 + 0.36*p));                 // the galaxy's heart
     softLight(g, 200, 92, 110, '196,170,255', a*(0.04 + 0.08*p));
@@ -1959,30 +2056,34 @@ const ALIVE = {
     twinkles(g, [[73, 13], [140, 70], [356, 85], [50, 170], [270, 180], [117, 192], [365, 45]], ph, a);
   } },
   // a telescope under a constellation: the constellation's lines are drawn star to star as the light goes by, its stars flare as they are reached; the glass catches the bass
-  '20-telescope-constellation': { paint: function(g, ph, m){
+  '20-telescope-constellation': {
+    paint: function(g, ph, m){
     const a = m.a, p = m.pulse, n = SCOPE_STARS.length - 1, run = n*sstep(0.12, 0.82, m.w);
     lighter(g);
     softLight(g, 52, 37, 38 + 10*p, MOON, a*(0.07 + 0.12*p));
-    softLight(g, 250, 160, 14 + 10*p, '255,226,160', a*(0.2 + 0.45*p));               // the glass
+    softLight(g, 250, 160, 14 + 10*p, '255,226,160', a*(0.2 + 0.45*p));        // the glass
+    { const u = (ph % 1)*n, j = Math.min(n - 1, Math.floor(u)), b = SCOPE_STARS[j], d = SCOPE_STARS[j + 1], f = u - j, x = b[0] + (d[0] - b[0])*f, y = b[1] + (d[1] - b[1])*f, al = a*Math.min(1, (ph % 1)*8, (1 - ph % 1)*8);
+      softLight(g, x, y, 17, '255,236,190', 0.75*al); glint(g, x, y, 7, al); }            // a bead of light runs its lines
+    shoot(g, 386, 120, 180, 196, ((ph % 1) - 0.4)/0.4, 0.8*a, 56);                      // and a meteor goes by, low
     plain(g);
     if(run > 0 && a > 0.01){
-      g.strokeStyle = 'rgba(255,236,190,' + (0.7*a).toFixed(3) + ')'; g.lineWidth = 1.2; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,236,190,' + (0.9*a).toFixed(3) + ')'; g.lineWidth = 2.2; g.lineCap = 'round';
       g.beginPath(); g.moveTo(SCOPE_STARS[0][0], SCOPE_STARS[0][1]);
       for(let j = 0; j < n && j < run; j++){ const b = SCOPE_STARS[j], c = SCOPE_STARS[j + 1], f = Math.min(1, run - j); g.lineTo(b[0] + (c[0] - b[0])*f, b[1] + (c[1] - b[1])*f); }
       g.stroke();
     }
-    SCOPE_STARS.forEach((q, j) => { const near = Math.max(0, 1 - Math.abs(run - j)), s = swell(ph + j/n); glint(g, q[0], q[1], 2.5 + 3*s + 5*near, a*(0.35*s + 0.6*near)); });
+    SCOPE_STARS.forEach((q, j) => { const near = Math.max(0, 1 - Math.abs(run - j)), s = swell(ph + j/n); glint(g, q[0], q[1], 3 + 5*s + 6*near, a*(0.55*s + 0.6*near)); });
     twinkles(g, [[135, 81], [33, 134], [323, 22], [370, 51], [148, 210], [55, 146], [366, 148]], ph, a);
   } },
   // a paper plane in the stars: it bobs on the air, gold dust runs back along its swirl of a trail
   '21-paper-plane-stars': {
     cut: { box: [182, 113, 235, 147], grow: 2, rows: true, draw: function(g){ g.beginPath(); poly(g, PLANE); g.fill(); } },
     paint: function(g, ph, m, c){
-      const a = m.a, p = m.pulse, y = c.fg ? 2.2*Math.sin(TAU*2*ph) : 0;
+      const a = m.a, p = m.pulse, y = c.fg ? 4.5*Math.sin(TAU*2*ph) : 0, x = c.fg ? 4*Math.sin(TAU*ph) : 0;
       lighter(g); softLight(g, 335, 45, 38 + 10*p, MOON, a*(0.07 + 0.12*p)); plain(g);
-      dust(g, PLANE_TRAIL, 14, ph, GOLD, a, 1.1, 2.5);
-      thing(g, c, 0, y, 0.035*Math.sin(TAU*2*ph + 0.6) - 0.035*Math.sin(0.6), 208, 130);   // the plane, bobbing
-      lighter(g); softLight(g, 210, 130 + y, 36, '255,236,200', a*(0.05 + 0.15*p)); plain(g);
+      dust(g, PLANE_TRAIL, 18, ph, GOLD, a, 1.5, 3);
+      thing(g, c, x, y, 0.09*Math.sin(TAU*2*ph + 0.6) - 0.09*Math.sin(0.6), 208, 130);   // the plane, bobbing
+      lighter(g); softLight(g, 210 + x, 130 + y, 36, '255,236,200', a*(0.05 + 0.15*p)); plain(g);
       twinkles(g, [[35, 84], [134, 81], [371, 103], [283, 176], [88, 113], [149, 21], [268, 65]], ph, a);
     } },
   // a swing from the Moon: it sways, more with the bass; the Moon glows, motes drift about it
@@ -1993,7 +2094,7 @@ const ALIVE = {
       g.fillRect(172, 212, 52, 13);
     } },
     paint: function(g, ph, m, c){
-      const a = m.a, p = m.pulse, turn = c.fg ? (0.03 + 0.03*p)*Math.sin(TAU*2*ph) : 0;
+      const a = m.a, p = m.pulse, turn = c.fg ? (0.055 + 0.03*p)*Math.sin(TAU*2*ph) : 0;
       lighter(g);
       softLight(g, 190, 62, 70 + 18*p, MOON, a*(0.08 + 0.18*p + 0.1*m.bloom));          // the Moon, with the bass
       softLight(g, 199, 240, 80, '255,214,170', a*(0.03 + 0.1*p));                     // ...on the clouds
@@ -2003,6 +2104,418 @@ const ALIVE = {
       twinkles(g, [[69, 42], [272, 63], [307, 39], [119, 98], [287, 151], [31, 141], [348, 79]], ph, a);
     } },
 };
+// ---- More life under the light ------------------------------------------------
+// Two things on top of a card's own story. ARRIVAL: the few seconds after the
+// light lands on it (a sheen passes, a ring opens, little stars burst out, its
+// own lights come on one after another, and its outline catches gold, which
+// the frame's shader does). MORE: its guests while the light stays: birds,
+// boats, fireflies, falling stars... Every guest goes round in whole turns of
+// ph (so nothing jumps), fades with m.a, is warm gold or soft blue, and is
+// never quick.
+const frac = x => x - Math.floor(x);
+const rgba = (rgb, a) => 'rgba(' + rgb + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+const WARM = '255,224,160', PEACH = '255,196,170', SKYBLUE = '188,212,255', LILAC = '214,190,255', NIGHT = '18,14,38';
+function dot(g, x, y, r, rgb, a){ if(a <= 0.01) return; g.fillStyle = rgba(rgb, a); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+// a falling star, once each time round, `at` in it
+function meteor(g, ph, at, x0, y0, x1, y1, a, tail){ shoot(g, x0, y0, x1, y1, frac(ph - at)/0.18, a, tail || 52); }
+// Things that drift up (turns > 0) or down (< 0) through a box [x0, y0, x1, y1], swaying.
+function floaters(g, ph, a, box, count, turns, kind, rgb, size){
+  if(a <= 0.01) return;
+  for(let j = 0; j < count; j++){
+    const u = frac(ph*Math.abs(turns) + j*0.618), al = a*Math.min(1, 2.2*Math.sin(Math.PI*u));
+    if(al <= 0.02) continue;
+    const x = box[0] + (box[2] - box[0])*frac(j*0.381 + 0.13) + 9*Math.sin(TAU*(u + j*0.29));
+    const y = turns > 0 ? box[3] - (box[3] - box[1])*u : box[1] + (box[3] - box[1])*u;
+    kind(g, x, y, size*(0.8 + 0.45*frac(j*0.73)), al, rgb, TAU*(u + j*0.17));
+  }
+}
+function aSpark(g, x, y, s, a, rgb){ dot(g, x, y, 1.5*s, rgb, a); dot(g, x, y, 3.6*s, rgb, 0.18*a); }
+function aPetal(g, x, y, s, a, rgb, turn){
+  g.fillStyle = rgba(rgb, 0.85*a);
+  g.beginPath(); g.ellipse(x, y, 4.2*s, 2.1*s*(0.45 + 0.55*Math.abs(Math.cos(turn))), turn, 0, TAU); g.fill();
+}
+function aLeaf(g, x, y, s, a, rgb, turn){
+  g.save(); g.translate(x, y); g.rotate(turn);
+  g.fillStyle = rgba(rgb, 0.85*a);
+  g.beginPath(); g.moveTo(-5*s, 0); g.quadraticCurveTo(0, -3.2*s, 5*s, 0); g.quadraticCurveTo(0, 3.2*s, -5*s, 0); g.fill();
+  g.restore();
+}
+function aHeart(g, x, y, s, a, rgb){
+  g.fillStyle = rgba(rgb, 0.85*a);
+  g.beginPath(); g.moveTo(x, y + 4*s);
+  g.bezierCurveTo(x - 8*s, y - 2*s, x - 3.5*s, y - 7*s, x, y - 2.5*s);
+  g.bezierCurveTo(x + 3.5*s, y - 7*s, x + 8*s, y - 2*s, x, y + 4*s); g.fill();
+}
+function aNote(g, x, y, s, a, rgb){ g.fillStyle = g.strokeStyle = rgba(rgb, 0.95*a); g.lineWidth = 1.5*s; note(g, x, y, s); }
+function aLantern(g, x, y, s, a, rgb){
+  softLight(g, x, y, 15*s, rgb, 0.55*a);
+  g.fillStyle = rgba(rgb, 0.88*a); g.beginPath(); g.moveTo(x - 3.2*s, y + 4*s);
+  g.bezierCurveTo(x - 6.8*s, y - 1*s, x - 4.8*s, y - 7.5*s, x, y - 7.5*s);
+  g.bezierCurveTo(x + 4.8*s, y - 7.5*s, x + 6.8*s, y - 1*s, x + 3.2*s, y + 4*s); g.closePath(); g.fill();
+  dot(g, x, y + 1.4*s, 2*s, '255,244,214', 0.95*a);
+}
+const BALLOON_HUES = ['255,214,150', '188,212,255', '214,190,255', '255,196,170'];
+function aBalloon(g, x, y, s, a, rgb, turn){
+  const hue = BALLOON_HUES[Math.floor(Math.abs(x)) % 4];
+  softLight(g, x, y, 15*s, hue, 0.3*a);
+  g.fillStyle = rgba(hue, 0.82*a); g.beginPath(); g.ellipse(x, y, 6*s, 7.4*s, 0, 0, TAU); g.fill();
+  dot(g, x - 2*s, y - 2.6*s, 1.5*s, '255,255,255', 0.6*a);
+  g.strokeStyle = rgba(hue, 0.55*a); g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(x, y + 7.4*s); g.quadraticCurveTo(x + 4*s*Math.sin(turn), y + 14*s, x, y + 20*s); g.stroke();
+}
+// Fireflies wandering about (cx, cy), each on its own loop.
+function fireflies(g, ph, a, cx, cy, rx, ry, count, rgb){
+  if(a <= 0.01) return;
+  for(let j = 0; j < count; j++){
+    const k = 1 + (j % 2), x = cx + rx*(0.5*(frac(j*0.71) - 0.5)*2 + 0.5*Math.sin(TAU*(k*ph + j*0.61))), y = cy + ry*(0.4*(frac(j*0.37) - 0.5)*2 + 0.6*Math.sin(TAU*((3 - k)*ph + j*0.43)));
+    const b = a*(0.35 + 0.65*(0.5 + 0.5*Math.sin(TAU*(ph*2 + j*0.23))));
+    softLight(g, x, y, 7.5, rgb, 0.6*b); dot(g, x, y, 1.4, '255,250,224', b);
+  }
+}
+// A little flight of birds, from (x0, y0) to (x1, y1) once each time round.
+function birds(g, ph, a, x0, y0, x1, y1, count, s, rgb){
+  const u = frac(ph + 0.07), al = a*Math.min(1, 2.4*Math.sin(Math.PI*u));
+  if(al <= 0.02) return;
+  const dir = x1 > x0 ? 1 : -1;
+  g.strokeStyle = rgba(rgb, 0.9*al); g.lineWidth = 1.5*s; g.lineCap = 'round'; g.lineJoin = 'round';
+  for(let j = 0; j < count; j++){
+    const x = x0 + (x1 - x0)*u - dir*j*15*s, y = y0 + (y1 - y0)*u + (j % 2 ? 1 : -1)*j*5*s + 3*Math.sin(TAU*(2*ph + j*0.3)), f = Math.sin(TAU*(11*ph + j*0.27));
+    g.beginPath(); g.moveTo(x - 7*s, y - 3.4*s*f); g.quadraticCurveTo(x - 3*s, y - 2*s - 2*s*f, x, y); g.quadraticCurveTo(x + 3*s, y - 2*s - 2*s*f, x + 7*s, y - 3.4*s*f); g.stroke();
+  }
+}
+// A small butterfly (or moth) at (x, y): open 0..1 is how wide its wings are just now.
+function flit(g, x, y, s, open, rgb, a){
+  if(a <= 0.02) return;
+  const w = 0.25 + 0.75*open;
+  softLight(g, x, y, 11*s, rgb, 0.28*a);
+  for(const d of [-1, 1]){
+    g.fillStyle = rgba(rgb, 0.9*a); g.beginPath(); g.ellipse(x + d*4.4*s*w, y - 2*s, 4.6*s*w, 3.6*s, d*-0.5, 0, TAU); g.fill();
+    g.fillStyle = rgba(rgb, 0.7*a); g.beginPath(); g.ellipse(x + d*3*s*w, y + 2.6*s, 2.9*s*w, 2.4*s, d*0.4, 0, TAU); g.fill();
+  }
+  g.strokeStyle = rgba(NIGHT, 0.8*a); g.lineWidth = 1.2*s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - 3.4*s); g.lineTo(x, y + 3.6*s); g.stroke();
+}
+// ...fluttering round a loop
+function flutter(g, ph, a, cx, cy, rx, ry, s, rgb, off){
+  const x = cx + rx*Math.sin(TAU*(ph + off)), y = cy + ry*Math.sin(TAU*(2*ph + off*1.7)) + 3*Math.sin(TAU*(6*ph + off));
+  flit(g, x, y, s, 0.5 + 0.5*Math.cos(TAU*(17*ph + off)), rgb, a);
+}
+// A fish leaps out of the water at (x, y), once each time round, and leaves rings.
+function leap(g, ph, at, x, y, a, s){
+  if(a <= 0.01) return;
+  const u = frac(ph - at)/0.2;
+  for(const end of [0, 1]){
+    const v = frac(ph - at - 0.2*end)/0.24;
+    if(v < 1){
+      g.strokeStyle = rgba(SKYBLUE, 0.7*a*(1 - v)*Math.min(1, v*6)); g.lineWidth = 1.2;
+      g.beginPath(); g.ellipse(x + 40*s*end, y, (4 + 22*v)*s, (1.5 + 5*v)*s, 0, 0, TAU); g.stroke();
+    }
+  }
+  if(u > 0 && u < 1){
+    const fx = x + 40*s*u, fy = y - 36*s*Math.sin(Math.PI*u), tip = Math.atan2(-36*Math.PI*Math.cos(Math.PI*u), 40), al = a*Math.min(1, 5*Math.sin(Math.PI*u));
+    g.save(); g.translate(fx, fy); g.rotate(tip);
+    g.fillStyle = rgba('226,236,255', al); g.beginPath(); g.ellipse(0, 0, 7*s, 2.8*s, 0, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(-6*s, 0); g.lineTo(-11*s, -3.6*s); g.lineTo(-11*s, 3.6*s); g.closePath(); g.fill();
+    g.restore();
+    for(let k = 1; k < 4; k++) dot(g, fx - 8*k*s, fy + 4*k*s, 1.1*s, SKYBLUE, al*(0.6 - 0.14*k));
+  }
+}
+// A little sail boat with a lantern, crossing from x0 to x1 once each time round.
+function sailing(g, ph, a, x0, x1, y, s){
+  const u = frac(ph + 0.12), al = a*Math.min(1, 3*Math.sin(Math.PI*u));
+  if(al <= 0.02) return;
+  const x = x0 + (x1 - x0)*u, by = y + 1.4*Math.sin(TAU*3*ph);
+  g.fillStyle = rgba(NIGHT, 0.92*al);
+  g.beginPath(); g.moveTo(x - 13*s, by); g.lineTo(x + 13*s, by); g.lineTo(x + 8*s, by + 5*s); g.lineTo(x - 8*s, by + 5*s); g.closePath(); g.fill();
+  g.fillStyle = rgba('224,230,255', 0.9*al);
+  g.beginPath(); g.moveTo(x, by - 20*s); g.lineTo(x + 10*s, by - 2*s); g.lineTo(x, by - 2*s); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(x - 2*s, by - 16*s); g.lineTo(x - 9*s, by - 2*s); g.lineTo(x - 2*s, by - 2*s); g.closePath(); g.fill();
+  softLight(g, x + 9*s, by - 3*s, 13*s, WARM, 0.75*al); dot(g, x + 9*s, by - 3*s, 1.6*s, '255,250,224', al);
+  for(let j = 0; j < 4; j++){ g.fillStyle = rgba(WARM, 0.4*al*(1 - j/4)); g.fillRect(x + 9*s - (2 + j*2)*s + 2*Math.sin(TAU*(3*ph + j*0.3)), by + (8 + j*4)*s, (4 + j*4)*s, 1.2); }
+}
+// Curtains of soft light, slowly waving: thin rays side by side, one gradient.
+function aurora(g, ph, a, x0, x1, y, h, rgb, off){
+  if(a <= 0.01) return;
+  const gr = g.createLinearGradient(0, -h*0.55, 0, h*0.55), n = 50, step = (x1 - x0)/n;
+  gr.addColorStop(0, rgba(rgb, 0)); gr.addColorStop(0.68, rgba(rgb, 0.34*a)); gr.addColorStop(1, rgba(rgb, 0));
+  for(let k = 0; k < n; k++){
+    const x = x0 + step*(k + 0.5), wave = y + 12*Math.sin(TAU*(ph + x/240 + off)) + 6*Math.sin(TAU*(2*ph - x/130 + off));
+    g.save(); g.fillStyle = gr;
+    g.globalAlpha = (0.62 + 0.23*Math.sin(TAU*(x/53 + ph + off)) + 0.15*Math.sin(TAU*(x/31 - 2*ph)))*Math.min(1, 3*Math.sin(Math.PI*(k + 0.5)/n));
+    g.translate(x, wave); g.fillRect(-step/2, -h*0.55, step, h*1.1);
+    g.restore();
+  }
+}
+// A ribbon of sound flowing along P: a waving line, with beads of light on it.
+function soundLine(g, ph, a, P, amp, waves, rgb, width){
+  if(a <= 0.01) return;
+  const at = u => { const p = along(P, u), w = amp*Math.sin(TAU*(waves*u - 2*ph))*Math.sin(Math.PI*u); return [p[0], p[1] + w]; };
+  g.strokeStyle = rgba(rgb, 0.6*a); g.lineWidth = width; g.lineCap = 'round';
+  g.beginPath(); for(let k = 0; k <= 36; k++){ const q = at(k/36); g[k ? 'lineTo' : 'moveTo'](q[0], q[1]); } g.stroke();
+  for(let j = 0; j < 4; j++){ const u = frac(ph + j/4), q = at(u), al = a*Math.sin(Math.PI*u); softLight(g, q[0], q[1], 9, rgb, 0.7*al); dot(g, q[0], q[1], 1.7, '255,252,236', al); }
+}
+// Rings of light that spread from (x, y) (flat: how much they are seen side on).
+function halos(g, ph, a, x, y, r0, r1, flat, count, rgb, turns){
+  if(a <= 0.01) return;
+  for(let k = 0; k < count; k++){
+    const u = frac(turns*ph + k/count), al = a*(1 - u)*Math.min(1, u*5), r = r0 + (r1 - r0)*u;
+    if(al <= 0.01) continue;
+    g.strokeStyle = rgba(rgb, 0.55*al); g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(x, y, r, r*flat, 0, 0, TAU); g.stroke();
+  }
+}
+// Specks going round (cx, cy) on a tilted ring, the near side brighter.
+function orbit(g, ph, a, cx, cy, rx, ry, tilt, count, rgb){
+  if(a <= 0.01) return;
+  const c = Math.cos(tilt), s = Math.sin(tilt);
+  for(let j = 0; j < count; j++){
+    const th = TAU*(ph + j/count), u = rx*Math.cos(th), v = ry*Math.sin(th), near = 0.5 + 0.5*Math.sin(th);
+    const x = cx + u*c - v*s, y = cy + u*s + v*c;
+    dot(g, x, y, 0.9 + 1.4*near, rgb, a*(0.3 + 0.6*near));
+    if(j % 5 === 0) glint(g, x, y, 3 + 3*near, a*near);
+  }
+}
+// A drifting wisp of cloud light.
+function wisps(g, ph, a, y, rgb){
+  for(let j = 0; j < 2; j++){
+    const u = frac(ph + j*0.5), x = -70 + 540*u, al = a*Math.sin(Math.PI*u);
+    if(al <= 0.02) continue;
+    g.save(); g.translate(0, y + j*16); g.scale(1, 0.24); g.translate(0, -(y + j*16)); softLight(g, x, y + j*16, 88, rgb, 0.3*al); g.restore();
+  }
+}
+// Stars hung on a thread from (x, y), swinging.
+function hung(g, ph, a, x, y, len, r, off){
+  if(a <= 0.01) return;
+  const th = 0.16*Math.sin(TAU*(2*ph + off)), ex = x + len*Math.sin(th), ey = y + len*Math.cos(th);
+  g.strokeStyle = rgba(WARM, 0.45*a); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke();
+  softLight(g, ex, ey + r, r*2.6, WARM, 0.45*a);
+  g.strokeStyle = g.fillStyle = rgba('255,236,186', 0.95*a); g.lineWidth = 1; starGlyph(g, ex, ey + r, r); g.fill();
+}
+const CASSIOPEIA = [[46, 96], [72, 122], [96, 100], [120, 126], [146, 104]];
+
+// Each card's guests, by its name.
+const MORE = {
+  stars: function(g, ph, m){ const a = m.a;
+    aurora(g, ph, a, 0, 400, 150, 60, '120,190,255', 0);
+    meteor(g, ph, 0.04, 380, 30, 250, 96, a); meteor(g, ph, 0.52, 40, 24, 190, 96, a);
+    fireflies(g, ph, a, 100, 246, 80, 22, 6, WARM); fireflies(g, ph + 0.4, a, 310, 240, 70, 20, 5, WARM);
+  },
+  bee: function(g, ph, m){ const a = m.a;
+    flutter(g, ph, a, 214, 112, 96, 34, 1.5, SKYBLUE, 0.1);
+    floaters(g, ph, a, [0, 0, 400, 270], 12, -1, aPetal, PEACH, 1.2);
+    birds(g, ph, a, -40, 70, 440, 40, 3, 1.1, '255,250,236');
+  },
+  ocean: function(g, ph, m){ const a = m.a;
+    sailing(g, ph, a, 30, 250, 160, 0.95);
+    leap(g, ph, 0.22, 70, 246, a, 1.2); leap(g, ph, 0.68, 286, 268, a, 1);
+    birds(g, ph + 0.45, a, 430, 96, -40, 66, 3, 1, '226,236,255');
+  },
+  butterfly: function(g, ph, m){ const a = m.a;
+    flutter(g, ph, a, 126, 150, 62, 40, 1.6, WARM, 0.35); flutter(g, ph, a, 282, 176, 54, 34, 1.2, SKYBLUE, 0.8);
+    floaters(g, ph, a, [0, 0, 400, 300], 16, -1, aPetal, '255,214,230', 1.1);
+  },
+  guitar: function(g, ph, m){ const a = m.a;
+    if(a > 0.01) for(let j = 0; j < 7; j++){                                    // the low sun's rays, slowly swaying
+      const th = -Math.PI*0.5 + TAU*j/7 + 0.3*Math.sin(TAU*ph), w = 0.09;
+      g.fillStyle = rgba('255,230,180', 0.09*a); g.beginPath(); g.moveTo(96, 208); g.lineTo(96 + 230*Math.cos(th - w), 208 + 230*Math.sin(th - w)); g.lineTo(96 + 230*Math.cos(th + w), 208 + 230*Math.sin(th + w)); g.closePath(); g.fill();
+    }
+    birds(g, ph, a, -40, 86, 440, 40, 5, 1.1, NIGHT);
+    floaters(g, ph, a, [150, 40, 250, 190], 5, 1, aNote, '255,232,190', 0.95);
+    fireflies(g, ph, a, 320, 246, 70, 18, 5, WARM);
+  },
+  '01-piano-on-cloud': function(g, ph, m){ const a = m.a;
+    floaters(g, ph, a, [58, 30, 180, 170], 5, 1, aNote, '255,222,160', 1);
+    floaters(g, ph, a, [20, 10, 380, 230], 12, -1, aSpark, WARM, 1);
+    meteor(g, ph, 0.1, 30, 22, 150, 76, a);
+    halos(g, ph, a, 196, 176, 24, 150, 0.34, 3, WARM, 2);
+    wisps(g, ph, a, 254, '255,206,190');
+  },
+  '02-candle-on-cloud': function(g, ph, m){ const a = m.a;
+    flutter(g, ph, a, 202, 98, 44, 18, 1, '255,232,196', 0); flutter(g, ph, a, 200, 116, 62, 26, 0.8, SKYBLUE, 0.55);
+    floaters(g, ph, a, [178, 20, 228, 98], 8, 2, aSpark, '255,190,120', 1);
+    halos(g, ph, a, 201, 201, 40, 130, 0.26, 2, WARM, 1);
+    meteor(g, ph, 0.3, 40, 26, 150, 84, a);
+    wisps(g, ph, a, 256, '226,200,255');
+  },
+  '03-moonlight-dance': function(g, ph, m){ const a = m.a;
+    floaters(g, ph, a, [132, 50, 276, 190], 6, 1, aHeart, PEACH, 1);
+    floaters(g, ph, a, [0, 0, 400, 240], 14, -1, aPetal, '255,214,230', 1);
+    halos(g, ph, a, 204, 228, 30, 160, 0.14, 3, WARM, 2);
+    meteor(g, ph, 0.18, 30, 24, 140, 78, a); meteor(g, ph, 0.66, 384, 30, 290, 92, a);
+  },
+  '04-rain-on-window': function(g, ph, m){ const a = m.a;
+    if(a <= 0.01) return;
+    for(let j = 0; j < 2; j++){                                                  // a car goes by in the street: its lamps, out of focus
+      const u = frac(ph + j*0.5), x = j ? 460 - 520*u : -60 + 520*u, al = a*Math.sin(Math.PI*u), y = 236 + j*22;
+      softLight(g, x, y, 34, j ? '255,150,130' : '255,226,170', 0.55*al); softLight(g, x + (j ? 30 : -30), y, 30, j ? '255,150,130' : '255,226,170', 0.45*al);
+    }
+    for(let j = 0; j < 16; j++){                                                 // more drops, running down the glass
+      const u = frac((1 + j % 2)*ph + j*0.381), x = 14 + 376*frac(j*0.618 + 0.21), y0 = 10 + (j % 2)*136, y = y0 + 122*u*u + 4*u, al = a*Math.min(1, u*6)*Math.min(1, (1 - u)*5);
+      if(al <= 0.02) continue;
+      g.strokeStyle = rgba('220,232,255', 0.24*al); g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - 6 - 14*u); g.lineTo(x, y); g.stroke();
+      g.fillStyle = rgba('240,246,255', 0.82*al); g.beginPath(); g.ellipse(x, y, 1.5, 2.3, 0, 0, TAU); g.fill();
+    }
+    for(let j = 0; j < 7; j++){                                                  // splashes on the sill
+      const u = frac(3*ph + j*0.277)/0.5;
+      if(u < 1){ g.strokeStyle = rgba('226,236,255', 0.7*a*(1 - u)); g.lineWidth = 1; g.beginPath(); g.ellipse(24 + 352*frac(j*0.618), 284, 2 + 11*u, 0.8 + 3*u, 0, 0, TAU); g.stroke(); }
+    }
+  },
+  '05-record-player-in-the-sky': function(g, ph, m){ const a = m.a;
+    halos(g, ph, a, 195, 180, 34, 150, 0.42, 4, WARM, 2);
+    floaters(g, ph, a, [232, 30, 346, 172], 5, 1, aNote, '255,222,160', 1);
+    floaters(g, ph, a, [20, 10, 380, 220], 10, -1, aSpark, SKYBLUE, 1);
+    meteor(g, ph, 0.2, 384, 22, 270, 80, a);
+    wisps(g, ph, a, 258, '226,200,255');
+  },
+  '06-lighthouse-night': function(g, ph, m){ const a = m.a;
+    sailing(g, ph, a, 10, 236, 238, 1.15);
+    birds(g, ph + 0.3, a, -40, 130, 440, 92, 3, 1.1, '226,232,255');
+    meteor(g, ph, 0.6, 130, 14, 244, 68, a);
+    leap(g, ph, 0.46, 150, 278, a, 0.9);
+  },
+  '07-paper-boat-moon-lake': function(g, ph, m){ const a = m.a;
+    fireflies(g, ph, a, 62, 164, 66, 20, 7, WARM); fireflies(g, ph + 0.5, a, 336, 166, 62, 20, 7, WARM);
+    leap(g, ph, 0.16, 56, 252, a, 1.2); leap(g, ph, 0.62, 312, 270, a, 1);
+    meteor(g, ph, 0.04, 30, 18, 140, 74, a); meteor(g, ph, 0.5, 372, 24, 280, 80, a);
+    floaters(g, ph, a, [20, 196, 380, 296], 7, 1, aLantern, '255,190,120', 0.95);
+  },
+  '08-hot-air-balloon-dusk': function(g, ph, m){ const a = m.a;
+    birds(g, ph, a, -50, 240, 450, 208, 5, 1.1, NIGHT);
+    floaters(g, ph, a, [160, 196, 216, 300], 8, -1, aPetal, '255,226,170', 0.9);
+    floaters(g, ph, a, [26, 60, 110, 290], 2, 1, aBalloon, WARM, 1.15);
+    wisps(g, ph, a, 262, '255,224,210');
+    meteor(g, ph, 0.4, 376, 16, 288, 58, a);
+  },
+  '09-telescope-milky-way': function(g, ph, m){ const a = m.a;
+    meteor(g, ph, 0.05, 250, 20, 384, 96, a); meteor(g, ph, 0.56, 24, 70, 132, 148, a);
+    { const u = frac(ph + 0.2), al = a*Math.sin(Math.PI*u), x = -10 + 420*u, y = 118 - 76*u;   // a satellite, steady, going over
+      for(let k = 0; k < 5; k++) dot(g, x - k*6, y + k*1.1, 1.8 - k*0.28, SKYBLUE, al*(1 - k/5)); softLight(g, x, y, 9, SKYBLUE, 0.6*al); }
+    fireflies(g, ph, a, 78, 252, 70, 18, 7, '214,255,190'); fireflies(g, ph + 0.3, a, 338, 254, 56, 18, 5, '214,255,190');
+  },
+  '10-fireflies-in-a-jar': function(g, ph, m){ const a = m.a;
+    floaters(g, ph, a, [14, 190, 386, 296], 16, 1, aSpark, '255,236,150', 1.1);
+    fireflies(g, ph, a, 200, 176, 96, 62, 7, '255,236,150');
+    meteor(g, ph, 0.36, 40, 20, 156, 78, a);
+    halos(g, ph, a, 200, 190, 40, 120, 0.9, 2, '255,236,160', 1);
+  },
+  '11-violin-on-cloud': function(g, ph, m){ const a = m.a;
+    soundLine(g, ph, a, [[228, 196], [276, 178], [308, 138], [346, 118], [392, 78]], 11, 2.2, WARM, 1.6);
+    soundLine(g, ph + 0.5, a, [[150, 140], [112, 160], [78, 138], [44, 152], [6, 122]], 10, 2, LILAC, 1.4);
+    floaters(g, ph, a, [120, 40, 214, 150], 4, 1, aHeart, PEACH, 0.85);
+    floaters(g, ph, a, [20, 10, 380, 220], 10, -1, aSpark, WARM, 1);
+    meteor(g, ph, 0.45, 372, 20, 262, 74, a);
+    wisps(g, ph, a, 262, '226,200,255');
+  },
+  '12-shooting-star-mountains': function(g, ph, m){ const a = m.a;
+    aurora(g, ph, a, 0, 400, 74, 74, '130,230,220', 0); aurora(g, ph, a, 0, 400, 100, 58, '180,160,255', 0.4);
+    birds(g, ph + 0.5, a, 440, 176, -40, 140, 5, 1, NIGHT);
+    meteor(g, ph, 0.08, 40, 18, 176, 74, a); meteor(g, ph, 0.72, 196, 12, 96, 66, a);
+    floaters(g, ph, a, [10, 228, 390, 296], 9, 1, aSpark, WARM, 0.9);
+  },
+  '13-cassette-ribbon': function(g, ph, m){ const a = m.a;
+    soundLine(g, ph, a, [[74, 150], [54, 128], [32, 142], [14, 108], [0, 118]], 9, 2, SKYBLUE, 1.5);
+    soundLine(g, ph + 0.3, a, [[222, 176], [262, 172], [306, 188], [350, 166], [398, 176]], 10, 2.4, WARM, 1.6);
+    floaters(g, ph, a, [64, 16, 196, 108], 4, 1, aNote, '255,222,160', 1);
+    meteor(g, ph, 0.25, 30, 16, 142, 64, a);
+    orbit(g, ph, a, 150, 156, 112, 34, -0.24, 22, WARM);
+  },
+  '14-hourglass-stars': function(g, ph, m){ const a = m.a;
+    orbit(g, ph, a, 200, 154, 112, 30, -0.22, 30, WARM);
+    orbit(g, 1 - ph, a, 200, 150, 92, 22, 0.3, 18, SKYBLUE);
+    meteor(g, ph, 0.14, 30, 30, 134, 86, a); meteor(g, ph, 0.64, 388, 92, 300, 140, a);
+    floaters(g, ph, a, [20, 10, 380, 230], 10, -1, aSpark, WARM, 1);
+  },
+  '15-paper-boat-clouds': function(g, ph, m){ const a = m.a;
+    floaters(g, ph, a, [240, 40, 386, 250], 5, 1, aLantern, '255,190,120', 1);
+    floaters(g, ph, a, [14, 60, 92, 220], 3, 1, aLantern, '255,190,120', 0.8);
+    leap(g, ph, 0.2, 290, 256, a, 1.2); leap(g, ph, 0.7, 34, 268, a, 1);
+    meteor(g, ph, 0.42, 36, 24, 152, 74, a);
+    wisps(g, ph, a, 266, '255,214,220');
+  },
+  '16-glowing-balloons': function(g, ph, m){ const a = m.a;
+    floaters(g, ph, a, [20, 24, 380, 300], 9, 1, aBalloon, WARM, 1.1);
+    floaters(g, ph, a, [0, 0, 400, 260], 18, -1, aPetal, '255,226,190', 0.75);
+    meteor(g, ph, 0.33, 24, 18, 136, 66, a);
+  },
+  '17-night-train-viaduct': function(g, ph, m){ const a = m.a, x = -26 + 52*sstep(0.04, 0.96, m.w);
+    if(a > 0.01) for(let j = 0; j < 8; j++){                                     // its steam, rolling up and back
+      const u = frac(2*ph + j/8), al = a*(1 - u)*Math.min(1, u*6);
+      softLight(g, 243 + x - 92*u, 140 - 34*u - 4*Math.sin(TAU*(u + j*0.3)), 5 + 17*u, '232,228,255', 0.5*al);
+    }
+    if(a > 0.01){ const bx = 251 + x, gr = g.createLinearGradient(bx, 154, bx + 90, 154); gr.addColorStop(0, rgba(WARM, 0.45*a)); gr.addColorStop(1, rgba(WARM, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(bx, 153); g.lineTo(bx + 90, 142); g.lineTo(bx + 90, 168); g.closePath(); g.fill(); }   // the lamp's beam ahead of it
+    birds(g, ph, a, -40, 76, 440, 104, 4, 0.95, '214,214,255');
+    fireflies(g, ph, a, 62, 232, 58, 30, 6, WARM); fireflies(g, ph + 0.5, a, 340, 236, 52, 30, 6, WARM);
+    meteor(g, ph, 0.12, 60, 14, 176, 72, a); meteor(g, ph, 0.62, 300, 22, 208, 76, a);
+  },
+  '18-lamp-post-meteors': function(g, ph, m){ const a = m.a;
+    fireflies(g, ph, a, 196, 244, 160, 26, 10, WARM);
+    floaters(g, ph, a, [0, 0, 400, 270], 10, -1, aLeaf, '255,206,140', 1);
+    meteor(g, ph, 0.06, 254, 80, 176, 126, a, 40); meteor(g, ph, 0.4, 390, 70, 296, 124, a, 40); meteor(g, ph, 0.74, 210, 14, 130, 62, a, 40);
+    halos(g, ph, a, 107, 232, 14, 92, 0.2, 3, WARM, 1);
+  },
+  '19-lone-tree-galaxy': function(g, ph, m){ const a = m.a;
+    fireflies(g, ph, a, 199, 228, 78, 34, 10, WARM);
+    floaters(g, ph, a, [150, 222, 252, 292], 7, -1, aLeaf, '255,196,160', 0.9);
+    floaters(g, ph, a, [20, 180, 380, 262], 10, 1, aSpark, LILAC, 0.9);
+    meteor(g, ph, 0.14, 30, 46, 152, 108, a); meteor(g, ph, 0.58, 390, 150, 284, 204, a);
+  },
+  '20-telescope-constellation': function(g, ph, m){ const a = m.a, run = (CASSIOPEIA.length - 1)*sstep(0.24, 0.9, m.w);
+    if(a > 0.01){
+      const sweep = 0.11*Math.sin(TAU*ph), th = -2.05 + sweep, gr = g.createLinearGradient(250, 160, 250 + 130*Math.cos(th), 160 + 130*Math.sin(th));
+      gr.addColorStop(0, rgba(WARM, 0.34*a)); gr.addColorStop(1, rgba(WARM, 0));                    // the glass searches the sky
+      g.fillStyle = gr; g.beginPath(); g.moveTo(250, 160); g.lineTo(250 + 140*Math.cos(th - 0.12), 160 + 140*Math.sin(th - 0.12)); g.lineTo(250 + 140*Math.cos(th + 0.12), 160 + 140*Math.sin(th + 0.12)); g.closePath(); g.fill();
+      if(run > 0){                                                                                   // a second constellation draws itself
+        g.strokeStyle = rgba(SKYBLUE, 0.85*a); g.lineWidth = 1.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(CASSIOPEIA[0][0], CASSIOPEIA[0][1]);
+        for(let j = 0; j < CASSIOPEIA.length - 1 && j < run; j++){ const b = CASSIOPEIA[j], c = CASSIOPEIA[j + 1], f = Math.min(1, run - j); g.lineTo(b[0] + (c[0] - b[0])*f, b[1] + (c[1] - b[1])*f); }
+        g.stroke();
+      }
+      CASSIOPEIA.forEach((q, j) => { const s = swell(ph + j/5 + 0.3); glint(g, q[0], q[1], 3 + 5*s, a*(0.35 + 0.6*s)); });
+    }
+    meteor(g, ph, 0.7, 388, 40, 300, 112, a);
+    fireflies(g, ph, a, 322, 262, 66, 20, 7, WARM);
+  },
+  '21-paper-plane-stars': function(g, ph, m){ const a = m.a;
+    for(const [off, y, s, dip] of [[0.15, 74, 0.55, 26], [0.62, 216, 0.75, -22]]){                   // two more planes pass
+      const u = frac(ph + off), al = a*Math.min(1, 3*Math.sin(Math.PI*u)), x = -40 + 480*u, py = y + dip*Math.sin(TAU*u);
+      if(al <= 0.02) continue;
+      for(let k = 1; k <= 7; k++){ const v = u - k*0.022; dot(g, -40 + 480*v, y + dip*Math.sin(TAU*v) + 2, 1.5*s + 0.5, WARM, al*(0.7 - k*0.085)); }
+      g.save(); g.translate(x, py); g.rotate(Math.atan2(dip*TAU*Math.cos(TAU*u), 480)); g.scale(s, s);
+      g.fillStyle = rgba('255,244,228', 0.95*al); g.beginPath(); g.moveTo(24, 0); g.lineTo(-18, -11); g.lineTo(-8, 0); g.closePath(); g.fill();
+      g.fillStyle = rgba('214,200,226', 0.95*al); g.beginPath(); g.moveTo(24, 0); g.lineTo(-8, 0); g.lineTo(-14, 9); g.closePath(); g.fill();
+      g.restore();
+    }
+    meteor(g, ph, 0.36, 60, 20, 180, 80, a);
+    floaters(g, ph, a, [20, 10, 380, 200], 10, -1, aSpark, WARM, 1);
+  },
+  '22-moon-swing': function(g, ph, m){ const a = m.a;
+    hung(g, ph, a, 160, 78, 62, 8, 0); hung(g, ph, a, 229, 90, 40, 6, 0.3); hung(g, ph, a, 156, 62, 118, 5, 0.6);
+    floaters(g, ph, a, [150, 90, 240, 250], 12, -1, aSpark, WARM, 0.9);
+    meteor(g, ph, 0.22, 36, 22, 134, 82, a); meteor(g, ph, 0.68, 386, 70, 292, 136, a);
+    wisps(g, ph, a, 254, '255,206,200');
+  },
+};
+
+// The light lands on a card: its lines draw themselves over the picture, t
+// seconds after it did. How far the drawing has got, and how bright it is: it
+// comes up softly, holds, and fades. (The frame's shader draws it, in one of
+// ARRIVE's styles: a pen along the strokes, from one side, out from the heart,
+// poured from the top, dust gathering, a bead running the strokes.)
+function traceAt(t){ return t >= 0 ? sstep(0, 1, t/NOWLIGHT.ARRIVE.DRAW_S) : 0; }
+function goldAt(t){ const A = NOWLIGHT.ARRIVE; return t >= 0 ? sstep(0, 0.5, t)*(1 - sstep(A.DRAW_S + A.HOLD, A.S, t)) : 0; }
+// While its lines draw, a card holds the pose they were drawn from (its loop and
+// its story at the start), so nothing is seen twice; then it eases into motion.
+// move: how fast its loop goes, t seconds after the light landed. storyFrom: its
+// story, s along its way, told from where it was when the holding ended.
+function moveAt(t){ const A = NOWLIGHT.ARRIVE; return t >= 0 ? sstep(A.DRAW_S + A.HOLD, A.S, t) : 0; }
+function storyFrom(s, from){ return clamp01((s - from)/Math.max(0.05, 1 - from)); }
+// A painted scene's lines are of it at rest. Where a part of it moves (the
+// waves, the bee, the butterfly), only the still part is drawn on: from this
+// height to that one (0 the card's bottom, 1 its top). (The bee is drawn just
+// above its flower, not on itself, so it is left out.)
+const STILL_PART = { bee: [-1, 0.43] };
+for(const k in MORE) if(ALIVE[k]) ALIVE[k].more = MORE[k];
+
 const NO_CUT = {};
 // A picture card at the moment m. pic: its picture (4:3); alive: its entry in
 // ALIVE, or none; cut: its layers (cutOut), or none.
@@ -2012,9 +2525,23 @@ function paintCard(g, pic, alive, cut, ph, m){
   const c = cut || NO_CUT;
   g.save();
   if(alive.zoom){ const near = sstep(0, 1, m.w), z = 1 + alive.zoom*near; g.translate(200, 150 - (alive.rise || 0)*near); g.scale(z, z); g.translate(-200, -150); }
+  const lean = deepen(g, m);
+  if(c !== NO_CUT) c.near = NOWLIGHT.DEPTH.NEAR*lean;
   g.drawImage(c.bg || pic, 0, 0, 400, 300);
   alive.paint(g, ph, m, c);
+  if(m.a > 0.01){
+    if(alive.more) alive.more(g, m.gph === undefined ? ph : m.gph, m, c);
+    sparkle(g, m.pops, m.a);
+    g.save(); g.translate(NOWLIGHT.DEPTH.MOTES*lean, 0); motes(g, NEAR_MOTES, ph, '255,236,214', NOWLIGHT.DEPTH.MOTE_LEVEL*m.a); g.restore();
+  }
   g.restore();
+}
+// The depth's base: the whole card a touch nearer as it comes alive, the far
+// layer leaning one way. Returns how far the card leans (-1..1, 0 when still).
+function deepen(g, m){
+  const D = NOWLIGHT.DEPTH, lean = Math.max(-1, Math.min(1, (m.tilt || 0)))*m.a, z = 1 + D.ZOOM*m.a;
+  if(z !== 1){ g.translate(200, 150); g.scale(z, z); g.translate(-200 - D.BACK*lean, -150); }
+  return lean;
 }
 // A card cut in two for its story. pic: its picture, a canvas. Returns
 // { fg, bg, box }: the thing (cropped to its box, see-through round it), and
@@ -2053,6 +2580,7 @@ function cutOut(doc, pic, cut){
   mc.width = mc.height = patch.width = patch.height = 0;
   return { fg: fg, bg: bg, box: [bx/s, by/sy, (bx + bw)/s, (by + bh)/sy] };
 }
+function insideBox(b, p){ return p.x >= b[0] && p.x <= b[2] && p.y >= b[1] && p.y <= b[3]; }
 // Fills what is see-through in a canvas row by row: across each row, from the
 // colour at the hole's left to the colour at its right. For a thing that lay on
 // water or in a sky, whose colours run level: the horizon stays a line, the
@@ -2117,6 +2645,257 @@ function heal(doc, c){
   for(let i = 1; i < levels.length; i++) levels[i].width = levels[i].height = 0;
 }
 
+// ---- The picture cards' neon lines ---------------------------------------------------
+// What a picture card to come shows: its main shapes only, traced by hand over
+// the painting (no stars, no dust, no bokeh), in the card's own 400 x 300.
+// A stroke is a string of points "x,y x,y ...": a smooth line through them;
+// begun with L: straight from point to point; with O: an oval, "O cx,cy rx,ry"
+// (one radius: a circle). They are listed in the order they are drawn in.
+// A card with none here (one added later) has its picture's strongest edges.
+function moonLines(outer, inner){ return [outer, inner]; }
+const MOON_R = moonLines('309,43 321,50 328,65 322,79 309,86 296,84 287,76', '287,76 300,75 311,66 314,55 309,43');   // the Moon four of the paintings share
+function balloonLines(list){
+  const out = [];
+  for(const b of list){
+    const x = b[0], y = b[1], rx = +(b[2]*0.9).toFixed(1), ry = +(b[2]*1.08).toFixed(1), k = y + ry;
+    out.push('O ' + x + ',' + y + ' ' + rx + ',' + ry);
+    if(b[2] > 9 && k + 18 <= 306) out.push(x + ',' + k.toFixed(1) + ' ' + (x - 2.5) + ',' + (k + 9).toFixed(1) + ' ' + (x + 1) + ',' + (k + 18).toFixed(1));
+  }
+  return out;
+}
+function archLines(list){                                  // [x0, x1, foot] of each arch of the viaduct
+  return list.map(a => { const x0 = a[0], x1 = a[1], f = a[2], m = (x0 + x1)/2; return x0 + ',' + f + ' ' + x0 + ',182 ' + (x0 + 6) + ',172 ' + m + ',168.5 ' + (x1 - 6) + ',172 ' + x1 + ',182 ' + x1 + ',' + f; });
+}
+const LINES = {
+  '01-piano-on-cloud': [
+    '163,120 192,92 220,65', '220,65 237,62 253,64', '253,64 240,80 250,88 270,93 276,103 266,114 248,124 236,128', 'L 212,82 240,146',
+    'L 150,135 155,120 196,125 198,142 150,135', 'L 125,147 125,133 150,133', '198,132 240,128 268,129 282,134 283,158 264,164 244,176 232,189 212,190 188,188',
+    'L 125,147 200,164 188,175 110,156 125,147', 'L 110,156 110,166 188,188 188,175', 'L 117,156 190,174',
+    'L 133,174 135,208 141,208 142,178', 'L 208,190 210,232 218,232 221,188', 'L 259,167 260,202 267,202 268,165', 'L 167,185 168,218 178,219 180,188', 'L 160,221 188,222',
+    '56,222 66,202 92,188 112,188 128,196', '272,188 292,180 312,190 330,204 348,226 338,240 312,244 296,258 272,262 248,272 216,278 188,276 166,264 140,266 118,262 102,250 82,246 62,234 56,222',
+    '92,222 112,208 134,214', '150,248 178,234 200,244', '226,236 250,222 276,230',
+    '314,38 328,42 334,58 329,73 314,81 300,80 294,73', '294,73 307,73 317,64 320,51 314,38'],
+  '02-candle-on-cloud': [
+    '200,95 196,107 195,118 200,125 205,119 204,107 200,95', 'L 200,125 200,132', 'O 200,134 16,4', 'L 184,134 184,198', 'L 216,134 216,198', 'O 199,201 45,10',
+    '88,252 97,240 117,230 122,215 137,203 154,200', '244,206 247,230 272,231 307,239 322,252 312,265 282,268 242,264 212,266 187,265 167,260 157,266 127,268 92,265 88,252',
+    '122,215 142,217 157,228', '167,260 165,245 180,240 196,246', '247,230 232,236 226,250',
+    '205,90 219,72 240,60 263,52 286,40',
+    '326,36 338,43 342,57 337,71 322,78 309,75 300,66', '300,66 315,67 325,59 328,47 326,36'],
+  '03-moonlight-dance': [
+    'O 184,154.5 6.5', 'O 216,158 6', 'O 222,155.5 3',
+    'L 177,165 191,165 189,195 179,195 177,165', 'L 190,166 200,151 202,142', 'L 177,166 173,183 176,197', 'L 180,195 175,230', 'L 186,195 192,228',
+    'L 214,168 204,145 202,142', 'L 214,170 193,176', 'L 212,166 220,167 219,184', '219,184 228,201 236,214 244,221', '244,221 228,227 210,228 192,226', '192,226 204,211 213,193 214,170',
+    'O 200,143 66.5',
+    '0,244 60,233 130,226 200,224 270,226 340,233 400,244'],
+  '04-rain-on-window': [
+    'L 11,11 196,11 196,136 11,136 11,11', 'L 205,11 390,11 390,136 205,136 205,11', 'L 11,145 196,145 196,279 11,279 11,145', 'L 205,145 390,145 390,279 205,279 205,145',
+    'O 309,56 21',
+    '37,14 35,50 39,82 36,108', 'O 36,111 2.5', '122,30 124,60 120,92', 'O 120,95 2.5', '162,80 159,108 163,126', 'O 163,129 2', '240,14 243,44 239,80 242,100', 'O 242,103 2.5',
+    '352,40 349,70 353,102', 'O 353,105 2', '66,150 69,190 65,232', 'O 65,235 2.5', '150,160 147,190 151,216 148,240', 'O 148,243 2.5', '236,156 239,190 235,214', 'O 235,217 2',
+    '332,150 330,186 334,220 331,248', 'O 331,251 2.5'],
+  '05-record-player-in-the-sky': [
+    'L 144,174 263,174 283,201 123,201 144,174', 'L 123,201 123,217 283,217 283,201', 'O 195,187 52,11.5', 'O 195,186 10,2.5', 'L 254,179 219,185', 'O 254,179 4,3', 'L 213,184 220,183 221,188 214,189 213,184',
+    'O 140,83 3.5,3', 'L 143,83 143,70', 'O 157,110 3.5,3', 'L 160,110 160,97', 'O 173,143 3.5,3', 'L 176,143 176,130 180,134', 'O 203,120 3.5,3', 'L 206.5,120 206.5,107 211,111',
+    '64,274 65,256 80,240 100,237 116,240 130,248 143,246', '143,246 134,232 135,218', '283,218 293,233 292,250 280,258 268,259 274,274', '296,274 297,256 310,245 324,247 334,258 336,274', 'L 64,275 336,275',
+    '104,258 118,244 140,249 146,262', '208,219 214,240 240,246 256,232 254,219',
+    '68,33 56,38 49,52 52,64 62,73 76,73 87,66', '87,66 74,66 66,58 63,47 68,33'],
+  '06-lighthouse-night': [
+    'L 292,114 288,204', 'L 311,114 316,204', 'L 287,111 317,111 317,114 287,114 287,111', 'L 293.5,111 293.5,91 310,91 310,111', 'L 302,91 302,111', 'L 290,91 301.5,77 313,91 290,91', 'O 301.5,74.5 2',
+    'L 291,127.5 312,127.5', 'L 290.5,143.5 312.5,143.5', 'L 290,160 313,160', 'L 289,176.5 314,176.5', 'L 288.5,193.5 315,193.5',
+    '231,298 240,238 262,212 277,205 337,200 377,204 400,210',
+    'L 291,96 76,26', 'L 291,102 92,49',
+    'L 0,214 249,214', 'L 58,238 88,238', 'L 50,251 92,251', 'L 62,263 98,263', 'L 52,276 106,276', 'L 64,286 100,286', '150,232 160,229 170,232', '118,258 128,255 138,258', '178,272 188,269 198,272',
+    '67,31 56,37 51,50 55,62 65,68.5 76,68 84.5,62', '84.5,62 72,62 64,54 62,43 67,31'],
+  '07-paper-boat-moon-lake': [
+    'L 154,220 246,220 232,240 168,240 154,220', 'L 177,220 200,175.5 223,220', 'L 200,175.5 200,220', 'L 196,220 168,240',
+    'O 200,83.5 33.5',
+    '0,170 75,168 150,173 200,175 300,176 400,179', 'L 0,183 148,184', 'L 250,184 400,185',
+    '140,240 150,246 170,249', '262,240 250,246 230,249',
+    'L 172,252 228,252', 'L 160,264 236,264', 'L 178,276 216,276', 'L 150,289 250,289'],
+  '08-hot-air-balloon-dusk': [
+    '174.5,175.5 161,158 141,132 130,104 132,82 142,62 160,47 187,42 214,47 232,62 242,82 243,104 233,132 214,158 199.5,175.5',
+    '187,42 165,60 151,95 154,130 166,157 178,175', '187,42 177,65 174,100 178,140 184,175', '187,42 198,65 200,100 196,140 189,175', '187,42 211,60 222,95 219,130 206,157 195,175',
+    'L 175,176 179,190', 'L 199,176 195,190', 'L 176,190 198,190 197,206 177,206 176,190', 'L 176,198 197,198',
+    '318,93.5 308,80 303.5,68 307,58 320,51.5 333,58 337,68 332,80 322,93.5', '320,52 313,70 318,93', 'L 317,99 323,99 323,104 317,104 317,99',
+    '0,272 22,260 46,242 67,247 97,262 127,267 152,277 162,297', '232,298 247,285 267,280 292,262 297,247 322,245 347,246 377,252 400,262', '46,242 56,255 76,257', '322,246 330,258 350,258'],
+  '09-telescope-milky-way': [
+    'L 219,189 288,147 296,156 228,200 219,189', 'O 292,152 4,6', 'L 233,180 241,191', 'L 264,161 272,173', 'L 219,189 214,194 222,204 228,200',
+    'L 252,188 237,226', 'L 254,188 259,228', 'L 255,188 277,224',
+    '0,250 50,240 100,233 160,228 200,226 300,227 400,233',
+    '40,232 80,192 110,160 150,130 185,95 228,62 265,25 288,0', '112,232 150,200 190,176 222,136 265,106 300,72 345,46 400,4',
+    'L 42,73 100,40', 'L 94,40 106,40', 'L 100,34 100,46'],
+  '10-fireflies-in-a-jar': [
+    'L 170.5,122.5 229.5,122.5 229.5,133 170.5,133 170.5,122.5', '173,133 172,142 165,151 164.5,162 164.5,224 169,235 181,240 200,241 221,240 231,235 235.5,224 235.5,162 235,151 228,142 227,133', 'L 174.5,153 174.5,227',
+    '0,195 47,192 97,195 162,189', '238,189 297,187 347,182 400,173',
+    '20,300 24,282 31,269', '50,300 46,280 40,271', '88,300 95,276', '300,300 305,278 314,269', '340,300 336,281', '370,300 377,273',
+    '322,29 333,35 338,47 334,59 323,65 313,64 306,58.5', '306,58.5 318,58 326,50 327,40 322,29'],
+  '11-violin-on-cloud': [
+    '160,160 166,146 180,141 193,146 199,156 208,158 222,159 236,168 242,182 238,198 226,208 212,210 200,204 195,192 186,184 172,178 162,172 160,160',
+    'L 125,127 177,161', 'L 130,121 182,155', 'O 119,122 6,5', 'L 126,118 131,112', 'L 134,124 141,119', 'L 122,133 117,138', 'L 180,160 228,192', 'L 219,184 235,194 229,201 214,191 219,184', 'L 213,175 205,188',
+    '202,165 210,169 220,172', '190,182 197,189 205,198', 'L 151,225 284,137',
+    '62,267 68,252 85,242 102,240 108,222 130,217 150,222 164,214', '232,210 250,207 275,219 288,237 300,247 320,246 338,257 340,270 330,278 200,279 70,279 62,267', '108,222 113,240 130,250', '200,262 215,248 238,252', '288,237 273,244 267,258',
+    'O 126.5,99.5 3.5,3', 'L 130,99.5 130,87', 'O 280,99.5 3.5,3', 'L 283.5,99.5 283.5,87', 'O 110,140 3.5,3', 'L 113.5,140 113.5,128 117,131', 'O 300,150 3.5,3', 'L 303.5,150 303.5,138 307,141',
+    '61,30.5 50,37 44,50 47,62 56,69 69,70 80,64', '80,64 67,63 59,55 56,43 61,30.5'],
+  '12-shooting-star-mountains': [
+    'L 300,36 192,92', 'L 300,36 214,88', 'L 292,36 308,36', 'L 300,28 300,44',
+    '0,197 32,197 62,190 97,174 127,157 157,139.5 177,154 200,167 227,170',
+    '0,207 32,200 67,192 92,182 122,190 141,199.5 167,197 187,176 212,170 237,160 262,182 282,200 307,202 347,187 400,157',
+    '0,236 37,247 77,237 137,212 172,222 222,225 252,232 297,222 322,207 357,210 400,212',
+    '0,272 32,262 72,275 117,280 162,272 222,282 272,272 322,280 400,272'],
+  '13-cassette-ribbon': [
+    'L 71.5,125 199,98 229,170 100,214 71.5,125', 'L 85,132 192,108 213,152 103,185 85,132', 'O 123.5,152.5 23', 'O 123.5,152.5 9', 'O 178,139 22', 'O 178,139 9', 'L 122,197 210,172 216,185 129,210',
+    '152,201 161,216 150,232 148,243 158,248 180,242 200,224 214,213 234,198 251,195 261,202 255,216 228,224 208,222 195,214 184,198 183,186',
+    '215,212 250,222 285,206 303,175 290,148 258,122 238,98 248,72 272,58 294,58',
+    '0,70 30,62 45,52 70,60 90,70 130,76', '292,116 318,108 335,112 352,92 372,84 400,90',
+    '0,175 20,166 45,172 60,192', '300,196 322,178 345,183 362,166 400,170', '0,250 30,236 55,244 85,236 115,255 150,262', '250,268 280,248 305,254 335,232 370,240 400,225'
+  ].concat(MOON_R),
+  '14-hourglass-stars': [
+    '134,81 145,72 170,62 200,57 228,57 236,63 232,72 214,82 188,89 160,94 141,96 133,89 134,81',
+    '165,233 180,226 205,218 240,210 262,209 268,216 262,228 238,240 205,248 180,249 167,243 165,233',
+    '157,97 155,112 162,126 178,137 193,147 198,153 195,162 182,173 176,188 178,205 188,218', '222,86 224,102 219,116 210,128 205,140 206,152 214,162 229,170 241,184 243,200 238,212',
+    '162,121 180,118 205,112 219,107', '180,212 194,198 204,192 216,200 233,205',
+    'L 142,96 171,226', 'L 148,96 177,224', 'L 228,80 253,209', 'L 233,79 259,208',
+    '56,197 98,192 134,186 160,173 188,158', '214,146 234,129 262,118 298,119 336,107 352,92',
+    '0,176 18,159 40,151 52,168 72,175 95,200', '300,205 320,183 345,188 362,161 385,150 400,156', '0,262 40,248 80,260 120,255', '280,262 320,248 360,262 400,240'
+  ].concat(MOON_R),
+  '15-paper-boat-clouds': [
+    'L 73,157 129,167.5 152.5,131 176.5,161 225.5,145 199.5,208 110,218.5 73,157', 'L 74,158 156,192 225,146', 'L 110,218 156,192 199,208', 'L 152.5,131 157,192', 'L 129,168 156,182 176.5,161',
+    '196,150 222,128 256,132 288,127 320,117 346,94 362,82', '198,159 226,141 261,146 296,138 330,119',
+    '0,190 20,172 45,166 62,182 75,196', '32,232 68,218 100,227 132,233 172,228', '200,214 225,196 250,200 270,184 300,188 320,172 345,160 370,170 400,150', '0,258 35,244 70,252 105,246 140,262', '230,258 262,244 290,250 330,236 370,246 400,232', '92,224 130,231 172,223 212,212'
+  ].concat(MOON_R),
+  '16-glowing-balloons': balloonLines([[71, 236, 28], [36.5, 193, 19], [126, 190, 19], [145, 242, 20], [196, 172, 14], [138.5, 133, 12], [242, 139, 12], [175, 87, 8], [234.5, 86, 10], [348, 44, 10], [356, 76, 7], [325, 90, 8], [214.5, 121, 8], [279, 132, 7], [213, 220, 11], [15, 268, 18], [101, 282, 19]])
+    .concat(['O 252,53.5 16', '232,256 260,234 290,242 320,216 350,222 400,196', '0,150 25,130 52,134 72,114']),
+  '17-night-train-viaduct': [
+    'L 124,149 165,149 165,158 124,158 124,149', 'L 167.5,149 209,149 209,158 167.5,158 167.5,149', 'L 210,150 214,145.5 224,145.5 224,150 241,150 241,143.5 246,143.5 246,150 250,152 250,158 210,158 210,150',
+    'L 130,153 135,153', 'L 143,153 148,153', 'L 156,153 160,153', 'L 173,153 178,153', 'L 186,153 191,153', 'L 199,153 203,153', 'L 215,152 220,152',
+    '243,141 236,134 222,130 204,124 180,122 160,114 135,112 112,103',
+    'L 52,160 360,160', 'L 58,166 352,166'
+  ].concat(archLines([[89, 121, 198], [133.5, 166.5, 212], [177.5, 211.5, 222], [224, 256, 216], [268.5, 300, 198]]), [
+    '0,120 20,114 45,131 75,142 100,147', '300,150 330,137 357,127 380,131 400,143',
+    '0,145 30,165 65,188 100,215 150,245 200,262 238,272', '400,198 360,215 320,240 280,262 252,290',
+    '341,28 345.5,36 342,44 336,47 330,46.5', '330,46.5 337,43 340,37 341,28']),
+  '18-lamp-post-meteors': [
+    'L 94.5,104 101,95 107.5,92 114,95 120,104 94.5,104', 'L 107.5,85 107.5,92', 'L 97,105 101,123 114,123 118,105', 'L 107.5,105 107.5,123', 'L 101,123 103,128 112,128 114,123',
+    'L 105.5,129 104,196 102,228', 'L 110,129 111,196 113,228', 'L 103,134 112.5,134', 'L 101.5,190 113.5,190', 'L 99,228 116,228 118,233 97,233 99,228',
+    '0,222 22,219.5 57,217 97,225', '119,230 167,237 222,247 272,259.5 322,269.5 400,287',
+    'L 138,70 162,57', 'L 309,57 352,29', 'L 211,117 247,93', 'L 300,137.5 324,122.5',
+    '0,150 22,152 47,172 77,184 100,182', '124,194 135,189 160,196 195,204 230,196 260,206 285,194 312,188 330,170 352,166 370,150 400,146',
+    '30,241 34,226 40,218', '55,237 54,223 50,214', '130,246 135,232', '10,263 14,249 20,240'],
+  '19-lone-tree-galaxy': [
+    '191,236 177,239 166,234 163,224 168,214 172,205 182,200 190,194 202,193 211,197 221,200 228,208 234,217 233,228 224,235 212,234 205,238', 'L 197,236 196,253', 'L 203,236 204,253', 'L 199,242 191,232', 'L 201,242 211,230',
+    '0,279.5 50,277 125,267 165,255 200,251 240,255 280,265 350,277 400,284',
+    'O 200,95 9,6',
+    '209,93 214,103 200,111 179,108 169,93 180,76 209,67 247,70 275,86 284,108 268,132', '191,97 186,87 200,79 221,82 231,97 220,115 191,126 153,122 125,106 116,84 133,62',
+    '102,122 132,141 176,147', '250,46 284,60 298,85',
+    'L 309,139.5 360,117',
+    '0,262 30,259 60,267 95,268', '300,262 330,268 365,261 400,268'],
+  '20-telescope-constellation': [
+    'L 192,47.5 224.5,59 248,80.5 288,88 279,108.5 247,99.5 248,80.5',
+    'L 187,47.5 197,47.5', 'L 192,42.5 192,52.5', 'L 219.5,59 229.5,59', 'L 224.5,54 224.5,64', 'L 243,80.5 253,80.5', 'L 248,75.5 248,85.5', 'L 283,88 293,88', 'L 288,83 288,93', 'L 274,108.5 284,108.5', 'L 279,103.5 279,113.5', 'L 242,99.5 252,99.5', 'L 247,94.5 247,104.5',
+    'L 248,164 255,156.5 300,192 295,199 248,164', 'O 251,160 5,6', 'L 286,175 303,188', 'L 271,184 271,197', 'L 269,196 251,264', 'L 272,198 274,262', 'L 275,196 297,263', 'L 260,232 285,232',
+    '0,292 47,282 97,277 147,267 197,259.5 247,249.5', '299,245 347,244.5 400,252',
+    '0,184 22,179.5 52,197 87,217 122,222 147,229.5 167,242', '297,222 322,212 352,197 377,184.5 400,179.5',
+    '52,24.5 45,30 43.5,39 47,46 55,48 63,47', '63,47 55,43 50,36 49,30 52,24.5'],
+  '21-paper-plane-stars': [
+    'L 185,129 231.5,116.5 209,142 201.5,136 197.5,144.5 194,134 185,129', 'L 194,134 231.5,116.5', 'L 201.5,136 231.5,116.5',
+    '194,137 180,146 158,156 134,164 108,172 84,175 62,169 54,157 70,148 90,151',
+    '0,157 20,165 50,187 80,200 120,220 165,230 200,235 240,230 280,220 320,210 345,185 365,165 380,150 400,142',
+    '0,215 30,222 60,235 100,250 150,256', '250,262 280,245 310,248 340,228 370,232 400,215',
+    '337,33 343,39 345,47 340,54 332,58 324,56.5', '324,56.5 332,53 337,47 338.5,40 337,33'],
+  '22-moon-swing': [
+    '199.5,15 176,23 160,38 153,60 157,80 172,96 192,103 214,99 233,82.5', '233,82.5 212,91 192,88 178,76 172,58 176,38 186,25 199.5,15',
+    'L 186,100 180,214', 'L 212,94 216,214', 'L 174.5,214.5 222,214.5 222,222 174.5,222 174.5,214.5',
+    '0,187 22,180 57,190 97,215 127,225 167,232 197,247 247,242 287,232 307,215 332,210 357,195 400,185', '0,245 40,235 80,250 120,262 170,262', '240,265 290,255 330,262 370,240 400,245'],
+};
+// A stroke's points, close enough together to be drawn a piece at a time.
+function strokePoints(s){
+  const parts = s.trim().split(/\s+/), kind = parts[0] === 'L' || parts[0] === 'O' ? parts.shift() : '', P = parts.map(p => p.split(',').map(Number)), out = [];
+  if(kind === 'O'){
+    const rx = P[1][0], ry = P[1].length > 1 ? P[1][1] : rx;
+    for(let k = 0; k <= 32; k++) out.push([P[0][0] + rx*Math.cos(TAU*k/32 - TAU/4), P[0][1] + ry*Math.sin(TAU*k/32 - TAU/4)]);
+  } else if(kind === 'L'){
+    out.push(P[0]);
+    for(let j = 1; j < P.length; j++){
+      const a = P[j - 1], b = P[j], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])/12));
+      for(let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0])*k/n, a[1] + (b[1] - a[1])*k/n]);
+    }
+  } else {
+    const n = (P.length - 1)*6;
+    for(let k = 0; k <= n; k++) out.push(along(P, k/n));
+  }
+  return out;
+}
+// The lines, on a canvas filled black (the card's 400 x 300): red is how strong
+// a line is, and green over red is when it is drawn (0 first, 1 last), which the
+// frame's shader reads to draw them in as the light comes near. A soft halo
+// first, then the bright thread: they look like thin neon.
+function neonDraw(g, list){
+  g.save();
+  g.globalCompositeOperation = 'lighten';
+  g.lineCap = g.lineJoin = 'round';
+  const all = list.map(strokePoints), n = all.length;
+  for(const pass of [[7, 0.1], [4.4, 0.24], [2.1, 1]]){
+    g.lineWidth = pass[0];
+    all.forEach((pts, k) => {
+      for(let j = 1; j < pts.length; j++){
+        const when = 0.03 + 0.67*k/n + 0.3*j/(pts.length - 1), v = 255*pass[1];
+        g.strokeStyle = 'rgb(' + Math.round(v) + ',' + Math.round(v*when) + ',0)';
+        g.beginPath(); g.moveTo(pts[j - 1][0], pts[j - 1][1]); g.lineTo(pts[j][0], pts[j][1]); g.stroke();
+      }
+    });
+  }
+  g.restore();
+}
+// Where a painting has its own small lights (its stars, lamps, sparks): the
+// places a beat can sparkle. lum: w*h brightnesses (0..255). Returns up to
+// `most` places, [x, y] in pixels of lum, the strongest first, none near another.
+function brightSpots(lum, w, h, most){
+  const found = [], R = 4;
+  for(let y = R; y < h - R; y += 1) for(let x = R; x < w - R; x += 1){
+    const v = lum[y*w + x];
+    if(v < 130) continue;
+    let top = true, sum = 0, n = 0, lit = 0;
+    for(let j = -R; j <= R && top; j++) for(let i = -R; i <= R; i++){
+      const o = lum[(y + j)*w + x + i];
+      if(o > v){ top = false; break; }
+      if(Math.max(Math.abs(i), Math.abs(j)) === R){ sum += o; n++; if(o > v - 45) lit++; }   // the ground round it
+    }
+    if(top && v - sum/n > 45 && lit <= n*0.15) found.push([x, y, v - sum/n]);
+  }
+  found.sort((a, b) => b[2] - a[2]);
+  const out = [], apart = w/10;
+  for(const s of found){
+    if(out.length >= (most || 10)) break;
+    if(out.every(o => Math.hypot(o[0] - s[0], o[1] - s[1]) > apart)) out.push([s[0], s[1]]);
+  }
+  return out;
+}
+// The sparkles of the last beats. pops: [{ x, y, e }], e how bright just now.
+function sparkle(g, pops, a){
+  if(!pops || !pops.length || a <= 0.01) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for(const p of pops){
+    const e = p.e*a;
+    if(e <= 0.01) continue;
+    softLight(g, p.x, p.y, 8 + 6*p.e, '255,232,190', 0.45*e);
+    glint(g, p.x, p.y, 3 + 5*p.e, 0.85*e);
+  }
+  g.restore();
+}
+// How bright a sparkle is, `t` seconds after its beat: a soft rise, a slow letting go.
+function popLevel(t){ return t < 0 ? 0 : t < 0.18 ? sstep(0, 0.18, t) : Math.exp(-(t - 0.18)/0.4); }
+// Glints of light on water, within a box: short level lines that come and go.
+function shimmer(g, x0, y0, x1, y1, ph, a, count, rgb){
+  if(a <= 0.01) return;
+  for(let j = 0; j < count; j++){
+    const u = (j*0.618 + 0.07) % 1, v = (j*0.381 + 0.11) % 1, al = a*(0.12 + 0.6*swell(ph + j*0.137));
+    const x = x0 + (x1 - x0)*u + 7*Math.sin(TAU*(ph + j*0.21)), y = y0 + (y1 - y0)*v, wd = 3 + 7*v;
+    g.fillStyle = 'rgba(' + rgb + ',' + al.toFixed(3) + ')'; g.fillRect(x - wd, y, wd*2, 1.5);
+  }
+}
+// Depth: a few soft specks in front of the picture, which move the most.
+const NEAR_MOTES = moteList(4040, 5, 20, 380, 40, 270);
+
 // The cards (more than the strip has frames: see FRAMES). First the five painted here...
 const PAINTED = [
   { name: 'stars',     paint: paintStars,     line: lineStars },
@@ -2125,6 +2904,7 @@ const PAINTED = [
   { name: 'butterfly', paint: paintButterfly, line: lineButterfly },
   { name: 'guitar',    paint: paintGuitar,    line: lineGuitar },
 ];
+PAINTED.forEach(s => { s.more = MORE[s.name]; });
 // ...then the picture cards: the paintings in now-light-frames/ (name.webp),
 // in their numbers' order.
 // ← to add one: its picture in that folder, its name here, then python3 tools/now_light_frames.py
@@ -2152,6 +2932,7 @@ const PICTURES = [
   '21-paper-plane-stars',
   '22-moon-swing',
 ];
+const PAINTED_SPOTS = { stars: [[92, 70], [196, 92], [286, 132], [150, 54], [262, 80]], bee: [[104, 196], [322, 236], [66, 44], [214, 150]], ocean: [[286, 196], [236, 228], [330, 262], [96, 210]], butterfly: [[120, 90], [300, 70], [340, 170], [60, 150]], guitar: [[290, 110], [322, 70], [110, 214], [214, 150]] };
 const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
 const SCENES = PAINTED.concat(PICTURES.map(name => ({ name: name, picture: name, alive: ALIVE[name] || null })));
 // The strip's frames: the cards in turn, and round again in the painted scenes' next colours.
@@ -2647,7 +3428,8 @@ const GL = v => v.toFixed(5);                 // a number, as the shader reads o
 const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   'precision mediump float;',
   'uniform sampler2D tPic; uniform sampler2D tLine;',
-  'uniform float uLit, uPast, uLine, uFlick, uGlow, uGrainAmt, uSepiaLevel, uVivid, uShine, uStar;',
+  'uniform float uLit, uPast, uLine, uFlick, uGlow, uGrainAmt, uSepiaLevel, uVivid, uShine, uStar, uDraw, uSeed, uFlare, uTrace, uStyle;',
+  'uniform vec2 uBand, uLens;',
   'uniform vec3 uGrain, uSepia, uLineCol, uWarm; uniform vec2 uFog;',
   'uniform vec4 uSilk, uSilkPh; uniform vec3 uDust[' + F.DUST_N + '];',      // Silk Water on this card: x under the light, y passed (faint), z its gold, w the bass's swell; its four waves; its specks
   'varying vec2 vUv; varying float vDist;',
@@ -2685,12 +3467,24 @@ const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   '  vec2 q = vUv - 0.5; float vig = 1.0 - 1.5*dot(q, q);',                  // an old print is darker at its corners
   '  vec2 cell = floor(vUv*vec2(168.0, 126.0));',
   '  float n = mix(hash(cell + uGrain.x), hash(cell + uGrain.y), uGrain.z) - 0.5;',
-  '  float tone = min(1.0, pow(lum, 0.7)*1.12);',                             // an old print: the middle tones lifted
-  '  vec3 sep = uSepia*(0.05 + 0.95*tone)*vig*uFlick*uSepiaLevel + n*uGrainAmt*(0.4 + 0.6*tone);',
+  '  float tone = pow(lum, 0.62); tone = mix(tone, tone*tone*(3.0 - 2.0*tone), 0.5);',   // an old print: the middle tones lifted, with some bite
+  '  float svig = 1.0 - 1.2*dot(q, q);',
+  '  vec3 paper = mix(uSepia*0.17, mix(uSepia, vec3(1.0, 0.93, 0.8), 0.25), tone);',        // warm shadows, creamy lights
+  '  vec3 sep = paper*svig*uFlick*uSepiaLevel + n*uGrainAmt*(0.45 + 0.55*tone);',
+  '  if(uPast > 0.003){',                                                                    // faint scratches and specks, still (nothing flickers)
+  '    float sx = 0.08 + 0.38*hash(vec2(uSeed, 1.7)), sy = 0.56 + 0.36*hash(vec2(uSeed, 4.3));',
+  '    float l1 = (1.0 - smoothstep(0.0008, 0.0034, abs(vUv.x - sx - 0.006*sin(vUv.y*5.0 + uSeed))))*smoothstep(0.25, 0.75, 0.5 + 0.5*sin(vUv.y*7.0 + uSeed*3.0));',
+  '    float l2 = (1.0 - smoothstep(0.0006, 0.0026, abs(vUv.x - sy - 0.004*sin(vUv.y*9.0))))*smoothstep(0.35, 0.8, 0.5 + 0.5*sin(vUv.y*11.0 + uSeed));',
+  '    vec2 d1 = (vUv - vec2(hash(vec2(uSeed, 9.1)), hash(vec2(uSeed, 2.9))))*vec2(1.333, 1.0), d2 = (vUv - vec2(hash(vec2(uSeed, 6.2)), hash(vec2(uSeed, 8.8))))*vec2(1.333, 1.0);',
+  '    sep += paper*(l1 - 0.6*l2)*' + GL(NOWLIGHT.SCRATCH*2.2) + ' + vec3(' + GL(NOWLIGHT.SCRATCH) + ')*(l1*0.5) - paper*0.3*((1.0 - smoothstep(0.003, 0.008, length(d1))) + (1.0 - smoothstep(0.002, 0.007, length(d2))));',
+  '  }',
   '  vec3 film = vec3(0.014, 0.014, 0.022);',
   '  vec2 e = min(vUv, 1.0 - vUv);',
-  '  float edge = 1.0 - smoothstep(0.0, 0.014, min(e.x*1.333, e.y));',     // the frame's own border
-  '  vec3 col = film + uLineCol*(texture2D(tLine, vUv).a*uLine + edge*(0.25 + 0.3*uLine)*(1.0 - uStar));',   // (Stardust: the border is dots)
+  '  float ed = min(e.x*1.333, e.y);',                                                       // how far in from the frame's edge
+  '  vec3 ln = texture2D(tLine, vUv).rgb;',                                                  // the neon lines: red how strong, green/red when drawn
+  '  float rev = clamp((uDraw*1.2 - ln.g/max(ln.r, 0.004))*5.0, 0.0, 1.0);',
+  '  float neon = ln.r*(mix(' + GL(NOWLIGHT.LINE_GHOST) + ', 1.0, rev) + 1.1*rev*(1.0 - rev));',   // (the pen's tip is a little brighter)
+  '  vec3 col = film + (uLineCol*neon + vec3(0.16)*neon*neon)*uLine;',
   '  sep = sep*(1.0 - ' + GL(S.SHADE*0.7) + '*shade*uSilk.y) + uSepia*(sheen*' + GL(S.SHEEN*0.5) + '*uSilk.y);',   // a passed card's water: a faint ripple, in sepia
   '  col = mix(col, max(sep, 0.0), uPast);',
   '  vec3 live = max(mix(vec3(lum), pic, 1.0 + uVivid), 0.0);',              // under the light: its colours richer than its paint...
@@ -2700,6 +3494,22 @@ const FRAME_FS = (function(){ const F = SILK_F, S = NOWLIGHT.SILK; return [
   '  live = live*(1.0 - ' + GL(S.SHADE) + '*shade*uSilk.x) + vec3(0.2, 0.62, 0.6)*(sheen*' + GL(S.SHEEN) + '*uSilk.x*(1.0 + ' + GL(S.SWELL) + '*uSilk.w))',   // ...glossy on each fold's bright side, darker on the other...
   '       + vec3(1.0, 0.8, 0.42)*gold;',                                       // ...and the gold
   '  col = mix(col, live, uLit);',
+  '  if(uFlare > 0.003){',                                                   // the light lands: the card's lines draw themselves (as large as the picture now is)
+  '    vec2 lu = (vUv - 0.5)/uLens.x + vec2(0.5 + uLens.y, 0.5); vec3 l = texture2D(tLine, lu).rgb;',
+  '    float at = l.g/max(l.r, 0.004); vec3 ink = vec3(1.0, 0.76, 0.42);',     // a pen, stroke by stroke, in gold
+  '    if(uStyle > 0.5 && uStyle < 1.5){ at = lu.x; ink = vec3(1.0, 0.93, 0.74); }',                                  // from one side to the other, in cream
+  '    else if(uStyle > 1.5 && uStyle < 2.5){ at = 1.15*length((lu - 0.5)*vec2(1.333, 1.0)); ink = vec3(1.0, 0.66, 0.52); }',   // out from the heart, in peach
+  '    else if(uStyle > 2.5 && uStyle < 3.5){ at = 1.0 - lu.y + 0.05*sin(lu.x*26.0); ink = vec3(0.6, 0.78, 1.0); }',   // poured from the top, in soft blue
+  '    else if(uStyle > 3.5 && uStyle < 4.5){ vec2 p = lu*vec2(44.0, 33.0), i = floor(p), k = p - i; k = k*k*(3.0 - 2.0*k);',   // gold soaking into the lines, patch by patch
+  '      at = mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), k.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), k.x), k.y); }',
+  '    else if(uStyle > 4.5) ink = vec3(0.66, 0.82, 1.0);',                                                             // a blue bead running the strokes
+  '    float gone = uTrace*1.25 - at, done = clamp(gone*5.0, 0.0, 1.0);',
+  '    float pen = uStyle > 4.5 ? done*(0.3 + 1.9*exp(-max(gone, 0.0)*11.0)) : done + 1.5*done*(1.0 - done);',          // (the pen's tip is brighter; the bead leaves a faint trail)
+  '    col += ink*uFlare*l.r*pen*step(uBand.x, lu.y)*step(lu.y, uBand.y);',
+  '  }',
+  '  vec3 rimCol = mix(mix(uLineCol, uSepia, uPast), vec3(1.0, 0.82, 0.55), uLit);',          // a thin glowing film border: blue to come, cream once passed, gold under the light
+  '  float rim = mix(mix(0.3, 0.34, uPast), 0.34 + 0.3*uGlow, uLit);',
+  '  col += rimCol*rim*((1.0 - smoothstep(0.004, 0.015, ed)) + 0.28*exp(-ed*34.0));',
   '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, vDist);',
   '  if(fog < 0.01) discard;',                                              // far off it is gone into the dark (and hides nothing)
   '  gl_FragColor = vec4(col, fog);',
@@ -3052,6 +3862,26 @@ function createNebSwell(){
   }
   return { state: S, step: step };
 }
+// The baby stars: [x, y] from the core's middle (screen heights, before the core's own scale), size in points, and which are new (lit by the treble, at threshold th).
+function nebBabies(seed){
+  const B = NOWLIGHT.NEB, r = rng(seed || 20261225), out = [];
+  for(let i = 0; i < B.BABY; i++){
+    const big = i < B.BABY_BIG, a = r()*Math.PI*2, d = B.BABY_R*Math.pow(r(), big ? 0.9 : 0.6), px = B.BABY_PX[big ? 1 : 0];
+    out.push({ x: Math.cos(a)*d*1.25, y: Math.sin(a)*d*0.85, px: px[0] + (px[1] - px[0])*r(), big: big, fresh: i >= B.BABY - B.BABY_NEW,
+               th: 0.15 + 0.7*(i - (B.BABY - B.BABY_NEW))/Math.max(1, B.BABY_NEW), hz: 0.05 + 0.1*r(), ph: r()*6.2832 });
+  }
+  return out;
+}
+const NEB_BABY_VS = ['attribute float aSize; attribute float aLevel; uniform vec3 uCore; uniform float uAsp, uDpr, uLevel; varying float vA; varying float vBig;',
+  'void main(){ vA = aLevel*uLevel; vBig = step(12.0, aSize);',
+  '  vec2 p = uCore.xy*2.0 - 1.0 + position.xy*2.0/uCore.z*vec2(1.0/uAsp, 1.0);',
+  '  gl_PointSize = aSize*uDpr/sqrt(uCore.z); gl_Position = vA > 0.004 ? vec4(p, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }'].join('\n');
+const NEB_BABY_FS = ['precision mediump float; varying float vA; varying float vBig;',
+  'void main(){ vec2 c = abs(gl_PointCoord - 0.5)*2.0; float r2 = dot(c, c);',
+  '  float core = exp(-r2*40.0) + 0.3*exp(-r2*7.0);',
+  '  float rays = (exp(-c.y*30.0)*(1.0 - c.x)*(1.0 - c.x) + exp(-c.x*30.0)*(1.0 - c.y)*(1.0 - c.y))*mix(0.35, 0.8, vBig);',   // four soft points
+  '  float a = (core + rays)*(1.0 - smoothstep(0.75, 1.0, max(c.x, c.y)));',
+  '  gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.86), vec3(1.0, 0.92, 0.96), exp(-r2*30.0))*(a*vA), 1.0); }'].join('\n');
 // How large the clouds are worked out, for a picture w by h.
 function nebSize(w, h, small){
   const B = NOWLIGHT.NEB, k = Math.sqrt((small ? B.PIXELS_SMALL : B.PIXELS)/Math.max(1, w*h));
@@ -3074,7 +3904,7 @@ function nebStars(seed, share){
 const NEB_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNavy, uPlum, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
@@ -3090,15 +3920,31 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  float edge = smoothstep(0.06, 0.26, d)*(1.0 - smoothstep(0.26, 0.52, d));',               // teal where the cloud thins
   '  vec3 colV = mix(uDeep, uViolet, smoothstep(0.3, 0.8, mid))*d*1.05 + uTeal*edge*0.44 + uTeal*wisp*0.2*(1.0 - d)',                      // violet: deep violet, teal edges
   '            + mix(uViolet, vec3(1.0), 0.42)*d*d*d*0.3*(1.0 + ' + GL(B.CORE) + '*uSwell);',  // the thick of it glows, and more with the bass
-  '  vec2 cc = (vUv - uCore.xy)*vec2(uAsp, 1.0); float r = length(cc*vec2(0.7, 1.0) + 0.10*(w - 0.5))*uCore.z, r2 = r*r;',                           // rose: a warm core, fading to navy (its edge wanders with the gas)
-  '  float core = exp(-r2/' + GL(B.CORE_R[0]) + '), halo = exp(-r2/' + GL(B.CORE_R[1]) + ');',
-  '  vec3 body = mix(mix(uNavy, uPlum, smoothstep(0.10, 0.5, halo)), uRose, smoothstep(0.38, 0.92, halo));',
-  '  vec3 colR = body*d*(0.62 + 0.42*halo) + uNavy*0.10*(1.0 - halo) + uRose*wisp*0.28*halo',
-  '            + mix(uRose, vec3(' + B.CORE_PEAK.map(GL).join(', ') + '), 0.55)*core*(0.14 + 0.34*d)*(1.0 + ' + GL(B.CORE) + '*uSwell);',   // the core glows, and more with the bass
+  '  vec2 cc = (vUv - uCore.xy)*vec2(uAsp, 1.0); float r = length(cc*vec2(0.7, 1.0) + 0.10*(w - 0.5))*uCore.z, r2 = r*r, h2 = dot(cc*vec2(0.85, 1.0), cc*vec2(0.85, 1.0))*uCore.z*uCore.z;',   // rose: a hot core, nearly round, and the rose round it, whose edge wanders with the gas
+  '  float br = 1.0 - ' + GL(B.CORE_BREATH) + '*uSwell, lift = 1.0 + ' + GL(B.CORE_LIFT) + '*uSwell;',                                      // the bass: it pulses, wider and brighter
+  '  float hot = exp(-h2*br/' + GL(B.CORE_R[0]) + '), glow = exp(-h2*br/' + GL(B.CORE_R[1]) + '), bloom = exp(-r2*br/' + GL(B.CORE_R[2]) + '), halo = exp(-r2/' + GL(B.CORE_R[3]) + ');',
+  '  float dF = smoothstep(0.30, 0.86, far), dM = smoothstep(0.44, 0.90, mid), dN = smoothstep(0.56, 0.94, near);',                         // three sheets: far, middle, near
+  '  float rim = smoothstep(0.04, 0.28, dM)*(1.0 - smoothstep(0.28, 0.6, dM));',
+  '  float dn = smoothstep(0.36, 0.60, 0.6*mid + 0.4*w.x + 0.15*(ridge - 0.5));',                                                         // the dust's own pattern
+  '  float rc = r*' + GL(1/Math.sqrt(B.CORE_R[3])) + ', coc = smoothstep(' + GL(B.COCOON[0]) + ', ' + GL(B.COCOON[1]) + ', rc)*(1.0 - smoothstep(' + GL(B.COCOON[2]) + ', ' + GL(B.COCOON[3]) + ', rc))*dn;',   // the cocoon: dust in a ring round the core
+  '  float lit = coc*(1.0 - coc)*4.0*(1.0 - smoothstep(' + GL(B.COCOON[0]) + ', ' + GL(B.COCOON[2]) + ', rc));',                          // ...its inner edges, lit by the core
+  '  float ang = atan(cc.y, cc.x*0.8), ray = 0.0;',
+  '  for(int k = 0; k < ' + B.RAYS + '; k++){ float a0 = uRayAng + 3.14159*float(k) + 1.3*float(k/2), wd = ' + GL(B.RAY_W[0]) + ' + ' + GL(B.RAY_W[1] - B.RAY_W[0]) + '*min(1.0, r*2.5); ray += (k < 2 ? 1.0 : 0.45)*exp(-(1.0 - cos(ang - a0))/(wd*wd)); }',   // wings of light, wider as they go
+  '  ray *= exp(-r/' + GL(B.RAY_LEN) + ')*smoothstep(0.02, 0.1, r)*(0.25 + dM + 0.6*dF)*(1.0 - 0.8*coc)*uRay;',                         // seen where they pass through gas; the cocoon's dust stops them
+  '  vec3 colR = uRViolet*dF*' + GL(B.VEIL) + '*(1.0 + 0.6*halo)',                                                                       // far: a dim violet veil
+  '            + mix(uRViolet, uRose, smoothstep(0.2, 0.8, halo))*(dM*(' + GL(B.BODY[0]) + ' + ' + GL(B.BODY[1]) + '*halo) + rim*' + GL(B.RIM) + ')',   // middle: violet, turning rose by the core
+  '            + vec3(' + B.ROSE_TEAL.map(GL).join(', ') + ')*dN*(1.0 - 0.7*dM)*(1.0 - 0.6*halo)*' + GL(B.WISPS) + '',                       // near: faint teal wisps
+  '            + uNight*(1.0 - halo)',
+  '            + (uRose*bloom*' + GL(B.CORE_LIGHT[2]) + ' + vec3(' + B.CORE_RED.map(GL).join(', ') + ')*glow*' + GL(B.CORE_LIGHT[1]) + ' + vec3(' + B.CORE_HOT.map(GL).join(', ') + ')*hot*' + GL(B.CORE_LIGHT[0]) + ')*lift',   // the core: magenta, red round it, then rose
+  '            ;',                                                                         // the baby stars' light
+  '  colR = colR*(1.0 - ' + GL(B.COCOON_DARK) + '*coc) + vec3(' + B.CORE_RED.map(GL).join(', ') + ')*lit*' + GL(B.COCOON_RIM) + '*(0.6 + 0.4*lift);',   // the cocoon hides it, and glows red at its inner edge
+  '  float mx = max(max(colR.r, colR.g), max(colR.b, 1e-4)); colR *= (1.0 - exp(-mx))/mx;',
+  '  colR += vec3(1.0, 0.42, 0.72)*ray;',                                                                                          // the baby stars' light, over the gas (after the roll-off: it is thin, it never clips)                                         // rolled off softly toward full, its hue kept: never a flat disc, never washed white
   '  vec3 col = mix(colV, colR, uLook);',
-  '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + ' + GL(B.SWELL) + '*uSwell);',
+  '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
   '  float sh = ' + GL(B.DARK) + ' + ' + GL(1 - B.DARK) + '*smoothstep(a, b + ' + GL(B.RISE) + ', above) + ' + GL(B.BELOW - B.DARK) + '*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
+  '  sh *= 1.0 - ' + GL(B.DUST_STRIP) + '*uLook*dn*(1.0 - sh);',   // (Rose: the fade to dark by the strip is ragged dust)
   '  col *= mix(sh, ' + GL(B.WIDE) + ', uWide)*(1.0 - ' + GL(B.WORDS) + '*uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(vUv.y - uBand.x))));',   // (nebWords)
   '  gl_FragColor = vec4(sqrt(max(col, 0.0)) + (h(vUv*uRes + 0.37) - 0.5)/255.0, 1.0);',     // (kept as its root, with a grain: the dark of it has no steps when it is laid over the sky)
   '}'].join('\n'); }
@@ -3254,76 +4100,95 @@ function create(THREE, doc, random){
     const pic = new THREE.CanvasTexture(pc), line = new THREE.CanvasTexture(lc);
     const mat = new THREE.ShaderMaterial({ vertexShader: FRAME_VS, fragmentShader: FRAME_FS, transparent: true, side: THREE.DoubleSide,
       uniforms: { tPic: { value: pic }, tLine: { value: line }, uLit: { value: 0 }, uPast: { value: 0 }, uLine: { value: 1 }, uFlick: { value: 1 }, uGlow: { value: 0 },
-                  uGrainAmt: { value: N.GRAIN }, uSepiaLevel: { value: N.SEPIA_LEVEL }, uVivid: { value: N.VIVID }, uShine: { value: N.SHINE }, uGrain: { value: new THREE.Vector3() }, uSepia: { value: new THREE.Vector3(N.SEPIA[0], N.SEPIA[1], N.SEPIA[2]) },
+                  uDraw: { value: 0 }, uFlare: { value: 0 }, uTrace: { value: 0 }, uStyle: { value: 0 }, uBand: { value: new THREE.Vector2(-1, 2) }, uLens: { value: new THREE.Vector2(1, 0) }, uSeed: { value: i*1.37 + 0.5 }, uGrainAmt: { value: N.GRAIN }, uSepiaLevel: { value: N.SEPIA_LEVEL }, uVivid: { value: N.VIVID }, uShine: { value: N.SHINE }, uGrain: { value: new THREE.Vector3() }, uSepia: { value: new THREE.Vector3(N.SEPIA[0], N.SEPIA[1], N.SEPIA[2]) },
                   uLineCol: { value: lineCol }, uWarm: { value: warm }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan, uStar: dustU,
                   uSilk: { value: new THREE.Vector4() }, uSilkPh: { value: new THREE.Vector4() }, uDust: { value: SILK_F_DUST.map(() => new THREE.Vector3()) } } });
     const mesh = new THREE.Mesh(ribbon(i + 0.5 - FRAME_W/2, i + 0.5 + FRAME_W/2, WIN_V/2, 10, true), mat);
     mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
     const f = { i: i, S: S, pg: pg, lg: lg, pic: pic, line: line, mat: mat, photo: null, card: null, cut: null, show: S.scene.paint ? 1 : 0,   // card: a picture card's picture, once it is ready (cut: its layers, if its story needs them); show: how far the frame has eased in (a painted one is there from the start)
                 ph: 0, w: 0, a: 0, painted: false, at: 0, flick: 0.6 + 0.4*((i*0.618) % 1),
-                st: 0, specks: silkSpecks(i), lines: [], wMoving: false };   // ph, w: where what loops in it is, and how far through its story; a: how alive it was when last painted
+                st: 0, specks: silkSpecks(i), lines: [], wMoving: false,
+                life: 0, tilt: 0, draw: -1, pops: [], sparks: [], landed: -1, from: -1, gph: 0 };   // ph, w: where what loops in it is, and how far through its story; a: how alive it was when last painted
     frames.push(f);
     outline(f);
   }
   // A frame's picture, painted at how alive it is just now (0: still). The
   // moment's other numbers are the light's.
   const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1 };
+  const beat = { n: 0, k: 0, at: -9 };                      // the last sparkle
   const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
   // the song's words (wordsLayout): whether they are shown, the line last handed over, and the one being written
+  let landings = 0;                                        // how many times the light has landed on a card: the lines' style goes by it
   const wd = { show: false, reduce: false, id: null, line: null, lay: null, wait: false }, wmc = doc.createElement('canvas').getContext('2d');
   const measure = (s, px) => { wmc.font = N.WORDS.FONT.replace('{px}', px); return wmc.measureText(s).width; };
   function paint(f, a){
-    life.a = f.a = a; life.w = f.w;
+    life.a = f.a = a; life.w = f.w; life.tilt = f.tilt;
+    life.gph = f.gph;
+    life.pops = f.pops.map(p => ({ x: p.x, y: p.y, e: popLevel(cam.t - p.at) }));
     if(f.photo) paintPhoto(f.pg, f.photo, f.ph, life);     // a photo of your own comes before the frame's own card
     else if(f.card) paintCard(f.pg, f.card, f.S.scene.alive, f.cut, f.ph, life);
-    else if(f.S.scene.paint) f.S.scene.paint(f.pg, f.ph, f.S.v, life);
+    else if(f.S.scene.paint){ f.pg.save(); deepen(f.pg, life); f.S.scene.paint(f.pg, f.ph, f.S.v, life); if(a > 0.01 && f.S.scene.more) f.S.scene.more(f.pg, f.gph, life); sparkle(f.pg, life.pops, a); f.pg.restore(); }
     else { f.pg.fillStyle = '#05060f'; f.pg.fillRect(0, 0, 400, 300); }   // a picture card whose picture is still on its way
     if(wd.show && f.lines.length) paintWords(f.pg, f.lines, cam.t, wd.reduce, PX/400);   // its words, over its picture
     f.pic.needsUpdate = true; f.painted = true; f.at = cam.turn;
   }
+  // A frame's own small lights (none known for a photo of yours).
+  function spotsOf(f){ return f.photo ? [] : f.card ? f.sparks : (PAINTED_SPOTS[f.S.scene.name] || []).map(p => ({ x: p[0], y: p[1] })); }
   // How rich a frame is under the light goes by what it shows: a painted scene, a picture card, a photo.
   function dress(f){
     const u = f.mat.uniforms;
     u.uVivid.value = f.photo ? N.VIVID_PHOTO : f.card ? N.VIVID_PICTURE : N.VIVID;
     u.uShine.value = f.photo ? N.SHINE_PHOTO : f.card ? N.SHINE_PICTURE : N.SHINE;
   }
-  // A frame's outline, painted once: its scene's own, or, for a picture card or
-  // a photo, the picture's strongest edges, found in a small soft copy of it.
+  // A frame's neon lines, painted once: its scene's own, its picture card's
+  // traced ones, or, for a photo (and a card with none), the picture's
+  // strongest edges, found in a small soft copy of it. See neonDraw for how
+  // the canvas is read: red how strong, green over red when it is drawn.
   function outline(f){
-    const lg = f.lg, img = f.photo || f.card;
-    lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, PX, PX);
+    const lg = f.lg, img = f.photo || f.card, name = f.S.scene.picture;
+    lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0);
+    lg.globalCompositeOperation = 'source-over'; lg.fillStyle = '#000'; lg.fillRect(0, 0, PX, PX);
+    lg.restore();
+    if(!f.photo && name && LINES[name]){
+      if(img) neonDraw(lg, LINES[name]);                   // (with no picture yet it has none)
+      f.line.needsUpdate = true;
+      return;
+    }
+    lg.save(); lg.shadowColor = '#fff'; lg.shadowBlur = PX/70;
     if(img){
+      lg.setTransform(1, 0, 0, 1, 0, 0);
       let ok = false;
       try{
-        const E = N.PHOTO_EDGE, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, c = coverRect(iw, ih);
-        const had = edge.kept.get(img);                    // (found once for each picture, and kept: a film is dealt new pictures in one go)
-        if(had){ lg.imageSmoothingEnabled = true; lg.drawImage(had, 0, 0, PX, PX); ok = true; }
-        else {
-        if(!edge.c){
-          edge.big = doc.createElement('canvas'); edge.big.width = edge.big.height = E*2;
-          edge.c = doc.createElement('canvas'); edge.c.width = edge.c.height = E;
-          edge.g = edge.c.getContext('2d', { willReadFrequently: true });
+        const E = N.PHOTO_EDGE, c = coverRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
+        let had = edge.kept.get(img);                      // (found once for each picture, and kept: a film is dealt new pictures in one go)
+        if(!had){
+          if(!edge.c){
+            edge.big = doc.createElement('canvas'); edge.big.width = edge.big.height = E*2;
+            edge.c = doc.createElement('canvas'); edge.c.width = edge.c.height = E;
+            edge.g = edge.c.getContext('2d', { willReadFrequently: true });
+          }
+          edge.big.getContext('2d').drawImage(img, c.x, c.y, c.w, c.h, 0, 0, E*2, E*2);   // made small in two steps, so it is soft
+          edge.g.clearRect(0, 0, E, E); edge.g.drawImage(edge.big, 0, 0, E, E);
+          const im = edge.g.getImageData(0, 0, E, E), d = im.data, lum = new Float32Array(E*E);
+          for(let k = 0; k < E*E; k++) lum[k] = 0.299*d[k*4] + 0.587*d[k*4 + 1] + 0.114*d[k*4 + 2];
+          const a = photoEdges(lum, E, E, N.PHOTO_LINE);
+          for(let k = 0; k < E*E; k++){ d[k*4] = d[k*4 + 1] = d[k*4 + 2] = 255; d[k*4 + 3] = a[k]; }
+          edge.g.putImageData(im, 0, 0);
+          had = doc.createElement('canvas'); had.width = had.height = E; had.getContext('2d').drawImage(edge.c, 0, 0);
+          edge.kept.set(img, had);
         }
-        edge.big.getContext('2d').drawImage(img, c.x, c.y, c.w, c.h, 0, 0, E*2, E*2);   // made small in two steps, so it is soft
-        edge.g.clearRect(0, 0, E, E); edge.g.drawImage(edge.big, 0, 0, E, E);
-        const im = edge.g.getImageData(0, 0, E, E), d = im.data, lum = new Float32Array(E*E);
-        for(let k = 0; k < E*E; k++) lum[k] = 0.299*d[k*4] + 0.587*d[k*4 + 1] + 0.114*d[k*4 + 2];
-        const a = photoEdges(lum, E, E, N.PHOTO_LINE);
-        for(let k = 0; k < E*E; k++){ d[k*4] = d[k*4 + 1] = d[k*4 + 2] = 255; d[k*4 + 3] = a[k]; }
-        edge.g.putImageData(im, 0, 0);
-        lg.imageSmoothingEnabled = true; lg.drawImage(edge.c, 0, 0, PX, PX);
-        const keep = doc.createElement('canvas'); keep.width = keep.height = E; keep.getContext('2d').drawImage(edge.c, 0, 0);
-        edge.kept.set(img, keep);
-        ok = true;
-        }
+        lg.imageSmoothingEnabled = true; lg.drawImage(had, 0, 0, PX, PX); ok = true;
       }catch(e){}
-      lg.restore();
-      if(!ok){ lg.strokeStyle = '#fff'; lg.lineWidth = 2.6; lg.strokeRect(30, 26, 340, 248); }   // a picture that cannot be read back: its place, at least
+      if(!ok){ lg.setTransform(PX/400, 0, 0, PX/300, 0, 0); lg.strokeStyle = '#fff'; lg.lineWidth = 2.6; lg.strokeRect(30, 26, 340, 248); }   // a picture that cannot be read back: its place, at least
     } else {
-      lg.restore();
       lg.strokeStyle = '#fff'; lg.lineWidth = 2.6; lg.lineJoin = lg.lineCap = 'round';
       if(f.S.scene.line) f.S.scene.line(lg, f.S.v);        // (a picture card with no picture yet has none)
     }
+    lg.restore();
+    lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'multiply';   // ...drawn from the bottom up
+    const gr = lg.createLinearGradient(0, 0, 0, PX); gr.addColorStop(0, 'rgb(255,242,0)'); gr.addColorStop(1, 'rgb(255,8,0)');
+    lg.fillStyle = gr; lg.fillRect(0, 0, PX, PX);
+    lg.restore();
     f.line.needsUpdate = true;
   }
   // The picture cards' pictures. Their pack is read now, with the strip already
@@ -3337,6 +4202,7 @@ function create(THREE, doc, random){
     const name = f.S.scene.picture, got = name ? cards[name] : null;
     if(name && got === false) f.S = { scene: PAINTED[f.i % PAINTED.length], v: (f.S.v + 1 + (f.i >> 2)) % 4 };
     f.card = got ? got.c : null; f.cut = got ? got.cut : null;
+    f.sparks = got ? got.sparks : []; f.pops = [];
   }
   function pictures(){
     const want = frames.filter(f => f.S.scene.picture);
@@ -3371,7 +4237,16 @@ function create(THREE, doc, random){
             const alive = ALIVE[name];
             let cut = null;                                // a card whose thing moves bodily is cut in two now (without that, it is still alive: only that thing stays where it is)
             if(alive && alive.cut){ try{ cut = cutOut(doc, c, alive.cut); }catch(e){ cut = null; } }
-            got(name, { c: c, cut: cut });
+            let sparks = [];                               // its own small lights, for the beats to sparkle
+            try{
+              const E = N.PHOTO_EDGE, sc = doc.createElement('canvas'); sc.width = sc.height = E;
+              const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(c, 0, 0, E, E);
+              const d = sg.getImageData(0, 0, E, E).data, lum = new Float32Array(E*E);
+              for(let k = 0; k < E*E; k++) lum[k] = 0.299*d[k*4] + 0.587*d[k*4 + 1] + 0.114*d[k*4 + 2];
+              sparks = brightSpots(lum, E, E, N.POP.SPOTS).map(p => ({ x: p[0]*400/E, y: p[1]*300/E }))
+                .filter(p => !cut || !insideBox(alive.cut.box, p));   // (not on a thing that moves: the sparkle would be left behind)
+            }catch(e){ sparks = []; }
+            got(name, { c: c, cut: cut, sparks: sparks });
           }
           next();
         };
@@ -3411,6 +4286,7 @@ function create(THREE, doc, random){
       f.photo = ph[f.i] < 0 ? null : photos[ph[f.i]];
       dress(f); outline(f);
       f.painted = false; f.w = 0; f.ph = 0; f.lines = [];   // (a new film: no words on it yet)
+      f.life = 0; f.a = 0; f.draw = -1; f.pops = []; f.landed = -1; f.from = -1; f.gph = 0;
     }
   }
 
@@ -3512,7 +4388,7 @@ function create(THREE, doc, random){
   // whole sky before anything else is drawn; while it is on, Stardust's haze
   // gives way to it.
   const NB = N.NEB;
-  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
                 off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
@@ -3523,8 +4399,8 @@ function create(THREE, doc, random){
     neb.rt.texture.generateMipmaps = false;
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
-      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uWide: { value: 0 },
-                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNavy: v3(), uPlum: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
+      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uWide: { value: 0 },
+                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
     neb.pass.scene.add(quad);
@@ -3543,6 +4419,31 @@ function create(THREE, doc, random){
         blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
       neb.stars = new THREE.Points(geo, smat); neb.stars.frustumCulled = false; neb.stars.renderOrder = 0; scene.add(neb.stars); }
     neb.probe = doc.createElement('canvas'); neb.probe.width = neb.probe.height = 8;
+    // the baby stars in the core: points on the screen round the core's place, each with a level of its own
+    { const list = nebBabies(), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), lv = new Float32Array(c);
+      for(let i = 0; i < c; i++){ pos.set([list[i].x, list[i].y, 0], i*3); size[i] = list[i].px; }
+      const geo = new THREE.BufferGeometry(), la = new THREE.BufferAttribute(lv, 1); la.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); geo.setAttribute('aLevel', la);
+      const mat = new THREE.ShaderMaterial({ vertexShader: NEB_BABY_VS, fragmentShader: NEB_BABY_FS, uniforms: { uCore: { value: new THREE.Vector3() }, uAsp: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      neb.babies = new THREE.Points(geo, mat); neb.babies.frustumCulled = false; neb.babies.renderOrder = -1.5; scene.add(neb.babies);
+      neb.baby = { list: list, lv: lv, attr: la }; }
+  }
+  // A frame of the baby stars: the treble against its own last few seconds lights the new ones, one after another; the rest breathe slowly.
+  function nebBabyStep(dt, o, reduce, u){
+    const tr = o.playing ? +o.treble || 0 : 0;
+    neb.trebAvg += (tr - neb.trebAvg)*(1 - Math.exp(-dt/4));
+    const want = reduce ? 0 : clamp01((tr - neb.trebAvg*0.85)*6 + (o.playing ? 0.15 : 0));
+    neb.treb += (want - neb.treb)*(1 - Math.exp(-dt/0.4));
+    const B = neb.baby, k = neb.t;
+    for(let i = 0; i < B.list.length; i++){
+      const s = B.list[i];
+      let to = s.fresh ? sstep(s.th, s.th + 0.12, neb.treb) : 1;
+      if(!reduce) to *= 1 - NB.BABY_TWINKLE*(0.5 + 0.5*Math.sin(k*s.hz*2*Math.PI + s.ph));
+      B.lv[i] += (to - B.lv[i])*(1 - Math.exp(-dt/(to > B.lv[i] ? NB.BABY_IN_S : NB.BABY_OUT_S)));
+    }
+    B.attr.needsUpdate = true;
+    const bu = neb.babies.material.uniforms; bu.uCore.value.copy(u.uCore.value); bu.uAsp.value = u.uAsp.value; bu.uDpr.value = cam.dpr; bu.uLevel.value = neb.level*neb.look*(1 + 0.4*u.uSwell.value);
   }
   // The card under the light: how warm its picture is, all of it at once (looked at now and then; a card that cannot be read is no colour).
   function nebProbe(f){
@@ -3562,7 +4463,7 @@ function create(THREE, doc, random){
     if(to && !neb.built) nebBuild();
     if(!neb.built) return;
     const seen = neb.on > 0.002;
-    neb.lay.visible = neb.stars.visible = seen;
+    neb.lay.visible = neb.stars.visible = neb.babies.visible = seen;
     if(!seen){ neb.yaw = null; return; }
     if(!reduce) neb.t += dt;                               // its drift's own clock: it stands still with Reduce Motion
     const sz = nebSize(canvas.width, canvas.height, neb.small);
@@ -3602,6 +4503,15 @@ function create(THREE, doc, random){
     u.uOff2.value.set(8.9 + slide(2, 0, 1), 3.3 + slide(2, 1, -0.45));
     // the bass: the light's glow, followed slowly
     u.uSwell.value = neb.swell.step(dt, o.playing ? (L.glow - N.GLOW_REST)/(1 - N.GLOW_REST) : 0, reduce);
+    // the voice: the baby stars' light sweeps round in slow wings, and brightens
+    { const vo = o.playing ? +o.voice || 0 : 0;               // (against the voice's own last few seconds: a song's voice band is never quiet)
+      if(neb.voiceAvg < 0) neb.voiceAvg = vo; else neb.voiceAvg += (vo - neb.voiceAvg)*(1 - Math.exp(-dt/NB.RAY_AVG_S));
+      const v = o.playing ? clamp01(0.3 + (vo - neb.voiceAvg)*NB.RAY_GAIN) : 0;
+      neb.ray += (v - neb.ray)*(1 - Math.exp(-dt/(v > neb.ray ? NB.RAY_S[0] : NB.RAY_S[1])));
+      if(!reduce) neb.rayAng += dt*(NB.RAY_TURN[0] + (NB.RAY_TURN[1] - NB.RAY_TURN[0])*neb.ray);
+      u.uRay.value = NB.RAY_REST + NB.RAY_VOICE*(reduce ? 0 : neb.ray); u.uRayAng.value = neb.rayAng % (2*Math.PI); }
+    // the treble: new baby stars come up
+    nebBabyStep(dt, o, reduce, u);
     // the lit card's colour (through the ending, when every card is lit: none of its own)
     if(cam.t - neb.probeAt > NB.PROBE_S){
       neb.probeAt = cam.t;
@@ -3611,7 +4521,7 @@ function create(THREE, doc, random){
     neb.warm += (neb.warmTo - neb.warm)*(1 - Math.exp(-dt/NB.TINT_S));
     nebColours(neb.warm, neb.col, 'violet'); nebColours(neb.warm, neb.colR, 'rose');
     u.uDeep.value.set(neb.col[0], neb.col[1], neb.col[2]); u.uViolet.value.set(neb.col[3], neb.col[4], neb.col[5]); u.uTeal.value.set(neb.col[6], neb.col[7], neb.col[8]);
-    u.uNavy.value.set(neb.colR[0], neb.colR[1], neb.colR[2]); u.uPlum.value.set(neb.colR[3], neb.colR[4], neb.colR[5]); u.uRose.value.set(neb.colR[6], neb.colR[7], neb.colR[8]);
+    u.uNight.value.set(neb.colR[0], neb.colR[1], neb.colR[2]); u.uRViolet.value.set(neb.colR[3], neb.colR[4], neb.colR[5]); u.uRose.value.set(neb.colR[6], neb.colR[7], neb.colR[8]);
     // which look (one turns into the other slowly), and where the rose one's core is: it slides a little with the far clouds
     { const lookTo = (NB.LOOKS[o.nebLook] ? o.nebLook : NB.LOOK) === 'rose' ? 1 : 0;
       if(neb.look < 0) neb.look = lookTo; else { neb.look += (lookTo - neb.look)*(1 - Math.exp(-dt/NB.LOOK_S)); if(Math.abs(lookTo - neb.look) < 0.004) neb.look = lookTo; }
@@ -3620,7 +4530,7 @@ function create(THREE, doc, random){
       u.uCore.value.set(NB.CORE_AT[0] - m*Math.tanh(sx/m), NB.CORE_AT[1] - 0.1*Math.tanh(sy/0.1), 1 + (NB.CORE_TALL - 1)*tall); }
     // how bright: less through the butterfly's eye, and through the ending
     neb.eye += (clamp01(o.eye || 0) - neb.eye)*(1 - Math.exp(-dt/NB.EYE_S));
-    neb.level = NB.LEVEL*neb.on*Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    neb.level = NB.LEVEL*(1 + (NB.ROSE_LEVEL - 1)*neb.look)*neb.on*Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
     neb.lay.material.uniforms.uLevel.value = neb.level;
     const su = neb.stars.material.uniforms; su.uTime.value = neb.t; su.uTwinkle.value = reduce ? 0 : 1; su.uDpr.value = cam.dpr; su.uLevel.value = neb.on;
     // the clouds' own picture (when the page is short of time: every second frame; they are slow)
@@ -3746,6 +4656,16 @@ function create(THREE, doc, random){
     // still. With Reduce Motion nothing is alive.
     life.pulse = clamp01((L.glow - N.GLOW_REST)/(1 - N.GLOW_REST)); life.bloom = L.bloom; life.quiet = L.quiet;
     late.length = 0;
+    // a beat: one sparkle, on the light's own card, on one of its own small lights
+    if(L.beats !== beat.n){
+      beat.n = L.beats;
+      const f = frames[Math.floor(on.U)];
+      const spots = f ? spotsOf(f) : [];
+      if(!reduce && o.playing && spots.length && on.here > 0.5 && cam.t - beat.at >= N.POP.GAP_S){
+        const p = spots[(beat.k += 3) % spots.length];
+        beat.at = cam.t; f.pops.push({ x: p.x, y: p.y, at: cam.t });
+      }
+    }
     const silkTo = o.silk ? 1 : 0;            // Silk Water: the switch eases in, and out
     if(silk.on !== silkTo){ silk.on += (silkTo - silk.on)*(1 - Math.exp(-dt/N.SILK.FADE_S)); if(Math.abs(silkTo - silk.on) < 0.004) silk.on = silkTo; }
     for(const f of frames){
@@ -3755,6 +4675,9 @@ function create(THREE, doc, random){
       k.past *= f.show;
       const own = k.lit*(0.25 + 0.75*on.here)*f.show, ended = end.on ? endingLit(end.turn[f.i], e, n)*f.show : 0, lit = Math.max(own, ended);
       u.uLit.value = lit; u.uPast.value = k.past; u.uLine.value = N.LINE_LEVEL*(1 - k.past)*(1 - lit)*f.show;
+      const drawTo = reduce ? 1 : 1 - sstep(N.DRAW[0], N.DRAW[1], k.d);   // its lines draw in as the light comes near
+      f.draw = f.draw < 0 || reduce ? drawTo : f.draw + (drawTo - f.draw)*(1 - Math.exp(-dt/N.DRAW_S));
+      u.uDraw.value = f.draw;
       u.uGlow.value = end.wave > 0 ? Math.min(1, end.glow + N.FINALE.GLOW*end.wave*Math.exp(-Math.pow((f.i + 0.5 - end.waveU)/N.FINALE.WIDTH, 2))) : end.glow;
       u.uFlick.value = 1 - (1 - L.flick)*f.flick;
       u.uGrain.value.set(L.grainA + f.i*3.1, L.grainB + f.i*3.1, L.grainMix);
@@ -3768,14 +4691,37 @@ function create(THREE, doc, random){
         silkPhases(f.st, f.i, silk.ph); u.uSilkPh.value.set(silk.ph[0], silk.ph[1], silk.ph[2], silk.ph[3]);
         if(lv[2] > 0.003) for(let j = 0; j < f.specks.length; j++){ silkDustAt(f.specks[j], f.st, silk.d); u.uDust.value[j].set(silk.d[0], silk.d[1], silk.d[2]); }
       }
-      if(a > N.ALIVE_MIN){
-        f.ph = (f.ph + dt/N.LOOP_S*a) % 1;                 // what loops in it goes round, slower as it is less lit: so it eases in, and out
-        if(here > N.ALIVE_MIN) f.w = storyAt(f.i, L.su, n);   // its story goes with the light's place
-        if(here > N.ALIVE_MIN || !f.painted) paint(f, a);  // the light's card: every time
-        else { f.a = a; late.push(f); }                    // one the ending has lit: these take turns
+      // the light lands: once each visit (again only after the card has gone quiet and the light comes back)
+      if(here > N.ARRIVE.AT && f.landed < 0){
+        f.landed = cam.t; f.from = -1;
+        const band = (!f.photo && STILL_PART[f.S.scene.name]) || [-1, 2];
+        u.uStyle.value = landings++ % N.ARRIVE.STYLES; u.uBand.value.set(band[0], band[1]);   // another style each time
+      }
+      else if(f.landed >= 0 && here <= 0 && f.life === 0) f.landed = -1;
+      const since = f.landed >= 0 && !reduce ? cam.t - f.landed : -1;
+      u.uFlare.value = N.ARRIVE.GOLD*goldAt(since)*f.show; u.uTrace.value = traceAt(since);
+      // its life: it comes as fast as the card is lit, and lets go slowly once the light has moved on
+      f.life = reduce ? 0 : Math.max(a, f.life*Math.exp(-dt/N.FADE_OUT_S));
+      if(f.life < 0.025 && a <= N.ALIVE_MIN) f.life = 0;
+      while(f.pops.length && cam.t - f.pops[0].at > N.POP.LIFE_S) f.pops.shift();
+      if(f.life > N.ALIVE_MIN){
+        const move = since >= 0 ? moveAt(since) : here > 0 ? 0 : 1;   // (waiting for its lines: held; lit by the ending, not landed on: it goes)
+        f.ph = (f.ph + dt/N.LOOP_S*f.life*move) % 1;       // what loops in it goes round, slower as it is less alive: so it eases in, and out
+        f.gph = (f.gph + dt/N.LOOP_S*f.life) % 1;          // its guests' own round, which does not wait
+        f.tilt = Math.max(-1, Math.min(1, k.d*1.2 + N.DEPTH.SWAY*Math.sin(cam.t*Math.PI*2/N.DEPTH.SWAY_S)));
+        if(here > N.ALIVE_MIN){                            // its story goes with the light's place, once its lines are drawn
+          if(since < N.ARRIVE.DRAW_S + N.ARRIVE.HOLD) f.w = 0;
+          else { const at = storyAt(f.i, L.su, n); if(f.from < 0) f.from = at; f.w = storyFrom(at, f.from); }
+        }
+        { const lean = Math.max(-1, Math.min(1, f.tilt))*f.life;   // the lines lie on the picture as it is drawn just now (deepen)
+          if(f.photo) u.uLens.value.set(1, 0); else u.uLens.value.set(1 + N.DEPTH.ZOOM*f.life, N.DEPTH.BACK*lean/400); }
+        if(here > N.ALIVE_MIN || !f.painted) paint(f, f.life);   // the light's card: every time
+        else if(a > N.ALIVE_MIN){ f.a = f.life; late.push(f); }   // one the ending has lit: these take turns
+        else if((cam.turn + f.i) % 2 === 0) paint(f, f.life);     // one letting go: every other time
       } else {
+        if(f.a > 0 && seen) paint(f, 0);                   // it has let go: painted once more, at rest
         f.a = 0;
-        if((reduce || !seen) && (f.w !== 0 || f.ph !== 0)){ f.w = 0; f.ph = 0; f.painted = false; }   // gone dark again (or Reduce Motion): it is put back as it began
+        if((reduce || !seen) && (f.w !== 0 || f.ph !== 0 || f.gph !== 0)){ f.w = 0; f.ph = 0; f.gph = 0; f.painted = false; }   // gone dark again (or Reduce Motion): it is put back as it began
         if(seen && !f.painted) paint(f, 0);                // still: painted once
       }
     }
@@ -3865,8 +4811,8 @@ const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PI
               GHOST_TRAIN: GHOST_TRAIN, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
               dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
-              nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebSize: nebSize, nebStars: nebStars,
+              nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebBabies: nebBabies, nebSize: nebSize, nebStars: nebStars,
               FRAME_W: FRAME_W, WIN_V: WIN_V, TAIL: TAIL,
-              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
+              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, LINES: LINES, MORE: MORE, traceAt: traceAt, goldAt: goldAt, moveAt: moveAt, storyFrom: storyFrom, STILL_PART: STILL_PART, strokePoints: strokePoints, neonDraw: neonDraw, brightSpots: brightSpots, popLevel: popLevel, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
 })(typeof window !== 'undefined' ? window : this);
