@@ -550,6 +550,10 @@ const NOWLIGHT = {
     COCOON_RIM: 0.9,     // ← how bright its lit edges are
     DUST_STRIP: 0.6,      // ← the dust by the strip: the fade to dark there is ragged dust, not a smooth gradient
     // rose: light from the baby stars, beaming out through the gas in wide slow wings
+    // Polish (Rose): each a strength, 0 for none.
+    POL_RIM: 0.6,        // ← the gas's edges that face the core are lit by it, warm (the clouds look round, lit from inside)
+    POL_BILLOW: 0.28, POL_BILLOW_S: 70,   // ← the gas churns slowly in itself as it drifts (how far, in the far cloud's measure; seconds for one round)
+    POL_STARGLOW: 1.0,    // ← the large baby stars light a small bubble of gas round each, lavender
     LIGHT_HALO: 0.32,     // (the halo's size the light's dust is measured in: kept as it was when the nebula grew, so the light, the petals and their dust stay just as they were)
     RAY_DUST: [0.26, 0.36, 0.50, 0.66],    // the dust that stops the beams (where the cocoon was before the core grew: the turning light is kept just as it was)
     RAYS: 3,              // how many beams (two wings opposite, a third fainter)
@@ -4223,14 +4227,14 @@ function nebPetals(B){
 }
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec2 uBill; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
   'void main(){',
   '  vec2 q = (vUv - 0.5)*vec2(uAsp, 1.0)*uScale;',
   '  vec2 pf = q*' + GL(B.FREQ[0]) + ' + uOff0, pm = q*' + GL(B.FREQ[1]) + ' + uOff1, pn = q*' + GL(B.FREQ[2]) + ' + uOff2;',                       // three depths: far, middle, near
-  '  vec2 w = vec2(fbm(pf*1.43 + vec2(3.1, 7.7)), fbm(pf*1.43 + vec2(8.3, 2.8)));',            // the far depth bends the others: one gas, not three sheets
+  '  vec2 w = vec2(fbm(pf*1.43 + vec2(3.1, 7.7) + uBill), fbm(pf*1.43 + vec2(8.3, 2.8) - uBill.yx));',            // the far depth bends the others: one gas, not three sheets (and churns slowly: uBill)            // the far depth bends the others: one gas, not three sheets
   '  float far = fbm(pf + 1.5*w), mid = fbm(pm + 2.2*w + 4.0), near = fbm(pn - 1.6*w + 9.0);',
   '  float d = clamp(smoothstep(0.34, 0.86, far)*0.75 + smoothstep(0.46, 0.90, mid)*0.45, 0.0, 1.0);',
   '  float wisp = smoothstep(0.5, 0.92, near)*d;',
@@ -4262,10 +4266,15 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '            + (uRose*bloom*' + GL(B.CORE_LIGHT[2]) + ' + vec3(' + B.CORE_RED.map(GL).join(', ') + ')*glow*' + GL(B.CORE_LIGHT[1]) + ' + vec3(' + B.CORE_HOT.map(GL).join(', ') + ')*hot*' + GL(B.CORE_LIGHT[0]) + ')*lift*clear',   // the core: magenta, red round it, then rose
   '            ;',                                                                         // the baby stars' light
   '  colR = colR*(1.0 - ' + GL(B.COCOON_DARK) + '*coc) + vec3(' + B.CORE_RED.map(GL).join(', ') + ')*lit*' + GL(B.COCOON_RIM) + '*(0.6 + 0.4*lift);',   // the cocoon hides it, and glows red at its inner edge
+  '  vec2 toC = -normalize(cc + 1e-5)*0.09; float midT = fbm(pm + toC*' + GL(B.FREQ[1]) + '*' + GL(B.SCALE) + ' + 2.2*w + 4.0);',   // (the gas a little nearer the core)
+  '  colR += vec3(1.0, 0.5, 0.52)*smoothstep(0.0, 0.1, mid - midT)*dM*exp(-r2/' + GL(B.CORE_R[3]*0.5) + ')*(1.0 - coc)*clear*' + GL(B.POL_RIM) + ';',   // edges that face the core, lit by it
+  '  vec2 qs = cc*uCore.z; float sg = 0.0;',
+  ...nebBabies().filter(b => b.big).map(b => "  sg += exp(-dot(qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "), qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "))/" + GL(0.0045*b.px/20) + ");"),
+  '  colR += vec3(0.78, 0.55, 1.0)*sg*(0.35 + dM)*' + GL(B.POL_STARGLOW) + ';',   // the large stars light a bubble of gas round them
   '  float mx = max(max(colR.r, colR.g), max(colR.b, 1e-4)); colR *= (1.0 - exp(-mx))/mx;',
   '  colR += vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.PETAL_COL.map(GL).join(', ') + ')*sr;',                                                                                          // the baby stars' light, over the gas (after the roll-off: it is thin, it never clips)                                         // rolled off softly toward full, its hue kept: never a flat disc, never washed white
   '  vec3 col = mix(colV, colR, uLook);',
-  '  col *= (1.0 - ' + GL(B.LANES) + '*lane)*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
+  '  col *= (1.0 - ' + GL(B.LANES) + '*lane*(1.0 - uLook*bloom))   /* (Rose: the dust lanes keep off the core, so the light show is never covered) */*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
   '  float dk = mix(' + GL(B.DARK) + ', ' + GL(B.ROSE_DARK) + ', uLook), sh = dk + (1.0 - dk)*smoothstep(a, b + ' + GL(B.RISE) + ', above) + (' + GL(B.BELOW) + ' - dk)*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
   '  sh *= 1.0 - ' + GL(B.DUST_STRIP) + '*uLook*dn*(1.0 - sh);',   // (Rose: the fade to dark by the strip is ragged dust)
@@ -4709,7 +4718,7 @@ function create(THREE, doc, random){
   // whole sky before anything else is drawn; while it is on, Stardust's haze
   // gives way to it.
   const NB = N.NEB;
-  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, billT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
                 off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
@@ -4720,7 +4729,7 @@ function create(THREE, doc, random){
     neb.rt.texture.generateMipmaps = false;
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
-      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uPetal: { value: new THREE.Vector3(0, 1.1, 0.15) }, uWide: { value: 0 },
+      uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uBill: v2(), uPetal: { value: new THREE.Vector3(0, 1.1, 0.15) }, uWide: { value: 0 },
                   uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
@@ -4840,6 +4849,9 @@ function create(THREE, doc, random){
       u.uPetal.value.set(0.3 + sway, curl, NB.PETAL_LEN[0] + (NB.PETAL_LEN[1] - NB.PETAL_LEN[0])*op);
       u.uStar.value = NB.PETAL_REST + NB.PETAL_VOICE*op; }
     // the treble: new baby stars come up
+    // the gas churns slowly in itself (Reduce Motion: still)
+    if(!reduce) neb.billT += dt;
+    { const a = 2*Math.PI*neb.billT/NB.POL_BILLOW_S; u.uBill.value.set(NB.POL_BILLOW*Math.sin(a), NB.POL_BILLOW*Math.sin(a*0.77)); }   // (from where it is at first: the gas starts as it always was)
     nebBabyStep(dt, o, reduce, u);
     // the lit card's colour (through the ending, when every card is lit: none of its own)
     if(cam.t - neb.probeAt > NB.PROBE_S){
