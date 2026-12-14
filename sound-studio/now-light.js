@@ -481,6 +481,49 @@ const NOWLIGHT = {
     SPARK_LEVEL: 0.55,    // how bright
     SPARK_ACROSS: [0.40, 0.60],    // where across it is born: in the film's margins (the pictures are within 0.37): never on a picture
   },
+  // Lyric stars 🏮 (a switch, on at first: the page says o.stars; without it nothing of it is made or drawn, to the pixel)
+  LYRIC: {
+    FADE_S: 1.0,          // the switch eases it in, and out; a new song's sky changes over about this long too
+    MOST: 80,             // ← one star a sung line, up to this many (a longer song: its lines share them evenly)
+    // where they are: in the sky above the strip, spread out, the same places for the same song
+    BOX: [0.09, 0.07, 0.91, 0.39],        // ← on a wide screen: left, top, right, bottom (shares of the screen, from its top left)...
+    BOX_TALL: [0.08, 0.05, 0.92, 0.42],   // ...and on an upright phone
+    ASPECT: [4.0, 1.05],  // how wide that box is for how tall, wide and upright: the stars are spread for it
+    CORE: [0.585, 0.41, 0.2], CORE_TALL: [0.64, 0.4, 0.16],   // the nebula's light show, in that box (across, down, how far round it, in box heights): no star there
+    TRIES: 24,            // each star is put the farthest from the others of this many places tried
+    SLIDE: 0.05, EDGE: 0.04,   // they slide with the nebula's core, never more than this much of the screen, and never nearer its sides than this
+    BAND_GAP: 0.03, SQUASH: 0.5,   // the page's own words: the box ends this far above them, and is never squashed under this share of its height (a star still among them is out)
+    STRIP: [1.15, 1.9],   // nor by the film: a star this near the strip's middle is out, all there by this far (in half heights of the film on the screen)
+    // a star
+    PX: [18, 27], PX_SMALL: [16, 23],   // how wide, in points (most of that is its soft halo and its four fine points)
+    LEVEL: 0.85,          // ← how bright one sits
+    BREATH: 0.2, BREATH_HZ: [0.05, 0.13],   // each breathes: this much dimmer and back, this many times a second (none with Reduce Motion)
+    IN_S: 1.1, OUT_S: 1.4,   // one comes up, and goes, over about this long
+    COL: [1.0, 0.9, 0.72],   // warm cream (the nebula's own stars are pink and pale blue)
+    // a lantern: it lifts off the lit card as a sung line ends, drifts up and fades into its star
+    FLY_S: [7, 12], SPEED: 0.075,   // ← how long one takes from the card to its star: as long as keeps it this slow (screen heights a second, on the whole), within these
+    AIR: 3, AIR_SMALL: 2, // ← how many may be in the air at once (a line that ends with that many up: its star comes up without one)
+    LANTERN_PX: 30, LANTERN_PX_SMALL: 26,   // how wide at lift-off, in points (its paper body is about a third of that; the rest is its glow)
+    LANTERN_END: 0.4,     // ...and this share of it as it arrives
+    LANTERN_FAR: 0.6,     // with the whole film in view (the ending) it is this share of its size: the cards are small there
+    LANTERN_LEVEL: 0.8,   // ← how bright
+    BASS: 0.35,           // ← the bass: this much more glow at its fullest (eased: a passage, never a beat)
+    LIFT_S: 0.8,          // it comes up over about this long at lift-off...
+    ARRIVE: 0.68,         // ...and from this far along its way it fades as its star comes up
+    FROM: 0.43,           // it lifts from here across the film (0.5: the film's top edge; the pictures are within 0.37): from behind the film's margin, never over a picture
+    SWAY: 0.012, SWAY_TURNS: 1.6,   // it sways this far side to side (of the screen's height), this many times on its way
+    WORDS: 0.75,          // behind the page's own words it is this much dimmer
+    HEAD: [1.0, 0.62, 0.3],   // the light's own orange
+    // the constellation: at the song's end faint lines join the stars, glow, and stay dim
+    LINK_S: 6,            // ← the lines draw in over this many seconds, each star to the nearest one already joined...
+    GLOW_S: 4,            // ← ...and are all there this long before the last note: they glow till then (so it is seen before the page's postcard comes up)...
+    SETTLE_S: 3,          // ...then settle over this long...
+    DIM: 0.25,            // ← ...to this much, and stay
+    LINE_LEVEL: 0.5,      // how bright a line is at its fullest
+    LINE_PX: 1.5, LINE_GAP: [5, 11],   // half its width, in points (soft-edged) · it stops short of a star: nothing within the first, all there by the second (points)
+    STAR_GLOW: 0.5,       // the stars are this much brighter while the lines glow
+    EYE: 0.7,             // through the butterfly's eye: this much of all of it
+  },
   // Stardust (a switch: the page says o.dust; without it the strip is drawn as it was, to the pixel)
   DUST: {
     FADE_S: 0.9,          // the switch eases it in, and out, over about this long
@@ -621,6 +664,38 @@ const NOWLIGHT = {
     PIXELS: 130e3, PIXELS_SMALL: 110e3,   // at the most this many pixels of cloud (a small screen: fewer)
     OCTAVES: 5, OCTAVES_SMALL: 4,        // how fine the cloud's noise is
     SKIP_UNDER: 0.75,     // the page's quality under this: the clouds are worked out every second frame
+    // Mood sky 🌦 (a switch: the page says o.mood, and hands over the song's spectrum in o.freq; without it the sky is as it was).
+    // The song is read all the way through for two things: its drive (how full it is against its own usual level, with the tempo)
+    // and its light (the treble's share of the sound, and whether its key sounds major or minor). Four moods are scored from those,
+    // sad, happy, calm and intense, and blended slowly: the sky leans toward each by its share, and never switches.
+    MOOD: {
+      BLEND_S: 6,           // ← seconds for the sky to follow a new reading (twice this with Reduce Motion)
+      READ_S: 2.5,          // a reading settles over this long before it is scored
+      SLOW_S: 45,           // the song's own running level, to hear a chorus against
+      QUIET: 0.03,          // below this level there is no song to read
+      FULL: [0.30, 0.62], LIFT: 1.6,       // the level, from a sparse sound to a full one · how far a lift over the song's own level moves the energy
+      BRIGHT: [0.10, 0.24], // the treble's share of the bass, the middle and the treble: from dark to airy
+      TEMPO: [70, 130],     // BPM: from slow to driving (a small part of the reading: the tempo read wanders)
+      KEY_S: 20, KEY_HZ: [260, 2100], KEY_SURE: [0.04, 0.2],   // the key: the notes heard over about this long, in this band · how clearly major or minor before it counts at all, and in full
+      REST: 0.3,            // ← a mood must score over this to take the sky: under it the sky stays as it always was
+      SHARP: 5,             // how decisively the leading mood takes the blend (a soft maximum)
+      MOST: 0.85,           // ← how far the moods take the sky, at the most
+      // sad: cooler and dimmer, with soft rain in the sky above the strip (never on the film)
+      SAD_MIX: [0.30, 0.05, 0.10, 0.14, 0.80, 0.14, 0.50, 0.10, 1.00], SAD_DIM: 0.26, SAD_PACE: 0.8,   // the gas's red turned toward blue · this much dimmer · the clouds drift this much of their usual pace
+      RAIN: 110, RAIN_SMALL: 70,            // how many streaks (a small screen)
+      RAIN_LEN: [0.05, 0.13], RAIN_S: [1.7, 2.8], RAIN_SLANT: 0.2,   // how long a streak is (screen heights) · seconds to fall the screen · how far it leans
+      RAIN_LEVEL: 0.45, RAIN_COL: [0.59, 0.73, 1.0],                 // ← how bright the rain is, and its pale blue
+      // happy: a warm golden haze in the gas, and more sparkle
+      HAPPY_MIX: [1.03, 0.04, 0, 0.24, 0.95, 0, 0, 0.04, 0.72],
+      GOLD: [1.0, 0.73, 0.33], HAZE: 0.16,  // ← the haze's colour (soft gold), and how bright
+      SPARKS: 160, SPARKS_SMALL: 90, SPARK_PX: [4, 9], SPARK_LEVEL: 0.9, SPARK_COL: [1.0, 0.9, 0.7],   // the extra sparkles: how many, how wide in points, ← how bright, and their gold-white
+      // calm: softer and still, with faint mist drifting
+      CALM_SOFT: 0.2, CALM_DIM: 0.1, CALM_PACE: 0.5,   // this much of the colour taken out · this much dimmer · the clouds drift at this much of their pace
+      MIST: 0.11, MIST_COL: [0.69, 0.74, 0.93], MIST_DRIFT: 0.02,   // ← how bright the mist is, its pale blue-lilac, and how slowly it drifts
+      // intense: deeper colours, faster clouds, and a slow shimmer (well under three turns a second; none with Reduce Motion)
+      HOT_RICH: 0.4, HOT_GAIN: 1.08, HOT_PACE: 2.0,    // ← this much more colour · this much brighter · the clouds drift this many times faster
+      SHIMMER: 0.06, SHIMMER_HZ: 1.1,
+    },
   },
 };
 // The water's shape: the numbers its shader and silkWater/silkGold below share.
@@ -4215,6 +4290,178 @@ const STAR2_VS = [                                                              
   '  vCol = aCol*tw*uLevel; gl_PointSize = aSize*uDpr; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0);',
   '}'].join('\n');
 
+// ---- Lyric stars 🏮: a lantern for each sung line, a star where it ends, a constellation at the song's end (the parts that need no browser) ----
+// A song's own number, from its title: the same title, the same sky, every time (capitals, spaces and marks do not count).
+function starSeed(title){
+  const s = String(title || '').toLowerCase().replace(/[\s!-\/:-@\[-`{-~]+/g, ' ').trim();
+  let h = 2166136261;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) || 20261214;
+}
+// Where a song's stars are: n places in a box 1 by 1, each the farthest from the others of a few tried (so they spread out),
+// none in the nebula's light show. tall: an upright phone's box. The first few of a song's places are the same however many lines it has.
+function starLayout(title, n, tall){
+  const S = NOWLIGHT.LYRIC, r = rng(starSeed(title)), asp = S.ASPECT[tall ? 1 : 0], core = tall ? S.CORE_TALL : S.CORE, pts = [];
+  const gap = (p, q) => Math.hypot((p[0] - q[0])*asp, p[1] - q[1]);
+  n = Math.max(0, Math.min(S.MOST, Math.floor(n || 0)));
+  for(let i = 0; i < n; i++){
+    let best = null, bd = -1;
+    for(let k = 0; k < S.TRIES || (!best && k < 400); k++){
+      const p = [r(), r()], w = 0.75 + 0.5*r();              // (w: a little chance in it, so it is a sky and not a grid)
+      if(gap(p, core) < core[2]) continue;
+      let d = 1e9; for(const q of pts) d = Math.min(d, gap(p, q));
+      if(d*w > bd){ bd = d*w; best = p; }
+    }
+    pts.push(best || [0.02, 0.02]);
+  }
+  return pts;
+}
+// The constellation: each star joined to the nearest one already joined, beginning from the first line's star:
+// [from, to] each, in the order they are drawn. It is the shortest way to join them all, so no line crosses another.
+function starLinks(pts, tall){
+  const asp = NOWLIGHT.LYRIC.ASPECT[tall ? 1 : 0], n = pts.length, out = [];
+  if(n < 2) return out;
+  const near = new Float64Array(n).fill(1e9), from = new Int32Array(n), inT = new Uint8Array(n);
+  let last = 0; inT[0] = 1;
+  for(let k = 1; k < n; k++){
+    let b = -1;
+    for(let j = 0; j < n; j++){
+      if(inT[j]) continue;
+      const d = Math.hypot((pts[j][0] - pts[last][0])*asp, pts[j][1] - pts[last][1]);
+      if(d < near[j]){ near[j] = d; from[j] = last; }
+      if(b < 0 || near[j] < near[b]) b = j;
+    }
+    out.push([from[b], b]); inT[b] = 1; last = b;
+  }
+  return out;
+}
+// The box the stars are in, on the screen: [left, top, right, bottom], shares of the screen from its top left. tall: an upright phone;
+// bandTop: where the page's own words begin (from the top; none: leave it out); slideX, slideY: how far the nebula's core is from its own place.
+function starBox(tall, bandTop, slideX, slideY, out){
+  const S = NOWLIGHT.LYRIC, B = tall ? S.BOX_TALL : S.BOX, m = S.SLIDE; out = out || [0, 0, 0, 0];
+  const mx = Math.max(0, Math.min(m, B[0] - S.EDGE, 1 - S.EDGE - B[2])), sx = Math.max(-mx, Math.min(mx, slideX || 0)), sy = Math.max(-m, Math.min(0.02, slideY || 0));   // (down: hardly, the strip is there)
+  out[0] = B[0] + sx; out[1] = Math.max(0.02, B[1] + sy); out[2] = B[2] + sx; out[3] = B[3] + sy;
+  if(typeof bandTop === 'number') out[3] = Math.max(out[1] + (B[3] - B[1])*S.SQUASH, Math.min(out[3], bandTop - S.BAND_GAP));
+  return out;
+}
+// How many of a song's stars are lit once `done` of its `count` sung lines have ended (more lines than stars: they share them evenly).
+function starsLit(done, count){
+  const most = NOWLIGHT.LYRIC.MOST; done = Math.max(0, Math.min(count, done || 0));
+  return count <= most ? done : Math.floor(done*most/count);
+}
+// The song's end: how far the lines are drawn (0..1, over LINK_S, done GLOW_S before the last note) and how bright: they come
+// in dim, brighten, glow through the last GLOW_S, then settle to DIM and stay. left: seconds of the song left; since: seconds since its last note.
+function starEnding(left, since){
+  const S = NOWLIGHT.LYRIC, draw = left >= 0 ? clamp01(1 - (left - S.GLOW_S)/S.LINK_S) : 0;
+  const glow = sstep(0.3, 1, draw)*(1 - sstep(0, S.SETTLE_S, since || 0));
+  return { draw: draw, glow: glow, level: draw > 0 ? S.DIM + (1 - S.DIM)*glow : 0 };
+}
+// A lantern on its way, t 0..1: where it is between its card (x0, y0) and its star (x1, y1) (shares of the screen), how
+// large (of its size at lift-off) and how bright (secs: how long its way takes). It leaves slowly, sways a little, and fades as its star comes up.
+// lanternSecs: how long a way that far takes (dx in screen widths, dy in screen heights).
+function lanternSecs(dx, dy, aspect){ const S = NOWLIGHT.LYRIC; return Math.max(S.FLY_S[0], Math.min(S.FLY_S[1], Math.hypot(dx*(aspect || 1), dy)/S.SPEED)); }
+function lanternAt(t, x0, y0, x1, y1, ph, aspect, out, secs){
+  const S = NOWLIGHT.LYRIC; t = clamp01(t); out = out || [0, 0, 0, 0];
+  const e = t*t*(3 - 2*t);
+  out[0] = x0 + (x1 - x0)*e + S.SWAY/Math.max(0.2, aspect || 1)*Math.sin(Math.PI*t)*Math.sin(2*Math.PI*(S.SWAY_TURNS*t + (ph || 0)));
+  out[1] = y0 + (y1 - y0)*e;
+  out[2] = 1 + (S.LANTERN_END - 1)*e;
+  out[3] = sstep(0, S.LIFT_S/(secs || S.FLY_S[0]), t)*(1 - sstep(S.ARRIVE, 1, t));
+  return out;
+}
+// The sky of one song, frame by frame: which stars are up, which lanterns are in the air, how far the lines are drawn.
+// step(dt, o): o.song { title, count, done } (the song's sung lines, and how many have ended; none: no lyrics, or the switch off),
+// o.left (seconds of the song left; -1: not known), o.playing, o.reduce, o.small, o.tall, o.can (a lantern may lift just now), o.U (the light's place),
+// o.from ([x, y]: the lit card's top edge on the screen), o.box (the stars' box there) and o.aspect: for how long a lantern's way is.
+function createStarSky(){
+  const S = NOWLIGHT.LYRIC;
+  const K = { show: 0, key: '', title: '', n: 0, tall: false, pts: [], links: [], join: new Float32Array(S.MOST), lv: new Float32Array(S.MOST), ph: new Float32Array(S.MOST), hz: new Float32Array(S.MOST), big: new Float32Array(S.MOST),
+              lit: -1, air: [], lifted: 0, since: 0, draw: 0, glow: 0, line: 0, t: 0, laid: 0 };
+  function lay(song, tall){
+    K.title = song.title; K.tall = tall; K.n = Math.min(S.MOST, song.count);
+    K.pts = starLayout(song.title, K.n, tall); K.links = starLinks(K.pts, tall);
+    K.join.fill(0); K.links.forEach((l, k) => { K.join[l[1]] = k + 1; });
+    const r = rng(starSeed(song.title) ^ 0x5bd1e995);
+    for(let i = 0; i < K.n; i++){ K.ph[i] = r(); K.hz[i] = S.BREATH_HZ[0] + (S.BREATH_HZ[1] - S.BREATH_HZ[0])*r(); K.big[i] = r(); }
+    K.lv.fill(0); K.lit = -1; K.air.length = 0; K.since = 0; K.draw = K.glow = K.line = 0; K.laid++;
+  }
+  function step(dt, o){
+    const song = o.song && o.song.count > 0 ? o.song : null, key = song ? song.title + '\n' + song.count + '\n' + (o.tall ? 1 : 0) : '';
+    // another song (or the switch, or the screen turned): the sky that was there goes, then the new one is laid
+    const to = key === K.key && song ? 1 : 0;
+    K.show += (to - K.show)*(1 - Math.exp(-dt/(to ? S.FADE_S : S.FADE_S/2)));
+    if(Math.abs(to - K.show) < 0.004) K.show = to;
+    if(key !== K.key && (K.show <= 0 || !K.key)){ K.key = key; K.show = 0; if(song) lay(song, !!o.tall); else { K.n = 0; K.pts = []; K.links = []; K.air.length = 0; K.lit = -1; K.draw = K.glow = K.line = 0; } }
+    if(!K.n || !song || key !== K.key) return K;
+    if(!o.reduce) K.t += dt;
+    // a line has just ended: a lantern for its star (one line, the song playing, the light on its card, room in the air; not once the lines are drawn)
+    const lit = Math.min(K.n, starsLit(song.done, song.count));
+    if(K.lit >= 0 && lit === K.lit + 1 && o.playing && !o.reduce && o.can && K.draw <= 0 && K.air.length < (o.small ? S.AIR_SMALL : S.AIR)){
+      let secs = S.FLY_S[0];
+      if(o.from && o.box){ const p = K.pts[K.lit]; secs = lanternSecs(o.box[0] + p[0]*(o.box[2] - o.box[0]) - o.from[0], o.box[1] + p[1]*(o.box[3] - o.box[1]) - o.from[1], o.aspect); }
+      K.air.push({ star: K.lit, t: 0, secs: secs, ph: (K.lit*0.618034) % 1, U: +o.U || 0, x0: -1, y0: -1 }); K.lifted++;
+    }
+    K.lit = lit;
+    for(let j = K.air.length - 1; j >= 0; j--){ const a = K.air[j]; a.t += dt/a.secs; if(a.t >= 1 || a.star >= lit) K.air.splice(j, 1); }   // (arrived; or the song was skipped back: its line is not over any more)
+    // the song's end
+    K.since = o.left >= 0 && o.left < 0.25 ? K.since + dt : 0;
+    const E = starEnding(o.left, K.since);
+    K.draw = E.draw >= K.draw ? E.draw : K.draw + (E.draw - K.draw)*(1 - Math.exp(-dt/0.8));   // (skipped back from the end: they are undrawn, not cut)
+    if(K.draw < 0.002 && E.draw === 0) K.draw = 0;
+    K.glow += (E.glow - K.glow)*(1 - Math.exp(-dt/0.3));
+    K.line = sstep(0, 0.08, K.draw)*(S.DIM + (1 - S.DIM)*K.glow);
+    // each star: up once its line has ended (with its lantern, as that arrives); at the end the lines bring up any that never were, so the shape is whole
+    const reach = K.draw*(K.links.length + 3);
+    for(let i = 0; i < K.n; i++){
+      let up = i < lit ? 1 : 0;
+      for(const a of K.air) if(a.star === i) up = sstep(S.ARRIVE, 1, a.t);
+      if(K.draw > 0 && up < 1) up = Math.max(up, i === 0 ? clamp01(reach) : sstep(0.6, 1, clamp01((reach - (K.join[i] - 1))/4)));
+      K.lv[i] += (up - K.lv[i])*(1 - Math.exp(-dt/(up > K.lv[i] ? S.IN_S : S.OUT_S)));
+      if(K.lv[i] < 0.002 && up === 0) K.lv[i] = 0;
+    }
+    return K;
+  }
+  return { state: K, step: step };
+}
+const LSTAR_VS = ['attribute float aSize; attribute float aLevel; uniform vec4 uBox; uniform float uDpr, uGrow; varying float vA;',
+  'void main(){ vA = aLevel; vec2 s = uBox.xy + position.xy*uBox.zw;',
+  '  gl_PointSize = aSize*uDpr*uGrow; gl_Position = vA > 0.004 ? vec4(s.x*2.0 - 1.0, 1.0 - s.y*2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }'].join('\n');
+const LSTAR_FS = ['precision mediump float; uniform vec3 uCol; varying float vA;',
+  'void main(){ vec2 c = abs(gl_PointCoord - 0.5)*2.0; float r2 = dot(c, c);',
+  '  float core = exp(-r2*60.0) + 0.3*exp(-r2*9.0);',
+  '  float rays = (exp(-c.y*34.0)*(1.0 - c.x)*(1.0 - c.x) + exp(-c.x*34.0)*(1.0 - c.y)*(1.0 - c.y))*0.45;',   // four soft points
+  '  float a = (core + rays)*(1.0 - smoothstep(0.75, 1.0, max(c.x, c.y)));',
+  '  gl_FragColor = vec4(mix(uCol, vec3(1.0, 0.97, 0.9), exp(-r2*30.0))*(a*vA), 1.0); }'].join('\n');
+// The constellation's lines: thin soft ribbons on the screen, each from the star already joined (aA) to the one it joins (aB),
+// drawn one after another (uDraw 0..1), stopping a little short of each star.
+const LLINE_VS = ['attribute vec2 aA; attribute vec2 aB; attribute float aSide; attribute float aEnd; attribute float aOrd;',
+  'uniform vec4 uBox; uniform vec2 uRes; uniform float uWidth, uDraw, uCount; varying float vSide; varying float vAlong; varying float vP; varying float vLen;',
+  'void main(){',
+  '  vec2 pa = (uBox.xy + aA*uBox.zw)*uRes, pb = (uBox.xy + aB*uBox.zw)*uRes, d = pb - pa;',
+  '  float len = max(length(d), 0.001); vec2 nrm = vec2(-d.y, d.x)/len;',
+  '  vec2 p = mix(pa, pb, aEnd) + nrm*aSide*uWidth;',
+  '  vSide = aSide; vAlong = aEnd; vLen = len; vP = clamp((uDraw*(uCount + 3.0) - aOrd)/4.0, 0.0, 1.0);',
+  '  gl_Position = vec4(p.x/uRes.x*2.0 - 1.0, 1.0 - p.y/uRes.y*2.0, 0.0, 1.0);',
+  '}'].join('\n');
+const LLINE_FS = ['precision mediump float; uniform vec3 uCol; uniform float uLevel; uniform vec2 uGap; varying float vSide; varying float vAlong; varying float vP; varying float vLen;',
+  'void main(){',
+  '  float a = 1.0 - vSide*vSide; a *= a;',
+  '  a *= 1.0 - smoothstep(vP*1.06 - 0.06, vP*1.06, vAlong);',                                   // drawn this far
+  '  float px = vAlong*vLen; a *= smoothstep(uGap.x, uGap.y, px)*smoothstep(uGap.x, uGap.y, vLen - px);',   // not into the stars themselves
+  '  gl_FragColor = vec4(uCol*(a*uLevel), 1.0);',
+  '}'].join('\n');
+// A lantern: a small paper body, wider at its top, a flame low in it, and its warm glow round it (a point on the screen).
+const LANTERN_VS = ['attribute float aSize; attribute float aLevel; uniform float uDpr; varying float vA;',
+  'void main(){ vA = aLevel; gl_PointSize = aSize*uDpr; gl_Position = vA > 0.004 ? vec4(position.x*2.0 - 1.0, 1.0 - position.y*2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }'].join('\n');
+const LANTERN_FS = ['precision mediump float; uniform vec3 uHead; varying float vA;',
+  'void main(){ vec2 p = (gl_PointCoord - 0.5)*2.0; float r2 = dot(p, p);',
+  '  float glow = 0.42*exp(-r2*7.0) + 0.2*exp(-r2*2.2);',
+  '  vec2 q = p/vec2(0.25, 0.34); float wide = 1.0 - 0.2*q.y - 0.22*q.y*q.y;',                 // wider at the top, narrow at the foot
+  '  float body = (1.0 - smoothstep(0.7, 1.0, abs(q.x)/max(0.2, wide)))*(1.0 - smoothstep(0.78, 1.0, abs(q.y)));',
+  '  vec2 f = (p - vec2(0.0, 0.14))/vec2(0.085, 0.13); float flame = exp(-dot(f, f));',
+  '  vec3 col = uHead*(glow + 0.5*body) + vec3(1.0, 0.92, 0.74)*(0.85*flame);',
+  '  gl_FragColor = vec4(col*((1.0 - smoothstep(0.8, 1.0, sqrt(r2)))*vA), 1.0); }'].join('\n');
+
 // ---- Nebula 🌌: gas clouds behind the strip (the parts that need no browser) ----
 // How warm a colour is: 1 a red, -1 a blue, 0 a grey or a green (r, g, b: 0..1).
 function nebWarmth(r, g, b){
@@ -4291,6 +4538,119 @@ function nebStars(seed, share){
   }
   return out;
 }
+// ---- Mood sky 🌦: the song's mood, read from its spectrum (the parts that need no browser) ----
+const SKY_MOODS = ['sad', 'happy', 'calm', 'intense'];
+const KEY_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KEY_MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];   // how much each note of a major and a minor key is heard (Krumhansl's profiles)
+// Whether twelve notes' weights sound major (toward 1) or minor (toward -1); 0 while it is not clear.
+function skyKey(chroma){
+  let mean = 0; for(let i = 0; i < 12; i++) mean += chroma[i]/12;
+  let dev = 0; for(let i = 0; i < 12; i++) dev += (chroma[i] - mean)*(chroma[i] - mean);
+  if(!(dev > 1e-12)) return 0;
+  const best = [-2, -2];
+  for(let which = 0; which < 2; which++){ const P = which ? KEY_MIN : KEY_MAJ; let pm = 0, pd = 0;
+    for(let i = 0; i < 12; i++) pm += P[i]/12;
+    for(let i = 0; i < 12; i++) pd += (P[i] - pm)*(P[i] - pm);
+    for(let r = 0; r < 12; r++){ let c = 0; for(let i = 0; i < 12; i++) c += (chroma[(i + r) % 12] - mean)*(P[i] - pm); c /= Math.sqrt(dev*pd); if(c > best[which]) best[which] = c; } }
+  const m = best[0] - best[1], K = NOWLIGHT.NEB.MOOD.KEY_SURE;
+  return (m < 0 ? -1 : 1)*sstep(K[0], K[1], Math.abs(m));
+}
+// The four moods' scores from a reading. f: { drive, bright } 0..1, mode -1..1 (minor..major), tempo 0..1 (under 0: not known).
+function skyScores(f){
+  const V = clamp01(0.5 + 0.34*(2*f.bright - 1) + 0.22*(f.mode || 0) + (f.tempo >= 0 ? 0.1*(f.tempo - 0.5) : 0));   // how light the song is
+  const A = f.drive, low = 1 - sstep(0.38, 0.66, A), mid = sstep(0.45, 0.7, A), high = sstep(0.55, 0.85, A), up = sstep(0.45, 0.75, V), dark = 1 - sstep(0.3, 0.6, V);
+  return [low*dark, mid*up, low*(1 - dark), high*(1 - 0.75*up)];     // sad: low and dark · happy: moving and light · calm: low, not dark · intense: driving, and not light
+}
+// The scores as shares of the sky: a soft maximum, with "no mood" standing at REST, so an unclear reading leaves the sky as it was.
+function skyBlend(scores, out){
+  const Q = NOWLIGHT.NEB.MOOD; out = out || [0, 0, 0, 0];
+  let m = Q.REST; for(let i = 0; i < 4; i++) if(scores[i] > m) m = scores[i];
+  let sum = Math.exp(Q.SHARP*(Q.REST - m));
+  for(let i = 0; i < 4; i++){ out[i] = Math.exp(Q.SHARP*(scores[i] - m)); sum += out[i]; }
+  for(let i = 0; i < 4; i++) out[i] *= Q.MOST/sum*clamp01(scores[i]/Q.REST);   // (and a faint score counts for little)
+  return out;
+}
+// The listener. step(dt, o, reduce): o.mood the switch, o.freq the analyser's bytes (or nothing), o.binHz, o.bpm, o.playing, o.energy and o.warm (the page's own chorus reading). It returns the four shares, eased.
+function createSkyMood(){
+  const Q = NOWLIGHT.NEB.MOOD;
+  const S = { w: [0, 0, 0, 0], to: [0, 0, 0, 0], scores: [0, 0, 0, 0], B: 0, M: 0, T: 0, level: 0, slow: 0, heard: 0, secs: 0, chroma: new Float32Array(12), mode: 0, modeTo: 0, keyAt: 0, song: null,
+              f: { drive: 0, bright: 0.5, mode: 0, tempo: -1 } };
+  function step(dt, o, reduce){
+    dt = Math.max(0.001, Math.min(0.1, dt || 0.016));
+    const freq = o.mood && o.playing && o.freq && o.freq.length ? o.freq : null, id = o.song ? o.song.id : '';
+    if(id !== S.song){ S.song = id; S.heard = 0; S.secs = 0; S.slow = S.level; S.chroma.fill(0); S.modeTo = 0; }   // a new song is read from scratch (the sky itself carries over: it turns, it never cuts)
+    let B = 0, M = 0, T = 0;
+    if(freq){
+      const n = freq.length, hz = o.binHz || 21.5;
+      const b0 = Math.max(1, Math.floor(20/hz)), b1 = Math.max(b0 + 1, Math.ceil(250/hz)), m1 = Math.max(b1 + 1, Math.ceil(2000/hz)), t1 = Math.min(n, Math.max(m1 + 1, Math.ceil(12000/hz)));
+      let sb = 0, sm = 0, st = 0;
+      for(let i = b0; i < b1; i++) sb += freq[i];
+      for(let i = b1; i < m1; i++) sm += freq[i];
+      for(let i = m1; i < t1; i++) st += freq[i];
+      B = sb/((b1 - b0)*255); M = sm/((m1 - b1)*255); T = st/((t1 - m1)*255);
+      // the key: the spectrum's peaks, each counted to its note
+      const kd = Math.exp(-dt/Q.KEY_S); for(let k = 0; k < 12; k++) S.chroma[k] *= kd;
+      for(let i = Math.max(2, Math.ceil(Q.KEY_HZ[0]/hz)), e = Math.min(n - 1, Math.floor(Q.KEY_HZ[1]/hz)); i < e; i++){
+        const v = freq[i]; if(v < freq[i - 1] || v < freq[i + 1]) continue;
+        S.chroma[((Math.round(12*Math.log2(i*hz/440)) % 12) + 12) % 12] += v*v*dt/65025; }
+      S.keyAt += dt; if(S.keyAt > 1){ S.keyAt = 0; S.modeTo = skyKey(S.chroma); }
+    }
+    const kf = Math.min(1, dt/0.35);
+    S.B += (B - S.B)*kf; S.M += (M - S.M)*kf; S.T += (T - S.T)*kf; S.level += ((B + M + T)/3 - S.level)*kf;
+    const live = !!freq && S.level > Q.QUIET;
+    S.heard = live ? Math.min(1, S.heard + dt/3) : Math.max(0, S.heard - dt/6);
+    if(live) S.secs += dt;
+    S.slow += (S.level - S.slow)*Math.min(1, dt/Math.max(1.5, Math.min(Q.SLOW_S, S.secs*0.5)));   // the song's own level: the average of what has been heard so far, then of its last while (a quiet opening does not make the whole first minute a surge)
+    S.mode += (S.modeTo - S.mode)*Math.min(1, dt/4);
+    if(live){
+      const sum = S.B + S.M + S.T + 1e-6, lift = (S.level - S.slow)/Math.max(0.08, S.slow), kr = Math.min(1, dt/Q.READ_S), f = S.f;
+      const energy = clamp01(0.2*sstep(Q.FULL[0], Q.FULL[1], S.level) + 0.8*clamp01(0.5 + Q.LIFT*lift));   // mostly the lift: a mastered song is always loud, so its own usual level sits in the middle
+      f.tempo = o.bpm > 0 ? sstep(Q.TEMPO[0], Q.TEMPO[1], o.bpm) : -1;
+      const drive = clamp01(0.65*energy + 0.2*(o.warm ? clamp01(+o.energy || 0) : energy) + 0.15*(f.tempo < 0 ? 0.3 : f.tempo));
+      f.drive += (drive - f.drive)*kr; f.bright += (sstep(Q.BRIGHT[0], Q.BRIGHT[1], S.T/sum) - f.bright)*kr; f.mode = S.mode;
+      S.scores = skyScores(f); skyBlend(S.scores, S.to);
+      for(let i = 0; i < 4; i++) S.to[i] *= S.heard;
+    } else for(let i = 0; i < 4; i++) S.to[i] = 0;         // no song, or the switch off: the sky as it was
+    const k = 1 - Math.exp(-dt/(o.mood ? Q.BLEND_S*(reduce ? 2 : 1) : NOWLIGHT.NEB.FADE_S));
+    for(let i = 0; i < 4; i++){ S.w[i] += (S.to[i] - S.w[i])*k; if(S.to[i] === 0 && S.w[i] < 0.002) S.w[i] = 0; }
+    return S.w;
+  }
+  return { state: S, step: step, lead: () => { let b = -1, m = 0.15; for(let i = 0; i < 4; i++) if(S.w[i] > m){ m = S.w[i]; b = i; } return b < 0 ? '' : SKY_MOODS[b]; } };
+}
+// The clouds' pace under a blend (1: their own).
+function skyPace(w){ const Q = NOWLIGHT.NEB.MOOD; return 1 + (Q.SAD_PACE - 1)*w[0] + (Q.CALM_PACE - 1)*w[2] + (Q.HOT_PACE - 1)*w[3]; }
+// The rain: [across 0..1, phase, seconds to fall, length, level] each.
+function skyRain(seed, small){
+  const Q = NOWLIGHT.NEB.MOOD, r = rng(seed || 20261213), out = [], c = small ? Q.RAIN_SMALL : Q.RAIN;
+  for(let i = 0; i < c; i++) out.push([r(), r(), Q.RAIN_S[0] + (Q.RAIN_S[1] - Q.RAIN_S[0])*r(), Q.RAIN_LEN[0] + (Q.RAIN_LEN[1] - Q.RAIN_LEN[0])*r(), 0.35 + 0.65*r()]);
+  return out;
+}
+// The extra sparkles: places in the sky above the strip's height, like the stars' (angle round, angle up, how far), size in points, phase.
+function skySparks(seed, small){
+  const Q = NOWLIGHT.NEB.MOOD, r = rng(seed || 20261214), out = [], c = small ? Q.SPARKS_SMALL : Q.SPARKS;
+  for(let i = 0; i < c; i++) out.push({ a: (r() - 0.5)*3.4, e: 0.04 + 0.95*r(), R: 160 + r()*110, px: Q.SPARK_PX[0] + (Q.SPARK_PX[1] - Q.SPARK_PX[0])*r()*r(), phase: r() });
+  return out;
+}
+function skyRainVS(){ const B = NOWLIGHT.NEB, Q = B.MOOD; return [
+  'attribute vec4 aRain; attribute vec2 aEnd; uniform float uTime, uLevel, uAsp; uniform vec4 uStrip; uniform vec3 uBand; varying float vA;',
+  'void main(){',
+  '  float y = 1.15 - fract(aRain.y + uTime/aRain.z)*1.3 - aEnd.x*aRain.w, sl = ' + GL(Q.RAIN_SLANT) + '/uAsp;',
+  '  float x = aRain.x*(1.0 + sl) - sl + (1.15 - y)*sl;',                                                      // (it leans as it falls)
+  '  float above = y - (uStrip.y + uStrip.z*(x - uStrip.x));',
+  '  float sh = smoothstep(' + GL(B.NEAR[0]) + '*uStrip.w, ' + GL(B.NEAR[1]) + '*uStrip.w + ' + GL(B.RISE) + ', above);',   // only in the sky above the strip: none by the cards
+  '  sh *= 1.0 - uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(y - uBand.x)));',              // ...and none over the page\'s words
+  '  vA = aEnd.y*uLevel*sh*mix(0.15, 1.0, aEnd.x);',
+  '  gl_Position = vec4(x*2.0 - 1.0, y*2.0 - 1.0, 0.0, 1.0); }'].join('\n'); }
+const SKY_RAIN_FS = 'precision mediump float; uniform vec3 uCol; varying float vA;\nvoid main(){ gl_FragColor = vec4(uCol*vA, 1.0); }';
+// The moods' own lines of the clouds' shader: the gas's colour under a blend (uMood: sad, happy, calm, intense; uMoodFx.x the shimmer).
+function skyGradeGL(){ const Q = NOWLIGHT.NEB.MOOD, m = (M, c) => '(' + GL(M[c*3]) + '*c.r + ' + GL(M[c*3 + 1]) + '*c.g + ' + GL(M[c*3 + 2]) + '*c.b)'; return [
+  'vec3 mood(vec3 c){',
+  '  if(uMood.x + uMood.y + uMood.z + uMood.w <= 0.0) return c;',
+  '  float l = dot(c, vec3(0.299, 0.587, 0.114));',
+  '  vec3 sad = vec3(' + m(Q.SAD_MIX, 0) + ', ' + m(Q.SAD_MIX, 1) + ', ' + m(Q.SAD_MIX, 2) + ')*' + GL(1 - Q.SAD_DIM) + ';',
+  '  vec3 hap = vec3(' + m(Q.HAPPY_MIX, 0) + ', ' + m(Q.HAPPY_MIX, 1) + ', ' + m(Q.HAPPY_MIX, 2) + ');',
+  '  vec3 calm = mix(vec3(l), c, ' + GL(1 - Q.CALM_SOFT) + ')*' + GL(1 - Q.CALM_DIM) + ';',
+  '  vec3 hot = max(mix(vec3(l), c, ' + GL(1 + Q.HOT_RICH) + '), 0.0)*' + GL(Q.HOT_GAIN) + '*uMoodFx.x;',
+  '  return c + (sad - c)*uMood.x + (hap - c)*uMood.y + (calm - c)*uMood.z + (hot - c)*uMood.w; }'].join('\n'); }
 const NEB_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // The petals of light in the core's middle, as lines of the clouds' shader: PETALS of them round the middle, each curling as it goes out
 // (uPetal: x their sway, y their curl, z how far they reach), rounded at the tip.
@@ -4302,10 +4662,11 @@ function nebPetals(B){
 }
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec2 uBill; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec2 uBill; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; uniform vec4 uMood; uniform vec2 uMoodFx; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
+  skyGradeGL(),
   'void main(){',
   '  vec2 q = (vUv - 0.5)*vec2(uAsp, 1.0)*uScale;',
   '  vec2 pf = q*' + GL(B.FREQ[0]) + ' + uOff0, pm = q*' + GL(B.FREQ[1]) + ' + uOff1, pn = q*' + GL(B.FREQ[2]) + ' + uOff2;',                       // three depths: far, middle, near
@@ -4347,8 +4708,10 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   ...nebBabies().filter(b => b.big).map(b => "  sg += exp(-dot(qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "), qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "))/" + GL(0.0045*b.px/20) + ");"),
   '  colR += vec3(0.78, 0.55, 1.0)*sg*(0.35 + dM)*' + GL(B.POL_STARGLOW) + ';',   // the large stars light a bubble of gas round them
   '  float mx = max(max(colR.r, colR.g), max(colR.b, 1e-4)); colR *= (1.0 - exp(-mx))/mx;',
-  '  colR += vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.PETAL_COL.map(GL).join(', ') + ')*sr;',                                                                                          // the baby stars' light, over the gas (after the roll-off: it is thin, it never clips)                                         // rolled off softly toward full, its hue kept: never a flat disc, never washed white
-  '  vec3 col = mix(colV, colR, uLook);',
+  '  vec3 lig = vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.PETAL_COL.map(GL).join(', ') + ')*sr;',   // the turning light and the petals, over the gas (after the roll-off: thin, never clipped), and kept out of the moods: they stay just as they are
+  '  vec3 col = mix(mood(colV), mood(colR) + lig, uLook);',
+  '  col += vec3(' + B.MOOD.GOLD.map(GL).join(', ') + ')*smoothstep(0.25, 0.8, far)*(' + GL(B.MOOD.HAZE) + '*uMood.y);',                       // happy: a golden haze in the far gas
+  '  if(uMood.z > 0.001){ vec2 mp = vec2(q.x*0.32 + uMoodFx.y, q.y*1.7); col += vec3(' + B.MOOD.MIST_COL.map(GL).join(', ') + ')*smoothstep(0.42, 0.8, 0.6*n(mp) + 0.4*n(mp*2.3 + 5.1))*(' + GL(B.MOOD.MIST) + '*uMood.z); }',   // calm: faint mist in long low bands
   '  col *= (1.0 - ' + GL(B.LANES) + '*lane*(1.0 - uLook*bloom))   /* (Rose: the dust lanes keep off the core, so the light show is never covered) */*(1.0 + mix(' + GL(B.SWELL) + ', ' + GL(B.SWELL_ROSE) + ', uLook)*uSwell);',
   '  float above = vUv.y - (uStrip.y + uStrip.z*(vUv.x - uStrip.x)), a = ' + GL(B.NEAR[0]) + '*uStrip.w, b = ' + GL(B.NEAR[1]) + '*uStrip.w;',   // (nebShade above is this, in JavaScript)
   '  float dk = mix(' + GL(B.DARK) + ', ' + GL(B.ROSE_DARK) + ', uLook), sh = dk + (1.0 - dk)*smoothstep(a, b + ' + GL(B.RISE) + ', above) + (' + GL(B.BELOW) + ' - dk)*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
@@ -4848,7 +5211,8 @@ function create(THREE, doc, random){
   // whole sky before anything else is drawn; while it is on, Stardust's haze
   // gives way to it.
   const NB = N.NEB;
-  const neb = { on: 0, built: false, t: 0, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, billT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+  const sky = createSkyMood();
+  const neb = { on: 0, built: false, t: 0, td: 0, rain: null, sparks: null, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, billT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
                 off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
@@ -4860,7 +5224,7 @@ function create(THREE, doc, random){
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
       uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uBill: v2(), uPetal: { value: new THREE.Vector3(0, 1.1, 0.15) }, uWide: { value: 0 },
-                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 } } });
+                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 }, uMood: { value: new THREE.Vector4() }, uMoodFx: { value: new THREE.Vector2(1, 0) } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
     neb.pass.scene.add(quad);
@@ -4878,6 +5242,24 @@ function create(THREE, doc, random){
       const smat = new THREE.ShaderMaterial({ vertexShader: NEB_STAR_VS, fragmentShader: NEB_STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
         blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
       neb.stars = new THREE.Points(geo, smat); neb.stars.frustumCulled = false; neb.stars.renderOrder = 0; scene.add(neb.stars); }
+    // Mood sky: the rain (thin lines on the screen, in the sky above the strip) and the extra sparkles (points in the sky, like the stars)
+    { const list = skyRain(0, neb.small), c = list.length, pos = new Float32Array(c*6), rain = new Float32Array(c*8), end = new Float32Array(c*4);
+      for(let i = 0; i < c; i++) for(let v = 0; v < 2; v++){ rain.set(list[i].slice(0, 4), (i*2 + v)*4); end.set([v, list[i][4]], (i*2 + v)*2); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aRain', new THREE.BufferAttribute(rain, 4)); geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 2));
+      const mat = new THREE.ShaderMaterial({ vertexShader: skyRainVS(), fragmentShader: SKY_RAIN_FS, uniforms: { uTime: { value: 0 }, uLevel: { value: 0 }, uAsp: { value: 1 }, uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: { value: new THREE.Vector3() }, uCol: { value: new THREE.Vector3().fromArray(NB.MOOD.RAIN_COL) } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      neb.rain = new THREE.LineSegments(geo, mat); neb.rain.frustumCulled = false; neb.rain.renderOrder = -1.4; neb.rain.visible = false; scene.add(neb.rain); }
+    { const list = skySparks(0, neb.small), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), phase = new Float32Array(c), tw = new Float32Array(c), col = new Float32Array(c*3);
+      for(let i = 0; i < c; i++){ const s = list[i];
+        pos.set([Math.sin(s.a)*Math.cos(s.e)*s.R, Math.sin(s.e)*s.R, -Math.cos(s.a)*Math.cos(s.e)*s.R], i*3);
+        size[i] = s.px; phase[i] = s.phase; tw[i] = 0.85; col.set(NB.MOOD.SPARK_COL, i*3); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1)); geo.setAttribute('aTw', new THREE.BufferAttribute(tw, 1)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.ShaderMaterial({ vertexShader: NEB_STAR_VS, fragmentShader: NEB_STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      neb.sparks = new THREE.Points(geo, mat); neb.sparks.frustumCulled = false; neb.sparks.renderOrder = 0; neb.sparks.visible = false; scene.add(neb.sparks); }
     neb.probe = doc.createElement('canvas'); neb.probe.width = neb.probe.height = 8;
     // the baby stars in the core: points on the screen round the core's place, each with a level of its own
     { const list = nebBabies(), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), lv = new Float32Array(c);
@@ -4921,11 +5303,12 @@ function create(THREE, doc, random){
     const to = o.neb ? 1 : 0;
     if(neb.on !== to){ neb.on += (to - neb.on)*(1 - Math.exp(-dt/NB.FADE_S)); if(Math.abs(to - neb.on) < 0.004) neb.on = to; }
     if(to && !neb.built) nebBuild();
+    const mw = sky.step(dt, o, reduce);                    // Mood sky: the song's mood, as four shares (all 0 with its switch off, or no song)
     if(!neb.built) return;
     const seen = neb.on > 0.002;
     neb.lay.visible = neb.stars.visible = neb.babies.visible = seen;
-    if(!seen){ neb.yaw = null; return; }
-    if(!reduce) neb.t += dt;                               // its drift's own clock: it stands still with Reduce Motion
+    if(!seen){ neb.yaw = null; neb.rain.visible = neb.sparks.visible = false; return; }
+    if(!reduce){ neb.t += dt; neb.td += dt*skyPace(mw); }  // its own clock, and its drift's (the mood sets the clouds' pace): they stand still with Reduce Motion
     const sz = nebSize(canvas.width, canvas.height, neb.small);
     if(sz[0] !== neb.w || sz[1] !== neb.h){ neb.w = sz[0]; neb.h = sz[1]; neb.rt.setSize(neb.w, neb.h); neb.turn = 0; }
     // where the strip is on the screen: a line through its middle either side of the eye's place, and half its height there
@@ -4957,7 +5340,7 @@ function create(THREE, doc, random){
     neb.yaw = yaw; neb.pitch = pitch; neb.c = cam.c;
     const aspect = canvas.width/Math.max(1, canvas.height), tall = clamp01(1/Math.max(0.01, aspect) - 1);
     u.uAsp.value = aspect; u.uScale.value = NB.SCALE*(1 + (NB.TALL - 1)*tall); u.uRes.value.set(neb.w, neb.h);
-    const F = NB.FREQ, slide = (k, ax, dir) => F[k]*(neb.off[ax]*NB.DEPTH[k] + neb.t*NB.DRIFT[k]*dir);   // (a depth's slide across the screen, in its own cloud's units)
+    const F = NB.FREQ, slide = (k, ax, dir) => F[k]*(neb.off[ax]*NB.DEPTH[k] + neb.td*NB.DRIFT[k]*dir);   // (a depth's slide across the screen, in its own cloud's units)
     u.uOff0.value.set(4.3 + slide(0, 0, 1), 2.1 + slide(0, 1, 0.3));
     u.uOff1.value.set(1.7 + slide(1, 0, -0.6), 6.4 + slide(1, 1, 0.8));
     u.uOff2.value.set(8.9 + slide(2, 0, 1), 3.3 + slide(2, 1, -0.45));
@@ -5001,13 +5384,135 @@ function create(THREE, doc, random){
       u.uCore.value.set(NB.CORE_AT[0] - m*Math.tanh(sx/m), NB.CORE_AT[1] - 0.1*Math.tanh(sy/0.1), 1 + (NB.CORE_TALL - 1)*tall); }
     // how bright: less through the butterfly's eye, and through the ending
     neb.eye += (clamp01(o.eye || 0) - neb.eye)*(1 - Math.exp(-dt/NB.EYE_S));
-    neb.level = NB.LEVEL*(1 + (NB.ROSE_LEVEL - 1)*neb.look)*neb.on*Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    const dimBy = Math.min(1 - (1 - NB.EYE)*neb.eye, 1 - (1 - NB.END)*sstep(N.END_EYE[0], N.END_EYE[1], e));
+    neb.level = NB.LEVEL*(1 + (NB.ROSE_LEVEL - 1)*neb.look)*neb.on*dimBy;
+    // Mood sky: the gas's colour, the mist's drift and the shimmer; the rain and the sparkles
+    { const Q = NB.MOOD;
+      u.uMood.value.set(mw[0], mw[1], mw[2], mw[3]);
+      u.uMoodFx.value.set(reduce ? 1 : 1 + Q.SHIMMER*Math.sin(2*Math.PI*Q.SHIMMER_HZ*neb.t), neb.td*Q.MIST_DRIFT);
+      const rain = Q.RAIN_LEVEL*mw[0]*neb.on*dimBy*(1 - cam.wide), ru = neb.rain.material.uniforms;
+      neb.rain.visible = rain > 0.002;
+      if(neb.rain.visible){ ru.uTime.value = neb.t; ru.uLevel.value = rain; ru.uAsp.value = aspect; ru.uStrip.value.copy(u.uStrip.value); ru.uBand.value.copy(u.uBand.value); }
+      const sp = Q.SPARK_LEVEL*mw[1]*neb.on*dimBy, pu = neb.sparks.material.uniforms;
+      neb.sparks.visible = sp > 0.002;
+      if(neb.sparks.visible){ pu.uTime.value = neb.t; pu.uTwinkle.value = reduce ? 0 : 1; pu.uDpr.value = cam.dpr; pu.uLevel.value = sp; } }
     neb.lay.material.uniforms.uLevel.value = neb.level;
     const su = neb.stars.material.uniforms; su.uTime.value = neb.t; su.uTwinkle.value = reduce ? 0 : 1; su.uDpr.value = cam.dpr; su.uLevel.value = neb.on;
     // the clouds' own picture (when the page is short of time: every second frame; they are slow)
     neb.turn++;
     if(neb.turn <= 2 || o.quality === undefined || o.quality >= NB.SKIP_UNDER || neb.turn % 2 === 0){
       renderer.setRenderTarget(neb.rt); renderer.render(neb.pass.scene, neb.pass.cam); renderer.setRenderTarget(null);
+    }
+  }
+
+  // Lyric stars 🏮: a small warm lantern lifts off the lit card as a sung line ends, drifts up and fades into a star
+  // of its own in the sky above the strip; at the song's end faint lines join the stars. All of it is points and thin
+  // ribbons laid on the screen itself: the stars and the lines behind everything but the clouds, the lanterns behind
+  // the film (so one rises from behind the card's top edge, never over a picture). Made the first time a song with
+  // lyrics plays with the switch on: until then nothing of it exists (the scene is as it was, to the pixel).
+  const LS = N.LYRIC;
+  const lst = { sky: createStarSky(), made: false, laid: -1, pts: null, lines: null, lan: null, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, box: [0, 0, 1, 1], swell: createNebSwell(), eye: 0,
+                bandTop: 2, bandMin: 2, from: [0.5, 0.6], strip: [0.5, 0.3, 0, 0.14], shown: 0, tmp: [0, 0, 0, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
+  const lstV = new THREE.Vector3(), lstV2 = new THREE.Vector3();
+  function lstMake(){
+    lst.made = true;
+    const M = LS.MOST, dyn = (a, c) => { const b = new THREE.BufferAttribute(a, c); b.setUsage(THREE.DynamicDrawUsage); return b; };
+    const add = { blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true };
+    { const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', dyn(new Float32Array(M*3), 3)); geo.setAttribute('aSize', dyn(new Float32Array(M), 1)); geo.setAttribute('aLevel', dyn(new Float32Array(M), 1));
+      const mat = new THREE.ShaderMaterial(Object.assign({ vertexShader: LSTAR_VS, fragmentShader: LSTAR_FS, uniforms: { uBox: lst.uBox, uDpr: { value: 1 }, uGrow: { value: 1 }, uCol: { value: new THREE.Vector3().fromArray(LS.COL) } } }, add));
+      lst.pts = new THREE.Points(geo, mat); lst.pts.frustumCulled = false; lst.pts.renderOrder = -1.3; lst.pts.visible = false; scene.add(lst.pts); }
+    { const E = M - 1, geo = new THREE.BufferGeometry(), idx = [];
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(E*12), 3));
+      geo.setAttribute('aA', dyn(new Float32Array(E*8), 2)); geo.setAttribute('aB', dyn(new Float32Array(E*8), 2));
+      const side = new Float32Array(E*4), end = new Float32Array(E*4), ord = new Float32Array(E*4);
+      for(let k = 0; k < E; k++){ side.set([-1, 1, -1, 1], k*4); end.set([0, 0, 1, 1], k*4); ord.fill(k, k*4, k*4 + 4); const v = k*4; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
+      geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1)); geo.setAttribute('aOrd', new THREE.BufferAttribute(ord, 1));
+      geo.setIndex(idx); geo.setDrawRange(0, 0);
+      const mat = new THREE.ShaderMaterial(Object.assign({ vertexShader: LLINE_VS, fragmentShader: LLINE_FS, side: THREE.DoubleSide,
+        uniforms: { uBox: lst.uBox, uRes: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1 }, uGap: { value: new THREE.Vector2(5, 11) }, uDraw: { value: 0 }, uCount: { value: 0 }, uLevel: { value: 0 }, uCol: { value: new THREE.Vector3().fromArray(LS.COL) } } }, add));
+      lst.lines = new THREE.Mesh(geo, mat); lst.lines.frustumCulled = false; lst.lines.renderOrder = -1.35; lst.lines.visible = false; scene.add(lst.lines); }
+    { const A = LS.AIR, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', dyn(new Float32Array(A*3), 3)); geo.setAttribute('aSize', dyn(new Float32Array(A), 1)); geo.setAttribute('aLevel', dyn(new Float32Array(A), 1));
+      const mat = new THREE.ShaderMaterial(Object.assign({ vertexShader: LANTERN_VS, fragmentShader: LANTERN_FS, uniforms: { uDpr: { value: 1 }, uHead: { value: new THREE.Vector3().fromArray(LS.HEAD) } } }, add));
+      lst.lan = new THREE.Points(geo, mat); lst.lan.frustumCulled = false; lst.lan.renderOrder = 1.3; lst.lan.visible = false; scene.add(lst.lan); }
+  }
+  // A frame of it. o.stars: false (the switch is off), null (no lyrics just now), or { title, count, done }.
+  function lstStep(dt, o, L, on, e, reduce){
+    const so = o.stars || null;
+    if(!lst.made){ if(!so || !(so.count > 0)) return; lstMake(); }
+    const aspect = cam.w/Math.max(1, cam.h), tall = aspect < 0.8, K = lst.sky.state;
+    // the box the stars are in: it slides a little with the nebula's core, and ends above the page's own words (the highest they have been this song: it does not breathe line by line)
+    let sx = 0, sy = 0;
+    if(neb.built && neb.on > 0.002){ const c = neb.pass.mat.uniforms.uCore.value; sx = c.x - NB.CORE_AT[0]; sy = NB.CORE_AT[1] - c.y; }
+    const bd = o.band && o.band.bottom > o.band.top ? o.band : null;
+    if(bd) lst.bandMin = Math.min(lst.bandMin, bd.top); else lst.bandMin = 2;
+    lst.bandTop += (lst.bandMin - lst.bandTop)*(1 - Math.exp(-dt/1.5));
+    const box = starBox(tall, lst.bandTop < 1.5 ? lst.bandTop : undefined, sx, sy, lst.box), bw = box[2] - box[0], bh = box[3] - box[1];
+    camera.updateMatrixWorld();
+    at(on.U, LS.FROM, lstV).project(camera);
+    const from = lstV.z < 1 && Math.abs(lstV.x) < 1.2 && Math.abs(lstV.y) < 1.2 ? (lst.from[0] = (lstV.x + 1)/2, lst.from[1] = (1 - lstV.y)/2, lst.from) : null;
+    lst.sky.step(dt, { song: so, left: o.song && o.song.len > 0 ? Math.max(0, o.song.len - o.song.at) : -1, playing: !!o.playing, reduce: reduce, small: lst.small, tall: tall,
+                       can: !!from && on.here > 0.5, U: on.U, from: from, box: box, aspect: aspect });
+    const seen = K.show > 0 && K.n > 0;
+    lst.pts.visible = seen; lst.lines.visible = seen && K.draw > 0; lst.lan.visible = seen && K.air.length > 0;
+    lst.shown = 0;
+    if(!seen) return;
+    const pa = lst.pts.geometry.attributes;
+    if(K.laid !== lst.laid){                                 // another song's sky: its places, and its lines
+      lst.laid = K.laid;
+      const px = lst.small ? LS.PX_SMALL : LS.PX, la = lst.lines.geometry.attributes;
+      for(let i = 0; i < K.n; i++){ pa.position.array.set([K.pts[i][0], K.pts[i][1], 0], i*3); pa.aSize.array[i] = px[0] + (px[1] - px[0])*K.big[i]; }
+      K.links.forEach((l, k) => { const a = K.pts[l[0]], b = K.pts[l[1]]; for(let v = 0; v < 4; v++){ la.aA.array.set(a, k*8 + v*2); la.aB.array.set(b, k*8 + v*2); } });
+      pa.position.needsUpdate = pa.aSize.needsUpdate = la.aA.needsUpdate = la.aB.needsUpdate = true;
+      lst.pts.geometry.setDrawRange(0, K.n); lst.lines.geometry.setDrawRange(0, K.links.length*6);
+    }
+    lst.uBox.value.set(box[0], box[1], bw, bh);
+    // where the strip is on the screen (as the nebula reads it): a star that near it is out
+    at(cam.c - 1.5, 0, lstV).project(camera); at(cam.c + 1.5, 0, lstV2).project(camera);
+    if(lstV.z < 1 && lstV2.z < 1 && Math.abs(lstV2.x - lstV.x) > 0.02){
+      const x0 = (lstV.x + 1)/2, y0 = (lstV.y + 1)/2, x1 = (lstV2.x + 1)/2, y1 = (lstV2.y + 1)/2;
+      lst.strip[0] = (x0 + x1)/2; lst.strip[1] = (y0 + y1)/2; lst.strip[2] = Math.max(-1.5, Math.min(1.5, (y1 - y0)/(x1 - x0)));
+      at(cam.c, 0.5, lstV).project(camera); at(cam.c, -0.5, lstV2).project(camera);
+      lst.strip[3] = Math.max(0.02, Math.min(0.4, Math.abs(lstV.y - lstV2.y)/4));
+    }
+    lst.eye += (clamp01(o.eye || 0) - lst.eye)*(1 - Math.exp(-dt/NB.EYE_S));
+    const all = K.show*(1 - (1 - LS.EYE)*lst.eye), far = sstep(0.3, 0.8, cam.wide);   // (the whole film in view: the strip is no line across the screen any more, and the box is clear of it)
+    const bandOn = bd ? 1 : 0, bandMid = bd ? (bd.top + bd.bottom)/2 : 0, bandHalf = bd ? (bd.bottom - bd.top)/2 : 0;
+    for(let i = 0; i < K.n; i++){
+      const x = box[0] + K.pts[i][0]*bw, y = box[1] + K.pts[i][1]*bh;
+      const above = (1 - y) - (lst.strip[1] + lst.strip[2]*(x - lst.strip[0]));
+      let lv = K.lv[i]*(far + (1 - far)*sstep(LS.STRIP[0]*lst.strip[3], LS.STRIP[1]*lst.strip[3], above));
+      if(bandOn) lv *= sstep(bandHalf, bandHalf + 0.03, Math.abs(y - bandMid));
+      if(!reduce) lv *= 1 - LS.BREATH*(0.5 + 0.5*Math.sin(2*Math.PI*(K.t*K.hz[i] + K.ph[i])));
+      pa.aLevel.array[i] = LS.LEVEL*all*lv*(1 + LS.STAR_GLOW*K.glow);
+      if(pa.aLevel.array[i] > 0.004) lst.shown++;
+    }
+    pa.aLevel.needsUpdate = true;
+    const su = lst.pts.material.uniforms; su.uDpr.value = cam.dpr; su.uGrow.value = 1 + 0.2*K.glow;
+    // the lines (Reduce Motion: they come up together, not drawn one after another)
+    if(lst.lines.visible){
+      const u = lst.lines.material.uniforms;
+      u.uRes.value.set(canvas.width, canvas.height); u.uWidth.value = LS.LINE_PX*cam.dpr; u.uGap.value.set(LS.LINE_GAP[0]*cam.dpr, LS.LINE_GAP[1]*cam.dpr);
+      u.uCount.value = K.links.length; u.uDraw.value = reduce ? 1 : K.draw;
+      u.uLevel.value = LS.LINE_LEVEL*K.line*all*(reduce ? sstep(0, 0.6, K.draw) : 1);
+    }
+    // the lanterns: each from its own card's top edge to its own star; the bass makes them glow a little more
+    const sw = lst.swell.step(dt, o.playing ? (L.glow - N.GLOW_REST)/(1 - N.GLOW_REST) : 0, reduce);
+    if(lst.lan.visible){
+      const a = lst.lan.geometry.attributes, size = (lst.small ? LS.LANTERN_PX_SMALL : LS.LANTERN_PX)*(1 + (LS.LANTERN_FAR - 1)*cam.wide);
+      for(let j = 0; j < LS.AIR; j++){
+        const f = K.air[j];
+        if(!f){ a.aLevel.array[j] = 0; continue; }
+        at(f.U, LS.FROM, lstV).project(camera);
+        if(lstV.z < 1 && Math.abs(lstV.x) < 3 && Math.abs(lstV.y) < 3){ f.x0 = (lstV.x + 1)/2; f.y0 = (1 - lstV.y)/2; }
+        else if(f.x0 < 0){ f.x0 = 0.5; f.y0 = 0.6; }
+        const p = K.pts[f.star], q = lanternAt(f.t, f.x0, f.y0, box[0] + p[0]*bw, box[1] + p[1]*bh, f.ph, aspect, lst.tmp, f.secs);
+        a.position.array.set([q[0], q[1], 0], j*3); a.aSize.array[j] = size*q[2];
+        a.aLevel.array[j] = LS.LANTERN_LEVEL*all*q[3]*(1 + LS.BASS*sw)*(bandOn ? 1 - LS.WORDS*(1 - sstep(bandHalf, bandHalf + 0.05, Math.abs(q[1] - bandMid))) : 1);
+      }
+      a.position.needsUpdate = a.aSize.needsUpdate = a.aLevel.needsUpdate = true;
+      lst.lan.material.uniforms.uDpr.value = cam.dpr;
     }
   }
 
@@ -5049,7 +5554,7 @@ function create(THREE, doc, random){
     }
     end.dist = Math.min(D, N.END_DIST[1]);
   }
-  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song, dust, voice, pace }
+  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song, dust, voice, pace, stars }
   function frame(ctx, now, o){
     if(lost) throw new Error('Now Light: the 3D picture was lost');
     const dt = cam.last ? Math.max(0, Math.min(0.1, (now - cam.last)/1000)) : 0.016;
@@ -5253,6 +5758,7 @@ function create(THREE, doc, random){
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
     trailStep(dt, o, L, on, e, reduce);
     nebStep(dt, o, L, on, e, reduce);
+    lstStep(dt, o, L, on, e, reduce);
     dustStep(dt, gapMs, o, L, e, reduce);
 
     renderer.render(scene, camera);
@@ -5278,15 +5784,16 @@ function create(THREE, doc, random){
   pictures();
   return { frame: frame, kick: light.kick, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
            debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
-                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, trail: trail } };
+                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, sky: sky, trail: trail, stars: lst } };
 }
 
 const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, trailLen: trailLen, trailAt: trailAt,
+              starSeed: starSeed, starLayout: starLayout, starLinks: starLinks, starBox: starBox, starsLit: starsLit, starEnding: starEnding, lanternAt: lanternAt, lanternSecs: lanternSecs, createStarSky: createStarSky,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_RIDER: GHOST_RIDER, RIDER_BONES: RIDER_BONES, riderPose: riderPose, GALLOP: GALLOP, gallopAt: gallopAt, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
               dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
-              nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebBabies: nebBabies, nebSize: nebSize, nebStars: nebStars,
+              nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebBabies: nebBabies, nebSize: nebSize, nebStars: nebStars, nebFS: nebFS, SKY_MOODS: SKY_MOODS, skyKey: skyKey, skyScores: skyScores, skyBlend: skyBlend, createSkyMood: createSkyMood, skyPace: skyPace, skyRain: skyRain, skySparks: skySparks,
               FRAME_W: FRAME_W, WIN_V: WIN_V, TAIL: TAIL,
               photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, LINES: LINES, MORE: MORE, traceAt: traceAt, goldAt: goldAt, smartLines: smartLines, moveAt: moveAt, storyFrom: storyFrom, STILL_PART: STILL_PART, strokePoints: strokePoints, neonDraw: neonDraw, brightSpots: brightSpots, popLevel: popLevel, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
