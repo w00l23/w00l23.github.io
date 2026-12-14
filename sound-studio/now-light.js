@@ -174,6 +174,18 @@
 // Nothing in it turns brighter or dimmer more than three times a second. With
 // Reduce Motion the sparkle is still: no twinkle, no pop, no drift.
 //
+// GLOW TRAIL 🌠 (a switch, on at first: o.trail). The light leaves a soft
+// glow behind it on the strip and round the cards it has passed, fading out
+// over about two and a half cards: warm at the light, cooling into the old
+// film's sepia. It lies behind the film (a short ribbon on the same curve, so
+// it bends with the dance), and the cards are drawn over it: it shows round
+// them, through the film and its sprocket holes, never over a picture.
+//   sparkles    a few, slow: born just behind the light in the film's
+//               margins, drifting off its edge and fading (TRAIL.SPARKS)
+//   the bass    the trail lasts a little longer (eased: it never jumps)
+//   the beat    one soft pulse, never more than three times a second
+// With Reduce Motion it is still: the glow alone, no pulse, no sparkles.
+//
 // HOW IT IS DRAWN. three.js (the copy in vendor/, no outside address), in a
 // WebGL picture of its own that the page lays into its frame. The strip is one
 // ribbon along a curve (dark celluloid, sprocket holes you can see the stars
@@ -452,6 +464,23 @@ const NOWLIGHT = {
     BAND: 0.55,           // the soft dark under the words, at its darkest (so they read over a bright picture)
     FONT: 'italic 500 {px}px "Iowan Old Style", Georgia, "Times New Roman", serif',
   },
+  // Glow Trail 🌠 (a switch, on at first: the page says o.trail; without it nothing of it is drawn, to the pixel)
+  TRAIL: {
+    FADE_S: 0.8,          // the switch eases it in, and out, over about this long
+    LEN: 3.0,             // ← the glow the light leaves behind it fades out over this many frames (it reads over about two and a half)...
+    BASS_LEN: 0.8,        // ...and the bass makes it last this many frames longer (the light's glow, eased: no jump)
+    LEN_S: 1.6,           // seconds for its length to follow the bass
+    LEVEL: 0.30,          // ← how bright it is just behind the light (it is added behind the film: the cards are drawn over it, never under)
+    HALF: 0.66,           // how far across it reaches, of the film's height (0.5: the film's edge): a soft halo just past the edges
+    HEAD: [1.0, 0.68, 0.34],    // warm at the head (the light's orange)...
+    TAIL: [0.62, 0.48, 0.34],   // ...cooling into the old film's sepia as it fades
+    PULSE: 0.32, PULSE_S: 0.6, PULSE_GAP_S: 0.34,   // a beat: this much brighter, settling over PULSE_S; never twice in PULSE_GAP_S (under three times a second)
+    SPARKS: 10, SPARKS_SMALL: 6,   // ← sparkle dust in the trail: this many at most (a small screen: the second)
+    SPARK_LIFE_S: [3.2, 5.0],      // each lives this long, drifting slowly off the strip's edge
+    SPARK_SIZE: 0.07,     // its width, in the scene's units
+    SPARK_LEVEL: 0.55,    // how bright
+    SPARK_ACROSS: [0.40, 0.60],    // where across it is born: in the film's margins (the pictures are within 0.37): never on a picture
+  },
   // Stardust (a switch: the page says o.dust; without it the strip is drawn as it was, to the pixel)
   DUST: {
     FADE_S: 0.9,          // the switch eases it in, and out, over about this long
@@ -612,6 +641,10 @@ function rng(seed){
 }
 
 // ---- The light: where it is, how it glows (no browser needed) ----------------
+// Glow Trail: how many frames behind the light its glow reaches, with the light's glow at `glow` (the bass)
+function trailLen(glow){ const N = NOWLIGHT, T = N.TRAIL; return T.LEN + T.BASS_LEN*clamp01((glow - N.GLOW_REST)/(1 - N.GLOW_REST)); }
+// ...and how bright it is d frames behind the light (0..1 of its LEVEL; the shader's own sum, in JavaScript)
+function trailAt(d, len){ const t = clamp01(d/len); return (1 - t)*(1 - t)*sstep(-0.35, 0.3, d); }
 // Frames a second for a tempo: BEATS beats a frame.
 function paceFor(bpm, playing, reduce){
   const N = NOWLIGHT;
@@ -4089,6 +4122,48 @@ const DUST_STRIP = [
   '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',
   '  return cr(first ? 2.0*pb - pc : uP[i0], pb, pc, last ? 2.0*pc - pb : uP[i3], f) + cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f)*aAcross;',
   '}'].join('\n');
+// Glow Trail: a soft ribbon behind the film, just behind the light (its own
+// short piece of strip, moved along with the light: uOff), placed by the same
+// curve as the film, so it follows the strip's tilt and dance.
+const TRAIL_VS = [
+  'uniform vec3 uP[' + STRIP_M + ']; uniform vec3 uA[' + STRIP_M + ']; uniform vec2 uSpan; uniform float uOff;',
+  'attribute float aU; attribute float aAcross;',
+  'varying vec2 vT; varying float vDist;',
+  'vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return b + 0.5*f*(c - a + f*(2.0*a - 5.0*b + 4.0*c - d + f*(3.0*(b - c) + d - a))); }',
+  'void main(){',
+  '  vT = vec2(-aU, aAcross);',
+  '  float x = clamp((aU + uOff - uSpan.x)*uSpan.y, 0.0, ' + (STRIP_M - 1).toFixed(1) + '), fi = min(floor(x), ' + (STRIP_M - 2).toFixed(1) + '), f = x - fi;',
+  '  int i = int(fi), i0 = i > 0 ? i - 1 : 0, i3 = i < ' + (STRIP_M - 2) + ' ? i + 2 : ' + (STRIP_M - 1) + ';',
+  '  vec3 pb = uP[i], pc = uP[i + 1], ab = uA[i], ac = uA[i + 1];',
+  '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',
+  '  vec3 p = cr(first ? 2.0*pb - pc : uP[i0], pb, pc, last ? 2.0*pc - pb : uP[i3], f) + cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f)*aAcross;',
+  '  vec4 mv = modelViewMatrix*vec4(p, 1.0); vDist = -mv.z; gl_Position = projectionMatrix*mv;',
+  '}'].join('\n');
+const TRAIL_FS = [
+  'precision mediump float;',
+  'uniform float uLen, uLevel, uHalf; uniform vec3 uHead, uTail; uniform vec2 uFog;',
+  'varying vec2 vT; varying float vDist;',
+  'void main(){',
+  '  float d = vT.x, t = clamp(d/uLen, 0.0, 1.0), q = abs(vT.y)/uHalf;',          // d: frames behind the light
+  '  float fall = (1.0 - t)*(1.0 - t)*smoothstep(-0.35, 0.3, d);',                   // (it begins under the light itself, and is gone LEN behind it)
+  '  float w = exp(-q*q*2.4)*(1.0 - smoothstep(0.75, 1.0, q));',
+  '  float fog = 1.0 - smoothstep(uFog.x, uFog.y, vDist);',
+  '  gl_FragColor = vec4(mix(uHead, uTail, smoothstep(0.0, 0.8, t))*(uLevel*fall*w*fog), 1.0);',
+  '}'].join('\n');
+const SPARK_VS = [DUST_STRIP,
+  'attribute float aLevel; attribute float aSize;',
+  'uniform float uScale, uMaxPx; uniform vec2 uFog;',
+  'varying float vA;',
+  'void main(){',
+  '  vec4 mv = modelViewMatrix*vec4(onFilm(), 1.0); float dist = max(0.5, -mv.z);',
+  '  vA = aLevel*(1.0 - smoothstep(uFog.x, uFog.y, dist));',
+  '  gl_PointSize = min(uMaxPx, aSize*uScale/dist);',
+  '  mv.xyz *= 1.0 - 0.08/length(mv.xyz);',
+  '  gl_Position = vA > 0.004 ? projectionMatrix*mv : vec4(2.0, 2.0, 2.0, 1.0);',
+  '}'].join('\n');
+const SPARK_FS = [
+  'precision mediump float; varying float vA;',
+  'void main(){ vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c)*4.0; float a = (exp(-r2*14.0) + 0.25*exp(-r2*3.0))*(1.0 - smoothstep(0.6, 1.0, r2)); gl_FragColor = vec4(vec3(1.0, 0.86, 0.62)*(a*vA), 1.0); }'].join('\n');
 const DUST_VS = (function(){ const D = NOWLIGHT.DUST, R = D.DRIFT; return [DUST_STRIP,
   'attribute vec4 aLook; attribute vec3 aDrift;',                               // its width, its own number, its twinkle's pace, how bright it is; and where it drifts to
   'uniform float uTime, uShim, uLevel, uScale, uMinPx, uMaxPx, uDrift; uniform vec2 uFog;',
@@ -4386,6 +4461,61 @@ function create(THREE, doc, random){
   const mkGlow = order => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true })); s.renderOrder = order; scene.add(s); return s; };
   const glow = mkGlow(1);                                           // (the wide halo that sat round it, a blurred smear over the film, is gone)
   const bloomS = mkGlow(4);                                           // a solo's bloom: over the film, faint and wide
+
+  // Glow Trail: the light leaves a soft glow behind it, on the strip and round the cards it has passed
+  const TR = N.TRAIL, trail = { on: 0, len: TR.LEN, pulse: 0, beat: -1, beatAt: -9, sparks: [], next: 0, mesh: null, pts: null, small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
+  function trailMake(){                                      // made the first time it is switched on: off, nothing of it exists (the scene is as it was, to the pixel)
+    const back = TR.LEN + TR.BASS_LEN + 0.4, geo = ribbon(-back, 0.45, TR.HALF, 48, false);
+    const mat = new THREE.ShaderMaterial({ vertexShader: TRAIL_VS, fragmentShader: TRAIL_FS, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+      uniforms: { uOff: { value: 0 }, uLen: { value: TR.LEN }, uLevel: { value: 0 }, uHalf: { value: TR.HALF }, uHead: { value: new THREE.Vector3().fromArray(TR.HEAD) }, uTail: { value: new THREE.Vector3().fromArray(TR.TAIL) }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+    trail.mesh = new THREE.Mesh(geo, mat); trail.mesh.frustumCulled = false; trail.mesh.renderOrder = 1.2; trail.mesh.visible = false; scene.add(trail.mesh);
+    const k = TR.SPARKS, sgeo = new THREE.BufferGeometry(), dyn = (a, c) => { const b = new THREE.BufferAttribute(a, c); b.setUsage(THREE.DynamicDrawUsage); return b; };
+    sgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(k*3), 3));
+    sgeo.setAttribute('aU', dyn(new Float32Array(k), 1)); sgeo.setAttribute('aAcross', dyn(new Float32Array(k), 1));
+    sgeo.setAttribute('aLevel', dyn(new Float32Array(k), 1)); sgeo.setAttribute('aSize', dyn(new Float32Array(k), 1));
+    const smat = new THREE.ShaderMaterial({ vertexShader: SPARK_VS, fragmentShader: SPARK_FS, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: false, transparent: true,
+      uniforms: { uScale: { value: 1 }, uMaxPx: { value: 24 }, uFog: { value: fog }, uP: strip.uP, uA: strip.uA, uSpan: strip.uSpan } });
+    trail.pts = new THREE.Points(sgeo, smat); trail.pts.frustumCulled = false; trail.pts.renderOrder = 3.7; trail.pts.visible = false; scene.add(trail.pts);
+    for(let j = 0; j < k; j++) trail.sparks.push({ U: 0, a: 0, a0: 0.5, born: -99, life: 1, v: 0, s: 1 });
+  }
+  const trailRnd = rng(20261213);
+  function trailStep(dt, o, L, on, e, reduce){
+    const to = o.trail ? 1 : 0;
+    if(!trail.mesh){ if(!to) return; trailMake(); }
+    if(trail.on !== to){ trail.on += (to - trail.on)*(1 - Math.exp(-dt/TR.FADE_S)); if(Math.abs(to - trail.on) < 0.004) trail.on = to; }
+    const show = trail.on > 0;
+    trail.mesh.visible = trail.pts.visible = show;
+    if(!show){ for(const s of trail.sparks) s.born = -99; return; }
+    // the bass: it lasts a little longer (the light's glow, eased slowly); a beat: one soft pulse
+    const lenTo = trailLen(L.glow);
+    trail.len += (lenTo - trail.len)*(1 - Math.exp(-dt/TR.LEN_S));
+    if(L.beats !== trail.beat){ trail.beat = L.beats; if(!reduce && o.playing && cam.t - trail.beatAt >= TR.PULSE_GAP_S){ trail.beatAt = cam.t; } }
+    trail.pulse = reduce ? 0 : Math.exp(-(cam.t - trail.beatAt)/TR.PULSE_S);
+    const level = TR.LEVEL*trail.on*on.here*(1 - sstep(0.6, 0.95, e))*(1 + TR.PULSE*trail.pulse);   // (the ending's own light takes over)
+    const u = trail.mesh.material.uniforms;
+    u.uOff.value = on.U; u.uLen.value = trail.len; u.uLevel.value = level;
+    // the sparkle dust: born just behind the light, in the film's margins; it drifts slowly outward and back along, and fades
+    const most = trail.small ? TR.SPARKS_SMALL : TR.SPARKS, a = trail.pts.geometry.attributes, mean = (TR.SPARK_LIFE_S[0] + TR.SPARK_LIFE_S[1])/2;
+    if(!reduce && o.playing && on.here > 0.6 && cam.t >= trail.next){
+      const s = trail.sparks.slice(0, most).find(s => cam.t - s.born > s.life);
+      if(s){ const side = trailRnd() < 0.5 ? -1 : 1;
+        s.born = cam.t; s.life = TR.SPARK_LIFE_S[0] + (TR.SPARK_LIFE_S[1] - TR.SPARK_LIFE_S[0])*trailRnd();
+        s.U = on.U - 0.15 - 0.5*trailRnd(); s.a0 = side*(TR.SPARK_ACROSS[0] + (TR.SPARK_ACROSS[1] - TR.SPARK_ACROSS[0])*trailRnd());
+        s.v = side*(0.02 + 0.03*trailRnd()); s.s = 0.6 + 0.8*trailRnd(); }
+      trail.next = cam.t + mean/most*(0.6 + 0.8*trailRnd());
+    }
+    for(let j = 0; j < TR.SPARKS; j++){
+      const s = trail.sparks[j], age = cam.t - s.born, f = age/s.life;
+      if(j >= most || f < 0 || f >= 1){ a.aLevel.array[j] = 0; continue; }
+      a.aU.array[j] = s.U - 0.05*age; a.aAcross.array[j] = s.a0 + s.v*age;
+      const tw = 0.75 + 0.25*Math.sin(cam.t*1.3 + j*2.1);
+      a.aLevel.array[j] = TR.SPARK_LEVEL*trail.on*on.here*Math.sin(Math.PI*f)*tw*Math.exp(-Math.max(0, on.U - a.aU.array[j] - 0.4)/trail.len);
+      a.aSize.array[j] = TR.SPARK_SIZE*s.s;
+    }
+    a.aU.needsUpdate = a.aAcross.needsUpdate = a.aLevel.needsUpdate = a.aSize.needsUpdate = true;
+    trail.pts.material.uniforms.uScale.value = canvas.height/(2*Math.tan(camera.fov*Math.PI/360));
+    trail.pts.material.uniforms.uMaxPx.value = 10*cam.dpr;
+  }
 
   // the ghost side: its smoke and dust (points) and its lines (small flat
   // pictures), drawn after the light's glow and before the film and the frames,
@@ -5121,6 +5251,7 @@ function create(THREE, doc, random){
     bloomS.scale.setScalar(filmH*(3 + 6*L.bloom));
     bloomS.material.opacity = g*overLight(L.bloom);
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
+    trailStep(dt, o, L, on, e, reduce);
     nebStep(dt, o, L, on, e, reduce);
     dustStep(dt, gapMs, o, L, e, reduce);
 
@@ -5147,10 +5278,10 @@ function create(THREE, doc, random){
   pictures();
   return { frame: frame, kick: light.kick, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
            debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
-                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb } };
+                    ghosts: ghosts, ghostClock: gclock, ghost: ghost, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, trail: trail } };
 }
 
-const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight,
+const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, trailLen: trailLen, trailAt: trailAt,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_RIDER: GHOST_RIDER, RIDER_BONES: RIDER_BONES, riderPose: riderPose, GALLOP: GALLOP, gallopAt: gallopAt, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
               silkLevels: silkLevels, silkPhases: silkPhases, silkWater: silkWater, silkGold: silkGold, silkSpecks: silkSpecks, silkDustAt: silkDustAt, SILK_F: SILK_F,
