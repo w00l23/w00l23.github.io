@@ -14,6 +14,11 @@
     --on:rgba(var(--room),0.26); --on-line:rgba(var(--room),0.78); --live:#7df0b4; }
   html,body{margin:0;height:100%;background:#040407;overflow:hidden;font-family:ui-rounded,system-ui,sans-serif;}
   canvas{display:block;position:absolute;top:0;left:0;transform-origin:50% 50%;touch-action:none;}
+  /* A take's shape (9:16, square): the stage is a box of that shape in the middle of the window, and the studio
+     draws as if the box were the screen. Its transform makes it the frame for the fixed things inside it. */
+  #stage{display:contents;}
+  body.shaped #stage{display:block;position:fixed;left:var(--sx);top:var(--sy);width:var(--sw);height:var(--sh);
+    overflow:hidden;transform:translateZ(0);z-index:0;box-shadow:0 0 0 1px rgba(255,255,255,0.2);}
   /* Play mode is played with a held finger: iOS must not take that hold for a text selection
      (Copy / Look Up / Translate over the lanes) or end a hold note with it. Only in play mode:
      the Visuals tab keeps its selectable words, and a field is always selectable. */
@@ -179,6 +184,9 @@
   /* While it's rolling the button stops advertising itself and just reports. */
   #recLenBtn{font-size:11px;}
   #recLenBtn:disabled{opacity:0.35;cursor:not-allowed;}
+  #recShapeBtn{font-size:11px;}
+  #recShapeBtn:disabled{opacity:0.35;cursor:not-allowed;}
+  body.shaped #recShapeBtn{background:var(--on);border-color:var(--on-line);color:#fff;}
   #recBtn.rolling,#recFullBtn.rolling{border-color:var(--on-line);color:#fff;background:var(--on);
     animation:recpulse 1.6s ease-in-out infinite;}
   #recBtn.rolling:hover,#recFullBtn.rolling:hover{background:rgba(var(--room),0.38);}
@@ -468,6 +476,16 @@
     color:var(--mute);font-weight:600;margin-bottom:4px;}
   #queueClear{background:none;border:none;padding:0;color:var(--mute);font-family:inherit;font-size:11px;cursor:pointer;}
   #queueClear:hover{color:#fff;}
+  /* Shuffle and repeat, beside Clear: faint when off, lit in the room's colour when on. */
+  .q-tools{display:flex;align-items:center;gap:4px;}
+  .q-mode{display:flex;align-items:center;justify-content:center;width:24px;height:20px;padding:0;border:1px solid transparent;border-radius:6px;background:none;color:var(--mute);cursor:pointer;}
+  .q-mode[hidden]{display:none;}
+  .q-mode:hover{color:#fff;background:var(--fill);}
+  .q-mode.on{background:var(--on);border-color:var(--on-line);color:#fff;}
+  .q-mode svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .q-mode .one{display:none;}
+  .q-mode.one-song .one{display:inline;}
+  .q-tools #queueClear{margin-left:4px;}
   #queueList{max-height:92px;overflow-y:auto;overscroll-behavior:contain;
     scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.3) rgba(255,255,255,0.06);}
   .q-item{font-size:12px;color:rgba(238,236,246,0.78);padding:4px 6px;border-left:2px solid transparent;border-radius:0 7px 7px 0;cursor:pointer;
@@ -608,6 +626,8 @@
     .lyr-row .add-music,.add-music{min-height:44px;}
     #lyrTime button{min-height:40px;font-size:12px;}
     #queueClear{padding:12px 10px;margin:-12px -10px;}
+    .q-mode{width:34px;height:34px;}
+    .q-tools #queueClear{margin:-12px -10px -12px 4px;}
     .q-item{min-height:40px;padding:0 0 0 6px;font-size:13px;}
     .q-forget{opacity:1;min-width:40px;min-height:40px;font-size:16px;}
     #queueList{max-height:170px;}
@@ -651,7 +671,7 @@
     #lyrTime .lt-lab{flex:1 1 100%;}
     #calBtn{flex:1 1 100%;}
     #recBtn{flex:1 1 0;}
-    #recLenBtn{flex:0 0 46px;}
+    #recLenBtn,#recShapeBtn{flex:0 0 46px;}
     #recFullBtn{flex:1 1 100%;}
     #fxRow .fx-btn{flex:1 1 100%;}
     .shape-btn{font-size:12px;line-height:1.15;padding:3px 4px;}
@@ -702,6 +722,14 @@
   #postcard .pc-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
   #pcNote{flex:none;min-height:14px;text-align:center;font-size:11px;color:rgba(238,236,246,0.8);}
   @media (prefers-reduced-motion: reduce){ #postcard{transition-duration:0.25s;} #pcImg{transform:none;transition:none;} }
+  /* The stage, shaped: what was measured by the window is measured by the box. */
+  body.shaped #lyrics{left:0;font-size:clamp(17px,calc(var(--sw)*0.052),40px);}
+  body.shaped #lyrics .lyr-line{width:calc(var(--sw)*0.88);}
+  body.shaped #lyrics::before{width:var(--sw);}
+  body.shaped #titleCard.big{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(var(--sw) - 28px);}
+  body.shaped #titleCard.big .tc-name{font-size:clamp(17px,calc(var(--sw)*0.05),28px);}
+  body.shaped #lyricsPlain{width:calc(var(--sw)*0.86);}
+  body.shaped #lyricsNudge,body.shaped #note{left:0;}
 </style>
 </head>
 <body>
@@ -736,7 +764,7 @@
     </div>
     <div id="lyrTime" hidden><span class="lt-lab">Timing</span><button class="skip-btn" id="lyrSooner" title="lyrics sooner ([)" aria-label="lyrics sooner">− Sooner</button><span id="lyrShift">0.00 s</span><button class="skip-btn" id="lyrLater" title="lyrics later (])" aria-label="lyrics later">Later +</button></div>
     <div id="queue" hidden>
-      <div class="q-head"><span id="queueCount"></span><button id="queueClear" title="keep only the song that is playing — the others are forgotten here too">Clear</button></div>
+      <div class="q-head"><span id="queueCount"></span><span class="q-tools"><button id="shuffleBtn" class="q-mode" title="shuffle" aria-label="shuffle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.3-1.6 4.6-3.6M13.4 10.6C14.7 8.6 16 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button><button id="repeatBtn" class="q-mode" title="repeat: off" aria-label="repeat: off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v-2a3 3 0 0 1 3-3h13M17 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H4M7 20l-3-3 3-3"/><path class="one" d="M11 11l1.5-1v4.5"/></svg></button><button id="queueClear" title="keep only the song that is playing — the others are forgotten here too">Clear</button></span></div>
       <div id="queueList"></div>
       <div id="queueNote"></div>
     </div>
@@ -871,6 +899,7 @@
     <div class="rec-row" id="recRow">
       <button id="recBtn" disabled title="record a clip from here"><span id="recLabel">◉ Clip 20s</span></button>
       <button id="recLenBtn" class="skip-btn" title="how long a clip is: 15, 20 or 30 seconds, or 1 minute" aria-label="clip length">20s</button>
+      <button id="recShapeBtn" class="skip-btn" title="the shape of the picture and of a clip: the full window, 9:16 for Reels, TikTok and Stories, or square" aria-label="clip shape: full window">Full</button>
       <button id="recFullBtn" disabled title="start the song over and record all of it"><span id="recFullLabel">◉ Full song</span></button>
     </div>
     <div class="rec-row" id="recRow2">
@@ -878,21 +907,46 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last minute" aria-label="stop keeping the last minute">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit (off again the next time the studio opens)">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-16T04:43:00Z" title="when this copy of the studio was last changed"></div>
+    <div id="buildStamp" data-built="2026-12-16T06:47:16Z" title="when this copy of the studio was last changed"></div>
     <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. 🌌 Nebula (under the styles, on at first) fills the dark above the film with gas clouds in three depths that drift slowly past one another, with stars of three sizes (a few twinkle) and faint lanes of dust. The clouds keep to the empty sky: by the cards and the words it stays dark. The bass makes them glow a little, softly; a red card under the light leans them warm and a blue one cool; and through the butterfly's eye they are dimmer. Each press of its switch steps on: Rose (a hot magenta-red core wrapped in a cocoon of dark dust, with baby stars in it and wings of light beaming out through the gas: the bass pulses the core, the singer's voice sweeps the light round, and the treble lights new stars), Violet (deep violet with teal edges), off. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, the clouds hold still, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🏡 Porch Light is a still night over a pond, painted: the Milky Way, a lit porch, a bare tree and the grass in between. It has depth: a slow camera drift slides the picture in layers (the sky hardly, the reeds most), with mist on the pond, fireflies at three depths and a few out-of-focus lights in front; Depth under the styles turns that off. The song gives it small lives. The singer's voice makes the porch light flicker, softly and never fast; the bass warms the fireflies and thickens the mist; each kick lets one ring spread over the pond and bends the reflection under it; the brightest stars twinkle with the treble; smoke rises from the chimney, moths circle the light, the grass sways; a chorus lifts the sky and the porch a little; and at a big moment a shooting star crosses the sky, rarely. On a phone held upright the view slides to the porch and the words keep above the roof. With Reduce Motion it is the still picture with the light steady.</p><p>💌 Song postcard (under Picture, on at first) keeps one still picture of each song. While the song plays the studio watches for its biggest moment (the loudest and brightest, with the bass swelling and a line being sung), and keeps that frame. When the song ends the card fades in over the room: the frame, the song's name and cover, and the line sung then, in the room's own colour. Save keeps it as a picture, Open on phone hands it to the share sheet (AirDrop, Messages…), Close or Esc puts it away, and it leaves by itself when the next song starts. Not in Play mode and not with the mic.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
+<!-- The stage: the scene and what a take paints over it. Full window, the wrapper isn't there at all (display:contents); with a take's shape chosen it is a box of that shape. -->
+<div id="stage">
 <canvas id="c"></canvas>
 <canvas id="bee" hidden aria-hidden="true"></canvas>
 <canvas id="pop" hidden></canvas>
 <div id="vignette" hidden></div>
 <div id="dim"></div>
-<div id="dropHint"><span>Drop to play</span></div>
 
 <div id="lyrics" aria-hidden="true"></div>
 <div id="lyricsPlain" aria-label="lyrics, words only"><div class="lp-cap">Words only · not timed</div><div id="lyricsPlainText"></div></div>
 <div id="bgCredit">Image: NASA/ESA</div>
+<div id="lyricsNudge" aria-live="polite"></div>
+<div id="note" aria-live="polite"></div>
+<div id="titleCard" aria-hidden="true" hidden>   <!-- (the song's name is in the panel for a screen reader) -->
+  <img id="titleCardArt" alt="" hidden>
+  <svg class="tc-wave" viewBox="0 0 58 26"><path class="tc-wave-glow"></path><path class="tc-wave-line"></path></svg>
+  <div class="tc-text"><div class="tc-sub" id="titleCardSub">Now playing</div><div class="tc-name" id="titleCardName"></div><div class="tc-artist" id="titleCardArtist"></div></div>
+</div>
+
+<div id="scoreHud">
+  <div class="scr" id="hudScore">0</div>
+  <div class="bst" id="hudBest"></div>
+  <div class="cmb" id="hudCombo"></div>
+  <div class="jdg" id="hudJudge"></div>
+  <div class="ctl"><button id="hudPause" title="pause (Esc)" aria-label="pause">⏸</button><button id="hudRestart" title="start the song over (R)" aria-label="start the song over">↻</button></div>
+</div>
+<div id="gameWait" aria-live="polite"></div>
+<div id="gamePause" role="dialog" aria-label="Paused">
+  <div class="card">
+    <h3>Paused</h3>
+    <div class="gp-row"><button id="gpResume" class="ts-btn">▶ Resume · Esc</button><button id="gpRestart" class="ts-btn">↻ Restart · R</button></div>
+  </div>
+</div>
+</div><!-- /stage -->
+<div id="dropHint"><span>Drop to play</span></div>
 <div id="trimSheet" hidden role="dialog" aria-modal="true" aria-label="Trim the video, then save it">
   <div class="ts-card">
     <div class="ts-head"><span>✂ Trim, then save</span><button id="tmClose" aria-label="discard the video">×</button></div>
@@ -925,30 +979,8 @@
     </div>
   </div>
 </div>
-<div id="lyricsNudge" aria-live="polite"></div>
-<div id="note" aria-live="polite"></div>
 <div id="updateBar" hidden><button id="updateBtn" title="a newer version of the studio is ready: this loads it (the song stops, and anything not saved is let go)">⟳ Tap to update</button></div>
 
-<div id="titleCard" aria-hidden="true" hidden>   <!-- (the song's name is in the panel for a screen reader) -->
-  <img id="titleCardArt" alt="" hidden>
-  <svg class="tc-wave" viewBox="0 0 58 26"><path class="tc-wave-glow"></path><path class="tc-wave-line"></path></svg>
-  <div class="tc-text"><div class="tc-sub" id="titleCardSub">Now playing</div><div class="tc-name" id="titleCardName"></div><div class="tc-artist" id="titleCardArtist"></div></div>
-</div>
-
-<div id="scoreHud">
-  <div class="scr" id="hudScore">0</div>
-  <div class="bst" id="hudBest"></div>
-  <div class="cmb" id="hudCombo"></div>
-  <div class="jdg" id="hudJudge"></div>
-  <div class="ctl"><button id="hudPause" title="pause (Esc)" aria-label="pause">⏸</button><button id="hudRestart" title="start the song over (R)" aria-label="start the song over">↻</button></div>
-</div>
-<div id="gameWait" aria-live="polite"></div>
-<div id="gamePause" role="dialog" aria-label="Paused">
-  <div class="card">
-    <h3>Paused</h3>
-    <div class="gp-row"><button id="gpResume" class="ts-btn">▶ Resume · Esc</button><button id="gpRestart" class="ts-btn">↻ Restart · R</button></div>
-  </div>
-</div>
 <div id="calSheet" hidden role="dialog" aria-label="Timing tap test">
   <div class="ts-card">
     <div class="ts-head"><span>⏱ Tap test</span><button id="calClose" aria-label="close">×</button></div>
@@ -1010,6 +1042,28 @@ let ctx = mainCtx;
 // nothing from more. The Picture setting in the panel
 // turns it back to one-per-pixel for a machine that needs the headroom.
 let viewW = innerWidth, viewH = innerHeight;
+// The shape of the picture and of a take: the whole window, or a box of a
+// take's shape in the middle of it (`take` is the size such a take is saved at).
+// Never remembered: the studio always opens full.
+const SHAPES = { full: null, tall: { ratio: 9/16, take: [1080, 1920], label: '9:16' }, square: { ratio: 1, take: [1080, 1080], label: '1:1' } };
+let stageShape = 'full', stageX = 0, stageY = 0;   // where the stage sits in the window
+function stageSize(){
+  const shape = SHAPES[stageShape];
+  let w = innerWidth, h = innerHeight;
+  if(shape){ w = Math.min(w, Math.round(h*shape.ratio)); h = Math.min(h, Math.round(w/shape.ratio)); }
+  stageX = Math.floor((innerWidth - w)/2); stageY = Math.floor((innerHeight - h)/2);
+  const st = document.body.style;
+  st.setProperty('--sx', stageX + 'px'); st.setProperty('--sy', stageY + 'px');
+  st.setProperty('--sw', w + 'px'); st.setProperty('--sh', h + 'px');
+  document.body.classList.toggle('shaped', !!shape);
+  return [w, h];
+}
+// An element's place on the stage (the page reports it in the window).
+function stageRect(el){
+  const r = el.getBoundingClientRect();
+  return { left: r.left - stageX, top: r.top - stageY, right: r.right - stageX, bottom: r.bottom - stageY, width: r.width, height: r.height };
+}
+window.studioStage = ()=> ({ x: stageX, y: stageY, w: viewW, h: viewH });   // (for Lumina, a file of its own)
 let renderScale = 1;
 let sharpOn = true;                      // the Picture setting
 let recScaleNow = 0;                     // while a recording rolls: the scale the take asked for
@@ -1147,8 +1201,9 @@ function resize(){
   // 300, and viewW starts out as innerWidth, so testing canvas.width here made
   // the very first call a no-op and the scene stayed 300×150 until the window
   // was resized.)
-  if(applyCanvasSize._w !== undefined && innerWidth === viewW && innerHeight === viewH) return;
-  viewW = innerWidth; viewH = innerHeight;
+  const [w, h] = stageSize();
+  if(applyCanvasSize._w !== undefined && w === viewW && h === viewH) return;
+  viewW = w; viewH = h;
   govReset();           // a new size gets a fresh try at the ceiling
   applyCanvasSize();
   nebulaResizedAt = performance.now();
@@ -1279,6 +1334,7 @@ let coverLean = 0, coverLeanTarget = 0; // degrees the scenes' colour story lean
 let coverHue = null;
 let coverWarm = null;                   // the cover's own main hue when it is a warm one (orange, gold: 20 to 110), which no mood here shows; Rose Black Hole alone reads it (more orange on its inside)
 let coverUrl = '';
+let coverFile = null;                   // the song coverUrl belongs to
 const COVER_LEAN_MAX = 22;
 const coverBtn = document.createElement('div');
 coverBtn.className = 'theme-btn cover-btn';
@@ -1459,6 +1515,8 @@ async function loadSongCover(file){
       coverTheme = [hslHex(h1, 1, 0.55), hslHex(h2, 0.85, 0.6), hslHex(keep(h1 + step*20), 0.8, 0.66), hslHex(keep(h2 - step*25), 0.9, 0.5)];
     }
   }
+  coverFile = file;
+  mediaShow(file);
   coverBtn.style.backgroundImage = coverUrl ? 'url("' + coverUrl + '")' : '';
   coverBtn.textContent = coverUrl ? '' : '♫';
   titleCardArt.hidden = !coverUrl;
@@ -2399,8 +2457,8 @@ const PARALLAX_PX = 12;
 const par = { x: 0, y: 0, tx: 0, ty: 0 };
 window.addEventListener('pointermove', (e)=>{
   if(e.pointerType === 'touch') return;
-  par.tx = Math.max(-1, Math.min(1, (e.clientX/viewW - 0.5)*2));
-  par.ty = Math.max(-1, Math.min(1, (e.clientY/viewH - 0.5)*2));
+  par.tx = Math.max(-1, Math.min(1, ((e.clientX - stageX)/viewW - 0.5)*2));
+  par.ty = Math.max(-1, Math.min(1, ((e.clientY - stageY)/viewH - 0.5)*2));
 });
 function parallaxStep(dt){
   const k = Math.min(1, dt/0.7), tx = reduceMotion ? 0 : par.tx, ty = reduceMotion ? 0 : par.ty;
@@ -2703,7 +2761,7 @@ function lyricsBackStep(dt){
 // Where across the screen the words' middle is: the screen's, or on a phone
 // with the panel open, the right half's (see #lyrics there). A take paints
 // the words where the page has them.
-function lyrMidX(){ const r = lyricsEl.getBoundingClientRect(); return r.width > 0 ? r.left + r.width/2 : viewW/2; }
+function lyrMidX(){ const r = stageRect(lyricsEl); return r.width > 0 ? r.left + r.width/2 : viewW/2; }
 // The shadow, into a take, as it is on the page (see #lyrics::before).
 function paintLyricBackInto(c, S, box){
   const a = box*lyrRead.shown;
@@ -2811,7 +2869,7 @@ function paintCreditInto(c, S){
   if(!bgCredit.classList.contains('on')) return;
   const cs = getComputedStyle(bgCredit), alpha = +cs.opacity;
   if(alpha < 0.01) return;
-  const r = bgCredit.getBoundingClientRect();
+  const r = stageRect(bgCredit);
   c.save();
   c.setTransform(S, 0, 0, S, 0, 0);
   c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
@@ -3786,7 +3844,7 @@ function paintFog(now, s){
 canvas.addEventListener('pointerdown', (e)=>{
   if(!isCurtains(currentShape) || !moodFx.smoke.on || gameMode === 'play') return;
   if(e.clientY < viewH*0.5) return;
-  fogShot(e.clientX < viewW/2 ? 0 : 1);
+  fogShot(e.clientX - stageX < viewW/2 ? 0 : 1);
 });
 
 // ---- Nostalgic: old film ----------------------------------------------------
@@ -4318,6 +4376,8 @@ const queueEl = document.getElementById('queue');
 const queueList = document.getElementById('queueList');
 const queueCount = document.getElementById('queueCount');
 const queueClear = document.getElementById('queueClear');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const repeatBtn = document.getElementById('repeatBtn');
 const queueNote = document.getElementById('queueNote');
 const fsToggle = document.getElementById('fsToggle');
 const vuBassEl = document.getElementById('vuBass');
@@ -4927,6 +4987,17 @@ const REC_LENGTHS = [15, 20, 30, 60];   // ← (the minute was added on his ask)
 function recSpan(s){ return s % 60 ? s + 's' : s/60 + ' min'; }   // how a button says a length: "20s", "1 min"
 let recSeconds = REC_LENGTHS.indexOf(loadPrefs().clipSeconds) >= 0 ? loadPrefs().clipSeconds : 20;
 const recLenBtn = document.getElementById('recLenBtn');
+const recShapeBtn = document.getElementById('recShapeBtn');
+recShapeBtn.onclick = ()=>{
+  const names = Object.keys(SHAPES);
+  stageShape = names[(names.indexOf(stageShape) + 1) % names.length];
+  const shape = SHAPES[stageShape];
+  recShapeBtn.textContent = shape ? shape.label : 'Full';
+  recShapeBtn.setAttribute('aria-label', 'clip shape: ' + (shape ? shape.label : 'full window'));
+  recShapeBtn.blur();
+  // Everything that answers a new window size answers a new shape: the scene, the words, a kept last minute.
+  window.dispatchEvent(new Event('resize'));
+};
 const REC_FULL_MAX_S = 15*60;   // a whole song, but not a whole evening: the take is held in memory until it's saved
 // A take is the screen's own pixels, up to 4K, at sixty frames a second: a
 // copy of the picture on screen, made only when the video needs a frame, so
@@ -5002,6 +5073,7 @@ function recBits(w, h, full){
 // The take's size: the screen's own pixels, inside the limits given; even
 // numbers both ways (an MP4's picture has to be).
 function recTakeSize(maxW, maxPx){
+  if(SHAPES[stageShape]) return SHAPES[stageShape].take.slice();   // a shape has the size its sites ask for (within every limit here)
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   let s = Math.max(dpr, Math.min(2, REC.MIN_W/viewW));
   s = Math.min(s, maxW/viewW, Math.sqrt(maxPx/Math.max(1, viewW*viewH)));
@@ -5743,7 +5815,7 @@ async function startRecording(full){
   const btn = recFull ? recFullBtn : recBtn, label = recFull ? recFullLabel : recLabel;
   btn.classList.add('rolling');
   (recFull ? recBtn : recFullBtn).disabled = true;
-  recLenBtn.disabled = true;
+  recLenBtn.disabled = recShapeBtn.disabled = true;
   const startedAt = performance.now();
   const tick = function(){
     const gone = (performance.now() - startedAt)/1000;
@@ -5859,7 +5931,7 @@ function paintTitleCardInto(c, S){
   if(titleCard.hidden) return;
   const cs = getComputedStyle(titleCard), alpha = +cs.opacity;
   if(alpha < 0.01) return;
-  const r = titleCard.getBoundingClientRect();
+  const r = stageRect(titleCard);
   const room = (cs.getPropertyValue('--room') || '150,140,255').trim(), rad = parseFloat(cs.borderTopLeftRadius) || 14;
   const box = (x, y, w, h, k) => { c.beginPath(); if(c.roundRect) c.roundRect(x, y, w, h, k); else c.rect(x, y, w, h); };
   const GLASS = 'rgba(14,13,22,0.88)';
@@ -5874,12 +5946,12 @@ function paintTitleCardInto(c, S){
   c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.14)'; c.stroke();
   box(r.left + 1, r.top + 1, r.width - 2, r.height - 2, rad - 1); c.strokeStyle = 'rgba(' + room + ',0.12)'; c.stroke();
   if(!titleCardArt.hidden && getComputedStyle(titleCardArt).display !== 'none' && titleCardArt.complete && titleCardArt.naturalWidth){
-    const a = titleCardArt.getBoundingClientRect();
+    const a = stageRect(titleCardArt);
     c.save(); box(a.left, a.top, a.width, a.height, 8); c.clip(); c.drawImage(titleCardArt, a.left, a.top, a.width, a.height); c.restore();
   }
   const svg = titleCard.querySelector('.tc-wave');
   if(nowCard.d && getComputedStyle(svg).display !== 'none' && typeof Path2D === 'function'){
-    const v = svg.getBoundingClientRect(), p = new Path2D(nowCard.d);
+    const v = stageRect(svg), p = new Path2D(nowCard.d);
     c.save(); c.translate(v.left, v.top); c.scale(v.width/58, v.height/26);
     c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgb(' + room + ')';
     c.globalAlpha = alpha*0.22; c.lineWidth = 5; c.stroke(p);
@@ -5889,7 +5961,7 @@ function paintTitleCardInto(c, S){
   c.textBaseline = 'middle';
   for(const el of titleCard.querySelectorAll('.tc-sub, .tc-name, .tc-artist')){
     if(!el.textContent) continue;
-    const ts = getComputedStyle(el), t = el.getBoundingClientRect();
+    const ts = getComputedStyle(el), t = stageRect(el);
     if(ts.display === 'none') continue;
     c.font = ts.fontStyle + ' ' + ts.fontWeight + ' ' + ts.fontSize + ' ' + ts.fontFamily;
     if('letterSpacing' in c) c.letterSpacing = ts.letterSpacing === 'normal' ? '0px' : ts.letterSpacing;   // (a canvas won't take "normal": the label's spacing would carry over)
@@ -5924,7 +5996,7 @@ function recEndUI(say){
   const label = recFull ? recFullLabel : recLabel;
   (recFull ? recFullBtn : recBtn).classList.remove('rolling');
   recBtn.disabled = recFullBtn.disabled = !(audioEl && audioEl.src);
-  recLenBtn.disabled = false;
+  recLenBtn.disabled = recShapeBtn.disabled = false;
   label.textContent = say || (recFull ? REC_FULL_IDLE : recIdle());
   if(say) setTimeout(()=>{ if(!recorder) label.textContent = label === recLabel ? recIdle() : REC_FULL_IDLE; }, 4000);
 }
@@ -7868,8 +7940,9 @@ document.addEventListener('selectstart', (e)=>{
 canvas.addEventListener('pointerdown', (e)=>{
   if(gameMode !== 'play') return;
   const g = laneGeom();
-  if(e.clientX < g.left || e.clientX > g.left + g.laneW*laneCount()) return;
-  const lane = Math.min(laneCount() - 1, Math.floor((e.clientX - g.left)/g.laneW));
+  const px = e.clientX - stageX;
+  if(px < g.left || px > g.left + g.laneW*laneCount()) return;
+  const lane = Math.min(laneCount() - 1, Math.floor((px - g.left)/g.laneW));
   e.preventDefault();
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}   // a mouse let go off the canvas is still heard here (a finger already is)
   lanePointers.set(e.pointerId, lane);
@@ -8698,6 +8771,9 @@ function ensureAudioEngine(){
   audioMediaEl.addEventListener('play', onAudioPlayed);
   for(const ev of ['timeupdate','durationchange','loadedmetadata','seeked','emptied'])
     audioMediaEl.addEventListener(ev, syncTransport);
+  for(const ev of ['play','pause','ended','seeked','durationchange','ratechange','emptied']) audioMediaEl.addEventListener(ev, mediaState);
+  // Stopped or started from outside (headphones out, a call): the button says so.
+  for(const ev of ['play','pause']) audioMediaEl.addEventListener(ev, ()=>{ if(gameMode !== 'play') setPlayingUI(!audioMediaEl.paused); });
   for(const ev of ['play','playing','seeked']) audioMediaEl.addEventListener(ev, lyrLockSoon);   // the moments the clock and the sound can part (see the lyric lock)
   audioEl = audioMediaEl;
   viz = audioViz;
@@ -8744,6 +8820,8 @@ function loadTrack(file){
   chartKind = instrument;   // a new song: its chart will say what it was really made from
   if(gameMode === 'play') stemNoteSync();
   loadSongCover(file);
+  mediaShow(file);
+  mediaAudioType('playback');
   if(lyricsPending && !lyricsForSong(file)) giveLyrics(file, lyricsPending);
   lyricsPending = null;
   showSongLyrics(file);
@@ -8834,6 +8912,7 @@ async function startMic(){
   ensureAudioEngine();
   const actx = viz.audioContext;
   // Inside the tap itself: Safari only lets sound start from a gesture.
+  mediaAudioType('auto');   // (a "playback" session on an iPhone gives the mic nothing)
   try{ actx.resume(); }catch(e){}
   micStarting = true; micUI();
   let stream;
@@ -8853,6 +8932,7 @@ async function startMic(){
   if(actx.state !== 'running'){ try{ await actx.resume(); }catch(e){} }
 
   // Set the song aside, keeping its place.
+  mediaShow(null);
   if(recorder) stopRecording();
   clearTimeout(queueTimer);
   if(audioEl.src && lastFile && queueIdx >= 0){
@@ -8976,8 +9056,84 @@ function addToQueue(fileList){
   playQueueAt(first);
   if(fresh.length) libKeep(fresh);
 }
-function playQueueAt(i){
+// --- Shuffle and repeat ------------------------------------------------------
+// The list keeps its own order (it is the library, and that order is kept);
+// shuffle keeps a second order beside it, `mix`: the songs before the playing
+// one in it have been heard, the ones after it are still to come.
+const REPEAT_MODES = ['off', 'all', 'one'];
+let shuffleOn = loadPrefs().shuffle === true;
+let repeatMode = REPEAT_MODES.includes(loadPrefs().repeat) ? loadPrefs().repeat : 'off';
+let mix = [];
+const curId = ()=> queue[queueIdx] ? libId(queue[queueIdx]) : null;
+// Songs that left the queue are dropped from the mix, songs that joined go
+// somewhere among the ones still to come.
+function mixSync(){
+  const ids = queue.map(libId), have = new Set(ids);
+  mix = mix.filter(id => have.has(id));
+  const cur = curId();
+  if(cur && !mix.includes(cur)) mix.push(cur);
+  const at = mix.indexOf(cur);
+  for(const id of ids) if(!mix.includes(id)) mix.splice(at + 1 + Math.floor(Math.random()*(mix.length - at)), 0, id);
+}
+// A new round: `first` at its head, every other song after it in a new order.
+function mixDeal(first){
+  const rest = queue.map(libId).filter(id => id !== first);
+  for(let i = rest.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  mix = first ? [first, ...rest] : rest;
+}
+// A song chosen by hand goes next in the mix. With the round already heard
+// out, a new one starts from it.
+function mixPick(i){
+  mixSync();
+  const id = libId(queue[i]), cur = curId();
+  if(id === cur) return;
+  if(cur && mix.indexOf(cur) === mix.length - 1){ mixDeal(id); return; }
+  mix.splice(mix.indexOf(id), 1);
+  mix.splice(mix.indexOf(cur) + 1, 0, id);
+}
+// The place in the queue of the song one step on (1) or back (-1). Without
+// `wrap`, -1 once there is nothing further.
+function stepIdx(dir, wrap){
+  if(!queue.length) return -1;
+  if(!shuffleOn){
+    const j = queueIdx + dir;
+    return wrap ? (j + queue.length) % queue.length : (j < queue.length ? j : -1);
+  }
+  mixSync();
+  let j = mix.indexOf(curId()) + dir;
+  if(j < 0 || j >= mix.length){
+    if(!wrap) return -1;
+    if(dir > 0){ mixDeal(mix[mix.length - 1]); j = 1; } else j = mix.length - 1;
+  }
+  return queue.findIndex(f => libId(f) === mix[j]);
+}
+function modeUI(){
+  shuffleBtn.hidden = queue.length < 2;
+  shuffleBtn.classList.toggle('on', shuffleOn);
+  shuffleBtn.setAttribute('aria-pressed', shuffleOn ? 'true' : 'false');
+  repeatBtn.classList.toggle('on', repeatMode !== 'off');
+  repeatBtn.classList.toggle('one-song', repeatMode === 'one');
+  const label = 'repeat: ' + (repeatMode === 'one' ? 'this song' : repeatMode);
+  repeatBtn.title = label;
+  repeatBtn.setAttribute('aria-label', label);
+}
+shuffleBtn.addEventListener('click', ()=>{
+  shuffleOn = !shuffleOn;
+  savePref('shuffle', shuffleOn);
+  if(shuffleOn) mixDeal(curId());
+  modeUI();
+  shuffleBtn.blur();
+});
+repeatBtn.addEventListener('click', ()=>{
+  repeatMode = REPEAT_MODES[(REPEAT_MODES.indexOf(repeatMode) + 1) % REPEAT_MODES.length];
+  savePref('repeat', repeatMode);
+  modeUI();
+  repeatBtn.blur();
+});
+// `inMix`: a step along the shuffled order, not a song picked by hand.
+function playQueueAt(i, inMix){
   if(i < 0 || i >= queue.length) return;
+  if(shuffleOn && !inMix) mixPick(i);
   libWaiting = false;
   queueIdx = i;
   renderQueue();
@@ -8986,20 +9142,30 @@ function playQueueAt(i){
 }
 function skipTrack(dir){
   if(queue.length < 2) return;
-  playQueueAt((queueIdx + dir + queue.length) % queue.length);
+  playQueueAt(stepIdx(dir, true), true);
 }
 // The song ran out on its own: the next one follows after a breath. Not in
-// play mode (the score card is up), and not after the last song.
+// play mode (the score card is up), and after the last song only on repeat.
+// A locked phone or a hidden page gets no breath: nobody is watching the
+// ending, and a silent page may be put to sleep before the timer fires.
 function queueFollowOn(){
   clearTimeout(queueTimer);
-  if(gameMode === 'play' || queueIdx < 0 || queueIdx >= queue.length - 1) return;
-  queueTimer = setTimeout(()=>{ if(audioEl && audioEl.ended) playQueueAt(queueIdx + 1); }, QUEUE_GAP_MS);
+  if(gameMode === 'play' || queueIdx < 0) return;
+  const follow = ()=>{
+    if(!audioEl || !audioEl.ended) return;
+    if(repeatMode === 'one' || (repeatMode === 'all' && queue.length === 1)){ playQueueAt(queueIdx, true); return; }
+    const i = stepIdx(1, repeatMode === 'all');
+    if(i >= 0) playQueueAt(i, true);
+  };
+  if(document.hidden) follow(); else queueTimer = setTimeout(follow, QUEUE_GAP_MS);
 }
 function renderQueue(){
   // The list shows from one song now: it is the library, and a row is where
   // a song is forgotten. Skipping only means something from two.
   queueEl.hidden = !queue.length;
   prevBtn.hidden = nextBtn.hidden = queue.length < 2;
+  modeUI();
+  mediaSkips();
   if(!queue.length){ queueList.textContent = ''; return; }
   queueCount.textContent = (queueIdx + 1) + ' of ' + queue.length;
   queueList.textContent = '';
@@ -9047,12 +9213,17 @@ function onSongUnplayable(){
   const shown = f ? tidyTrackName(f.name) : 'This file';
   const msg = '“' + (shown.length > 30 ? shown.slice(0, 28) + '…' : shown) + '” can’t be played here';
   const i = f ? queue.indexOf(f) : -1;
+  if(shuffleOn) mixSync();
+  const nextId = shuffleOn && i >= 0 ? mix[mix.indexOf(libId(f)) + 1] : null;   // (the next one in the order being followed)
   if(f) libForget([libId(f)]);
   if(i >= 0){
     queue.splice(i, 1);
     if(i < queueIdx) queueIdx--;
   }
-  if(i >= 0 && i < queue.length){        // there's a song after it: that one plays instead
+  const n = nextId ? queue.findIndex(q => libId(q) === nextId) : -1;
+  if(n >= 0){
+    playQueueAt(n, true);
+  }else if(i >= 0 && i < queue.length){        // there's a song after it: that one plays instead
     playQueueAt(i);
   }else{                                  // it was the last (or only) one: stop here
     lastFile = null;
@@ -9456,6 +9627,69 @@ window.addEventListener('drop', (e)=>{
   if(charts.length) stemImport(charts);   // the chart file from tools/stems.py
   const pics = Array.from(e.dataTransfer.files).filter(f => /^image\//i.test(f.type || ''));
   if(pics.length) setBackdropFile(pics[0]);   // a picture goes behind the Curtains
+});
+
+// --- The lock screen and the media keys --------------------------------------
+// The song's name, artist and cover go to the system (a phone's lock screen,
+// the Mac's Now Playing, headphones), and its play, skip and position
+// controls work the studio's own.
+function mediaAction(name, fn){
+  try{ navigator.mediaSession.setActionHandler(name, fn); }catch(e){}   // (no media session, or a browser that doesn't know the action)
+}
+// An iPhone otherwise treats the studio's sound as a web page's: silent with
+// the ring switch off, and stopped when the screen locks. The mic needs it back.
+function mediaAudioType(type){
+  try{ if(navigator.audioSession) navigator.audioSession.type = type; }catch(e){}
+}
+async function mediaShow(file){
+  const ms = navigator.mediaSession;
+  if(!ms || !window.MediaMetadata) return;
+  if(!file){ ms.metadata = null; return; }
+  let tags = {};
+  try{ tags = await readSongTags(file) || {}; }catch(e){}
+  if(file !== lastFile || micOn) return;
+  try{
+    ms.metadata = new MediaMetadata({
+      title: tags.title || groomSongName(file.name),
+      artist: tags.artist || '',
+      artwork: coverFile === file && coverUrl ? [{ src: coverUrl }] : [],
+    });
+  }catch(e){}
+}
+function mediaState(){
+  const ms = navigator.mediaSession;
+  if(!ms) return;
+  const has = !!(audioEl && audioEl.src) && !micOn;
+  ms.playbackState = !has ? 'none' : audioEl.paused ? 'paused' : 'playing';
+  if(!ms.setPositionState) return;
+  const d = has ? audioEl.duration : 0;
+  try{
+    if(isFinite(d) && d > 0) ms.setPositionState({ duration: d, playbackRate: audioEl.playbackRate || 1, position: Math.min(d, audioEl.currentTime) });
+    else ms.setPositionState();
+  }catch(e){}
+}
+// Previous and next are offered only when there is somewhere to go. (No
+// ten-second handlers: an iPhone would show those in their place.)
+function mediaSkips(){
+  const many = queue.length > 1;
+  mediaAction('previoustrack', many ? ()=> skipTrack(-1) : null);
+  mediaAction('nexttrack', many ? ()=> skipTrack(1) : null);
+}
+mediaAction('play', ()=>{
+  if(micOn) stopMic();
+  if(libWaiting){ playQueueAt(queueIdx); return; }
+  if(gameMode === 'play'){ if(run.state === 'paused') resumeRun(); else if(run.state === 'idle' || run.state === 'ended') startRun(); return; }
+  if(!audioEl || !audioEl.src) return;
+  if(viz) viz.resume();
+  audioEl.play().catch(()=>{});
+});
+mediaAction('pause', ()=>{
+  if(gameMode === 'play') pauseRun();
+  else if(audioEl) audioEl.pause();
+});
+mediaAction('seekto', (d)=>{
+  if(gameMode === 'play' || !audioEl || !audioEl.src || !(d.seekTime >= 0)) return;   // the note chart only runs forward
+  audioEl.currentTime = Math.min(d.seekTime, audioEl.duration || d.seekTime);
 });
 
 // --- Transport: where the song is, and how loud ------------------------------
@@ -12176,7 +12410,7 @@ function smokeTint(shape, R, G, B){
 canvas.addEventListener('pointermove', (e)=>{
   if(!isCurtains(currentShape) || reduceMotion) return;
   const now = performance.now();
-  const x = e.clientX/viewW, y = e.clientY/viewH;
+  const x = (e.clientX - stageX)/viewW, y = (e.clientY - stageY)/viewH;
   if(smokeStir && now - smokeStir.at < 200 && now > smokeStir.at){
     const dts = (now - smokeStir.at)/1000;
     // Eased, and capped: a flick across the screen stirs it, it doesn't throw it.
@@ -14240,12 +14474,12 @@ function drawSynapse(now, bassLvl, voiceLvl, trebLvl){
 // phone. Moving over the mesh charges what's under you; pressing fires it.
 canvas.addEventListener('pointermove', (e)=>{
   if(currentShape !== 'Synapse') return;
-  synPointer = {x: e.clientX, y: e.clientY};
+  synPointer = {x: e.clientX - stageX, y: e.clientY - stageY};
 });
 canvas.addEventListener('pointerdown', (e)=>{
   if(currentShape !== 'Synapse' || gameMode === 'play') return;
-  synPointer = {x: e.clientX, y: e.clientY};
-  synapseIgnite(1.15, e.clientX, e.clientY);
+  synPointer = {x: e.clientX - stageX, y: e.clientY - stageY};
+  synapseIgnite(1.15, e.clientX - stageX, e.clientY - stageY);
 });
 canvas.addEventListener('pointerleave', ()=>{ synPointer = null; });
 // ============ end synapse (theme 3) ============
@@ -16340,6 +16574,11 @@ function orbitSimApi(){
   sc.src = 'solar-system.js?v=' + encodeURIComponent((built && built.dataset.built) || document.lastModified || '');
   sc.onload = () => {
     const api = window.SolarBackdrop;
+    if(api && api.canvas){
+      Object.defineProperty(api.canvas, 'clientWidth', { configurable: true, get: ()=> viewW });
+      Object.defineProperty(api.canvas, 'clientHeight', { configurable: true, get: ()=> viewH });
+      api.resize();
+    }
     orbitSim.api = api; orbitSim.state = api ? 'ready' : 'failed';
   };
   sc.onerror = () => { orbitSim.state = 'failed'; };
@@ -21133,7 +21372,7 @@ astroAskBtn.onclick = ()=>{
 // A tap on her: six questions about space; a tap on her again puts them away.
 canvas.addEventListener('pointerdown', (e)=>{
   if(!astroOn || !astro.live || !window.LuminaAstro || !isStorms(currentShape) || gameMode === 'play') return;
-  if(!LuminaAstro.hit(e.clientX, e.clientY)) return;
+  if(!LuminaAstro.hit(e.clientX - stageX, e.clientY - stageY)) return;
   if(LuminaAstro.asking()) LuminaAstro.closeAsk(); else LuminaAstro.ask();
 });
 // Her lines in the help (added here rather than in the dialog's one long line).

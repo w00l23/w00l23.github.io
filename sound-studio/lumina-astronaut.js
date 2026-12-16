@@ -460,14 +460,14 @@ function askUI(){
   if(Q.el) return;
   if(!document.getElementById('astroCss')){ const st = document.createElement('style'); st.id = 'astroCss'; st.textContent = CSS; document.head.appendChild(st); }
   Q.el = document.createElement('div'); Q.el.id = 'astroAsk'; Q.el.hidden = true;
-  document.body.appendChild(Q.el);
+  (document.getElementById('stage') || document.body).appendChild(Q.el);   // her bubbles keep to the picture
   // for a screen reader: one lasting place her answer is put into (a new bubble that arrives full is often not read out)
   Q.say = document.createElement('div'); Q.say.id = 'astroSay'; Q.say.setAttribute('role', 'status'); Q.say.setAttribute('aria-live', 'polite');
   document.body.appendChild(Q.say);
   // a tap anywhere else, or Esc, puts them away
-  window.addEventListener('pointerdown', e => { if(Q.cur && !Q.cur.box.contains(e.target) && !(e.target && e.target.id === 'astroAskBtn') && !hit(e.clientX, e.clientY)) closeAsk(); }, true);
+  window.addEventListener('pointerdown', e => { if(Q.cur && !Q.cur.box.contains(e.target) && !(e.target && e.target.id === 'astroAskBtn') && !hit(e.clientX - stage().x, e.clientY - stage().y)) closeAsk(); }, true);
   window.addEventListener('keydown', e => { if(Q.cur && e.key === 'Escape'){ e.stopPropagation(); closeAsk(); } }, true);
-  window.addEventListener('pointermove', e => { if(e.pointerType === 'mouse'){ MOUSE.x = e.clientX; MOUSE.y = e.clientY; MOUSE.on = true; } }, { capture: true, passive: true });
+  window.addEventListener('pointermove', e => { if(e.pointerType === 'mouse'){ MOUSE.x = e.clientX - stage().x; MOUSE.y = e.clientY - stage().y; MOUSE.on = true; } }, { capture: true, passive: true });
   document.documentElement.addEventListener('pointerleave', () => { MOUSE.on = false; });
   window.addEventListener('blur', () => { MOUSE.on = false; });
   window.addEventListener('resize', () => { if(Q.cur){ Q.cur.w = Q.cur.box.offsetWidth; Q.cur.h = Q.cur.box.offsetHeight; Q.cur.sided = false; } });
@@ -542,7 +542,7 @@ function land(el){ el._t = ''; el.style.transform = ''; el._o = '1.000'; el.styl
 // the top corner's buttons), always whole on the screen and clear of the studio's small now playing card in the corner. Which side is
 // settled once, when it opens; after that it only glides.
 function place(b, dt){
-  const vw = window.innerWidth, vh = window.innerHeight, gap = S.unit*1.2 + 12;
+  const vw = stage().w, vh = stage().h, gap = S.unit*1.2 + 12;
   let floor = vh - 10;
   const card = nowCardBox();   // the studio's "now playing" card, small in the corner
   if(card && S.x - b.w/2 < card.right + 10) floor = Math.min(floor, card.top - 10);
@@ -706,8 +706,11 @@ function follow(){
 function nowCardBox(){
   const el = document.getElementById('titleCard');
   if(!el || el.hidden || el.classList.contains('big') || +el.style.opacity < 0.3) return null;
-  return el.getBoundingClientRect();
+  const r = el.getBoundingClientRect(), o = stage();
+  return { left: r.left - o.x, top: r.top - o.y, right: r.right - o.x, bottom: r.bottom - o.y };
 }
+// The studio's picture within the window (the whole of it, unless a take's shape is chosen).
+function stage(){ return window.studioStage ? window.studioStage() : { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }; }
 
 // --- Their clock -----------------------------------------------------------------
 // The bubbles and the card run on the screen's own clock (requestAnimationFrame),
