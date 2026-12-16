@@ -1281,6 +1281,7 @@ const TAU = Math.PI*2;
 //   bloom    0..1  a solo
 //   strings  four strings' light, each plucked in turn by the bass; quiet 0..1: no bass lately, they play by themselves
 //   voice, rings, drop   the voice, the beats' rings and the last big drop (createMoments); not there: none
+//   beats, beatAge  how many beats the light has counted, and how long ago the last was (seconds)
 // STILL: nothing is happening (a card as it is before the light comes).
 const STILL = { a: 0, w: 0, pulse: 0, bloom: 0, strings: [0, 0, 0, 0], quiet: 1 };
 function sky(g, top, bottom){
@@ -1823,6 +1824,8 @@ function wordsMoving(lines, t){
 //                         box   [x0, y0, x1, y1] round the thing
 //                         draw(g) fills what is cut out (how solid: opacity)
 //                         dark  [lo, hi]: of that, only what is darker than this (a silhouette)
+//                         light [lo, hi]: of that, only what is brighter than this (its lights)
+//                         solid(g) more to cut out, whatever its light (after dark or light)
 //                         grow  the hole is this much wider than the thing
 //   glow                a card whose own lights brighten by themselves (the arch's
 //                       runes) names them here, and they are lifted out of the
@@ -1977,6 +1980,58 @@ const POND_RISE = [[150, 172, 0.8, 0], [252, 170, 0.95, 1.6], [196, 172, 0.7, 3.
 const PATH_LANTERNS = [[104, 250, 1, 0], [215, 220, 0.52, 0.37], [290, 199, 0.4, 0.71]];   // x, y, size, and where in its flicker each is
 const BRIDGE_LANTERNS = [[91.5, 147.5, 1], [119.5, 147.5, 1.1], [276, 149, 0.7], [307.6, 148.5, 0.95]], BRIDGE_MIRROR = [[91.5, 270, 0.9], [119.5, 282, 1], [306.5, 256, 0.8]];
 const BRIDGE_WATER = [158, 206, 262, 241], BRIDGE_DEEP = [84, 241, 322, 296];   // the water under its arch, and the water before it, where its reflection lies
+
+// the last ride (28): a Ferris wheel and a carousel in a snowy park, before the flats
+const WHEEL = [261, 151.3, 50.3];                         // the rim's middle and its radius (the hub sits a little left of it: the wheel is seen a touch from the side)
+const WHEEL_TURN = 15*Math.PI/180;                        // ← how far it turns while the light is on it (the whole story: about ten seconds at 62 BPM)
+const WHEEL_CARS = [[263.2, 105.7], [280.3, 109.5], [294.5, 118.8], [305.5, 131.1], [312.2, 145.7], [313.2, 162.6], [308.6, 177.2], [299.4, 190.3], [286.8, 198.8], [272.5, 202.6],
+                    [257.2, 203.4], [243.1, 198.8], [230.2, 190.3], [220.6, 180.3], [214, 166.5], [212.6, 152.6], [214.5, 138], [220.9, 124.9], [232.2, 114.2], [246.5, 106.9]];
+const CAR_BOX = [-4, -4.6, 4, 4.4];                       // a car, round its middle (it hangs from the rim, and stays upright as the wheel turns)
+const WHEEL_LEGS = [[[255.6, 150], [259, 150], [232.6, 211.5], [228.4, 211.5]], [[256.8, 152], [259.4, 152], [240.6, 202], [237.6, 202]],
+                    [[257.6, 150], [260.6, 150], [279.4, 220.5], [275.6, 220.5]], [[258.4, 152], [261, 152], [283.6, 209.5], [280.6, 209.5]]];
+const WHEEL_SPOKE = 2*Math.PI/20;                         // its twenty spokes: the chase steps one of them a beat
+const CHASE_S = 0.6;                                      // seconds the chase glides a step (under the beats' shortest gap, two turns of the glow: so it never steps back)
+const CAROUSEL = [127.5, 251.5, 33, 16.5];                // the ring of lights under its canopy
+const RIDE_LAMPS = [[23.3, 277.5, 1, 0], [222.5, 240.6, 0.9, 0.37], [353.6, 246.5, 0.9, 0.71]];   // x, y, size, and where in its breath each is
+// a few windows that go out, or come on, once each while the light is on the card: x0, y0, x1, y1, lit at first, when (in its story)
+const RIDE_WINDOWS = [[344, 72.5, 349.6, 77, 1, 0.16], [355.8, 55.1, 361.6, 59.8, 0, 0.3], [64.2, 67.5, 68.4, 71.3, 1, 0.44], [363, 72.2, 368.2, 76.8, 0, 0.58], [56.1, 82, 58.9, 85, 0, 0.72], [358, 89.2, 362.2, 93.2, 1, 0.86]];
+const SNOW = (function(){                                 // the flakes: three depths, and the extra ones a drop brings
+  const r = rng(2828), list = [];
+  const add = (n, size, fall, a, extra) => { for(let j = 0; j < n; j++) list.push({ x: r()*412 - 6, y: -8 + (fall < 300 ? r()*(300 - fall) : 0), fall: fall, s: size*(0.8 + 0.4*r()), a: a, p: r(), w: 2 + 3*r(), q: r(), extra: extra, small: j % 2 }); };
+  add(16, 0.55, 120, 0.5, 0); add(14, 0.95, 210, 0.62, 0); add(10, 1.5, 318, 0.75, 0);
+  add(16, 0.6, 140, 0.5, 1); add(14, 1, 230, 0.62, 1); add(10, 1.6, 318, 0.75, 1);
+  return list;
+})();
+// Where the band of bulbs is (in spokes): one further a beat, gliding there over CHASE_S.
+function chaseStep(beats, age){ return (beats || 0) - 1 + sstep(0, 1, (age === undefined ? 9 : age)/CHASE_S); }
+// The wheel's turn: a point of it at (x, y), turned by t about its middle.
+function wheelAt(x, y, t){ const dx = x - WHEEL[0], dy = y - WHEEL[1], c = Math.cos(t), s = Math.sin(t); return [WHEEL[0] + dx*c - dy*s, WHEEL[1] + dx*s + dy*c]; }
+// The wheel's layers, made once from its cut: the rim and spokes without the cars, each car alone, and the legs (they stand in front and do not turn).
+function wheelParts(doc, c){
+  if(c.ride) return c.ride;
+  const k = c.fg.width/(c.box[2] - c.box[0]), ky = c.fg.height/(c.box[3] - c.box[1]);
+  const ring = doc.createElement('canvas'); ring.width = c.fg.width; ring.height = c.fg.height;
+  const rg = ring.getContext('2d'); rg.drawImage(c.fg, 0, 0);
+  rg.globalCompositeOperation = 'destination-out';
+  for(const q of WHEEL_CARS) rg.fillRect((q[0] + CAR_BOX[0] - c.box[0])*k, (q[1] + CAR_BOX[1] - c.box[1])*ky, (CAR_BOX[2] - CAR_BOX[0])*k, (CAR_BOX[3] - CAR_BOX[1])*ky);
+  const lb = [226, 148, 286, 222], s = c.bg.width/400, sy = c.bg.height/300;
+  const legs = doc.createElement('canvas'); legs.width = Math.ceil((lb[2] - lb[0])*s); legs.height = Math.ceil((lb[3] - lb[1])*sy);
+  const lg = legs.getContext('2d');
+  lg.drawImage(c.bg, lb[0]*s, lb[1]*sy, legs.width, legs.height, 0, 0, legs.width, legs.height);
+  lg.drawImage(c.fg, (c.box[0] - lb[0])*s, (c.box[1] - lb[1])*sy, (c.box[2] - c.box[0])*s, (c.box[3] - c.box[1])*sy);   // (the picture as it was there: its healed place is paler)
+  lg.globalCompositeOperation = 'destination-in'; lg.setTransform(s, 0, 0, sy, -lb[0]*s, -lb[1]*sy);
+  lg.beginPath(); WHEEL_LEGS.forEach(P => poly(lg, P)); lg.fill();
+  const cars = doc.createElement('canvas'); cars.width = c.fg.width; cars.height = c.fg.height;
+  const cg = cars.getContext('2d'), cw = (CAR_BOX[2] - CAR_BOX[0])*k, ch = (CAR_BOX[3] - CAR_BOX[1])*ky;
+  for(const q of WHEEL_CARS){
+    const x = (q[0] - c.box[0])*k, y = (q[1] - c.box[1])*ky, gr = cg.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(0.62, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cg.save(); cg.translate(x, y + 0.2*ky); cg.scale(cw*0.56, ch*0.56); cg.fillStyle = gr; cg.fillRect(-1, -1, 2, 2); cg.restore();
+  }
+  cg.globalCompositeOperation = 'source-in'; cg.drawImage(c.fg, 0, 0);
+  c.ride = { ring: ring, cars: cars, legs: legs, legBox: lb };
+  return c.ride;
+}
 
 const ALIVE = {
   // a piano on a cloud: a light runs along its keys, gold dust and notes rise from its strings toward the Moon
@@ -2456,6 +2511,64 @@ const ALIVE = {
     BRIDGE_MIRROR.forEach((q, j) => { g.save(); g.translate(q[0] + 0.8*Math.sin(TAU*(2*ph + j*0.3)), q[1]); g.scale(1, 1.3); softLight(g, 0, 0, 18*q[2], '255,150,60', a*(0.14 + 0.3*p)); g.restore(); });
     plain(g);
   } },
+  // the last ride: the wheel turns, very slowly, and a band of its bulbs steps round it on the beat; the carousel's lights
+  // swell with the bass; snow falls, more after a drop; the lamps breathe; a few windows go out, or come on
+  '28-last-ride': {
+    cut: { box: [204, 96, 320, 210], grow: 0.8, light: [125, 185],
+           draw: function(g){ g.beginPath(); g.arc(WHEEL[0], WHEEL[1], WHEEL[2] + 2.6, 0, TAU); g.fill(); },
+           solid: function(g){ for(const q of WHEEL_CARS) g.fillRect(q[0] + CAR_BOX[0], q[1] + CAR_BOX[1], CAR_BOX[2] - CAR_BOX[0], CAR_BOX[3] - CAR_BOX[1]); } },
+    paint: function(g, ph, m, c, pic){
+      const a = m.a, p = m.pulse, small = pic.width <= 400;
+      // the windows (behind everything else)
+      if(a > 0.01) for(const q of RIDE_WINDOWS){
+        const u = sstep(q[5], q[5] + 0.05, m.w), lit = q[4] ? 1 - u : u, x = q[0], y = q[1], w = q[2] - q[0], h = q[3] - q[1];
+        if(q[4]){ if(u > 0.01){ g.fillStyle = rgba('30,32,62', 0.92*u*a); g.fillRect(x - 0.3, y - 0.3, w + 0.6, h + 0.6); } }
+        else if(lit > 0.01){
+          g.fillStyle = rgba('236,196,150', 0.9*lit*a); g.fillRect(x, y, w, h);
+          g.fillStyle = rgba('120,92,84', 0.7*lit*a); g.fillRect(x + w/2 - 0.3, y, 0.6, h); g.fillRect(x, y + h*0.45, w, 0.5);
+          lighter(g); softLight(g, x + w/2, y + h/2, 6, '255,190,120', 0.22*lit*a); plain(g);
+        }
+      }
+      // the wheel: its rim and spokes turn, its cars ride round upright, its legs stand in front
+      const t = WHEEL_TURN*sstep(0, 1, m.w);
+      if(a <= 0.01){ thing(g, c, -(c.near || 0), 0, 0, WHEEL[0], WHEEL[1]); return; }   // (still: the wheel as the picture has it)
+      const doc = typeof document !== 'undefined' ? document : null;
+      if(c.fg && doc && c.bg){
+        const P = wheelParts(doc, c), b = c.box;
+        g.save(); g.translate(c.near || 0, 0);
+        g.save(); g.translate(WHEEL[0], WHEEL[1]); g.rotate(t); g.translate(-WHEEL[0], -WHEEL[1]);
+        g.drawImage(P.ring, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.restore();
+        for(const q of WHEEL_CARS){ const at = wheelAt(q[0], q[1], t), cb = [q[0] + CAR_BOX[0], q[1] + CAR_BOX[1], q[0] + CAR_BOX[2], q[1] + CAR_BOX[3]]; piece(g, { fg: P.cars, box: b }, cb, at[0] - q[0], at[1] - q[1], 1); }
+        g.drawImage(P.legs, P.legBox[0], P.legBox[1], P.legBox[2] - P.legBox[0], P.legBox[3] - P.legBox[1]);
+        g.restore();
+      }
+      else thing(g, c, 0, 0, t, WHEEL[0], WHEEL[1]);      // (no page to make its layers in: it turns whole)
+      lighter(g);
+      // ...and a band of its bulbs, a spoke further on each beat (gliding there), the spoke under it lit to the hub
+      const step = chaseStep(m.beats, m.beatAge), at0 = -TAU/4 + 0.3 + t + WHEEL_SPOKE*step;
+      const nb = small ? 5 : 9;
+      for(let k = 0; k < nb; k++){
+        const d = (k - (nb - 1)/2)/((nb - 1)/2), wgt = Math.exp(-2.2*d*d), an = at0 + d*0.42, x = WHEEL[0] + WHEEL[2]*Math.cos(an), y = WHEEL[1] + WHEEL[2]*Math.sin(an);
+        softLight(g, x, y, 5, '255,200,240', 0.2*a*wgt*(0.7 + 0.3*p)); softLight(g, x, y, 1.8, '255,246,228', 0.6*a*wgt);
+      }
+      for(let k = 1; k <= (small ? 3 : 6); k++){ const r = WHEEL[2]*k/(small ? 4 : 7), x = WHEEL[0] - 2.5*(1 - r/WHEEL[2]) + r*Math.cos(at0), y = WHEEL[1] + r*Math.sin(at0); softLight(g, x, y, 1.8, '255,240,226', 0.3*a*(0.4 + 0.6*r/WHEEL[2])); }
+      // the carousel, with the bass
+      const e = 0.25 + 0.75*p;
+      softLight(g, CAROUSEL[0], CAROUSEL[1] - 4, 50, '214,170,255', a*(0.05 + 0.2*p));
+      g.save(); g.translate(CAROUSEL[0], CAROUSEL[1] + 20); g.scale(1, 0.4); softLight(g, 0, 0, 70, '255,196,196', a*(0.06 + 0.18*p)); g.restore();
+      const nc = small ? 12 : 22;
+      for(let k = 0; k < nc; k++){
+        const an = TAU*k/nc, sn = Math.sin(an); if(sn < -0.35) continue;
+        softLight(g, CAROUSEL[0] + CAROUSEL[2]*Math.cos(an), CAROUSEL[1] + CAROUSEL[3]*sn, 2.2 + 0.8*p, '255,232,214', a*(0.12 + 0.36*e)*(0.6 + 0.4*sn));
+      }
+      // the lamps, breathing (amber, and close about the glass)
+      for(const q of RIDE_LAMPS){
+        const f = 0.5 + 0.5*Math.sin(TAU*(ph + q[3]));
+        softLight(g, q[0], q[1], 6*q[2], '255,214,150', a*(0.4 + 0.3*f)); softLight(g, q[0], q[1], (16 + 6*f)*q[2], '255,150,60', a*(0.12 + 0.16*f));
+        g.save(); g.translate(q[0], q[1] + 13*q[2]); g.scale(1, 0.3); softLight(g, 0, 0, 22*q[2], '255,150,70', a*(0.06 + 0.1*f)); g.restore();
+      }
+      plain(g);
+    } },
 };
 // ---- More life under the light ------------------------------------------------
 // Two things on top of a card's own story. ARRIVAL: the few seconds after the
@@ -2853,6 +2966,20 @@ const MORE = {
   '25-lantern-pond': function(g, ph, m){ warmFlies(g, ph, m.a, [[60, 210, 34, 20, 2], [338, 214, 34, 20, 2]]); },
   '26-observatory': function(g, ph, m){ warmFlies(g, ph, m.a, [[140, 224, 34, 18, 2], [300, 240, 36, 20, 3]]); },
   '27-lantern-bridge': function(g, ph, m){ warmFlies(g, ph, m.a, [[172, 214, 30, 14, 1], [290, 226, 30, 18, 2], [60, 220, 30, 18, 1]]); },
+  // the last ride: its snow, three depths, slow; after a drop, more of it for a while (fewer flakes on a phone)
+  '28-last-ride': function(g, ph, m, c){ const a = m.a, small = !!(c && c.bg && c.bg.width <= 400);
+    if(a <= 0.01) return;
+    const heavy = m.drop >= 0 ? sstep(0, 1.5, m.drop)*(1 - sstep(6, NOWLIGHT.MOMENT.DROP_S, m.drop)) : 0;
+    const more = heavy*30;
+    let j = 0;
+    for(const f of SNOW){
+      if(small && f.small) continue;
+      let al = a*f.a;
+      if(f.extra){ al *= clamp01(more - j++); if(al <= 0.01) continue; }
+      const u = frac(ph + f.p), y = f.y + f.fall*u, x = f.x + 5*u + f.w*Math.sin(TAU*(u + f.q));
+      dot(g, x, y, f.s, '236,238,255', al*Math.min(1, u*8)*Math.min(1, (1 - u)*8));
+    }
+  },
 };
 
 // The light lands on a card: its lines draw themselves over the picture, t
@@ -2928,15 +3055,16 @@ function cutOut(doc, pic, cut){
   const mk = (w, h, read) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', read ? { willReadFrequently: true } : undefined)]; };
   const b = cut.box, bx = Math.max(0, Math.floor(b[0]*s)), by = Math.max(0, Math.floor(b[1]*sy)), bw = Math.min(W, Math.ceil(b[2]*s)) - bx, bh = Math.min(H, Math.ceil(b[3]*sy)) - by;
   // the matte: what is cut out, as opacity
-  const [mc, mg] = mk(W, H, !!cut.dark);
+  const [mc, mg] = mk(W, H, !!(cut.dark || cut.light));
   mg.save(); mg.setTransform(s, 0, 0, sy, 0, 0); mg.fillStyle = '#fff'; cut.draw(mg); mg.restore();
-  if(cut.dark){                                            // ...of that, only what is dark
+  if(cut.dark || cut.light){                               // ...of that, only what is dark (light: only what is bright)
     const [, rg] = mk(bw, bh, true);
     rg.drawImage(pic, bx, by, bw, bh, 0, 0, bw, bh);
     const src = rg.getImageData(0, 0, bw, bh).data, im = mg.getImageData(bx, by, bw, bh), d = im.data;
-    for(let k = 0; k < d.length; k += 4) d[k + 3] = Math.round(d[k + 3]*(1 - sstep(cut.dark[0], cut.dark[1], 0.299*src[k] + 0.587*src[k + 1] + 0.114*src[k + 2])));
+    for(let k = 0; k < d.length; k += 4){ const l = 0.299*src[k] + 0.587*src[k + 1] + 0.114*src[k + 2]; d[k + 3] = Math.round(d[k + 3]*(cut.light ? sstep(cut.light[0], cut.light[1], l) : 1 - sstep(cut.dark[0], cut.dark[1], l))); }
     mg.putImageData(im, bx, by);
   }
+  if(cut.solid){ mg.save(); mg.setTransform(s, 0, 0, sy, 0, 0); mg.fillStyle = '#fff'; cut.solid(mg); mg.restore(); }   // ...and all of these, however bright
   const [fg, fgc] = mk(bw, bh);
   fgc.drawImage(pic, bx, by, bw, bh, 0, 0, bw, bh);
   fgc.globalCompositeOperation = 'destination-in'; fgc.drawImage(mc, bx, by, bw, bh, 0, 0, bw, bh);
@@ -3247,6 +3375,13 @@ const LINES = {
     'L 114,190 114,155 124,155 125,190', 'L 87,182 87,153 96,153 96,180', 'L 302,180 302,155 311,155 311,180', 'L 173,178 173,138 179,138 179,178', 'L 221,170 221,133 227,133 227,170', 'L 264,174 264,139 269,139 269,174', '96,156 120,147 150,139 185,135', '96,170 112,165'
   ].concat(LANTERN(91.5, 148, 1), LANTERN(119.5, 148, 1.1), LANTERN(276, 149, 0.7), LANTERN(307.6, 148.5, 0.95),
     ['104,252 140,262 180,272 224,273 260,268 290,256 312,244', '126,272 160,279 200,283 240,279 268,272', 'L 115,245 115,274', 'L 173,250 173,284', 'L 221,250 221,281'], FOREST),
+  '28-last-ride': [
+    'O 261,151.3 50.3', 'O 259.5,151.5 34', 'L 258.5,151.5 258.5,101', 'L 258.5,151.5 308,135', 'L 258.5,151.5 291,192', 'L 258.5,151.5 226,192', 'L 258.5,151.5 213,135',
+    'L 257,151 230.5,211.5', 'L 259.5,151 277.5,220.5', 'L 240,204 276,204 276,214 240,214 240,204',
+    'O 127.5,250.5 33,17', 'L 126.7,229 95,255', 'L 126.7,229 127.5,267.5', 'L 126.7,229 160.5,248', 'O 128.5,271 28,9',
+    'L 23.3,279 25,299', 'L 222.5,242 222.5,262', 'L 353.6,248 352.8,266',
+    'L 0,62.5 87.5,62.5 87.5,126', 'L 173,36 329,36 329,108', 'L 333,42 400,42', 'L 0,37 170,37',
+    'L 193,190 230,206 236,206', 'L 292,207 318,214 318,226', '160,300 190,276 214,256 230,240'],
 };
 // A stroke's points, close enough together to be drawn a piece at a time.
 function strokePoints(s){
@@ -3377,6 +3512,7 @@ const PICTURES = [
   '25-lantern-pond',
   '26-observatory',
   '27-lantern-bridge',
+  '28-last-ride',
 ];
 const PAINTED_SPOTS = { stars: [[92, 70], [196, 92], [286, 132], [150, 54], [262, 80]], bee: [[104, 196], [322, 236], [66, 44], [214, 150]], ocean: [[286, 196], [236, 228], [330, 262], [96, 210]], butterfly: [[120, 90], [300, 70], [340, 170], [60, 150]], guitar: [[290, 110], [322, 70], [110, 214], [214, 150]] };
 const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
@@ -5444,7 +5580,7 @@ function create(THREE, doc, random){
   // A frame's picture, painted at how alive it is just now (0: still). The
   // moment's other numbers are the light's.
   const moments = createMoments();
-  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1, voice: 0, rings: moments.state.rings, drop: -1 };
+  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1, voice: 0, rings: moments.state.rings, drop: -1, beats: 0, beatAge: 9 };
   const beat = { n: 0, k: 0, at: -9 };                      // the last sparkle
   const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
   // the song's words (wordsLayout): whether they are shown, the line last handed over, and the one being written
@@ -6137,7 +6273,7 @@ function create(THREE, doc, random){
     // Only the light's own card is alive (painted every time). A frame a solo's
     // bloom lights, a sepia one, one to come: each is painted once and holds
     // still. With Reduce Motion nothing is alive.
-    life.pulse = clamp01((L.glow - N.GLOW_REST)/(1 - N.GLOW_REST)); life.bloom = L.bloom; life.quiet = L.quiet;
+    life.pulse = clamp01((L.glow - N.GLOW_REST)/(1 - N.GLOW_REST)); life.bloom = L.bloom; life.quiet = L.quiet; life.beats = L.beats; life.beatAge = L.t - L.beatAt;
     { const M = moments.step(dt, { voice: o.voice, beats: L.beats, surge: o.surge, playing: o.playing, reduce: reduce }); life.voice = M.voice; life.drop = M.drop; }
     late.length = 0;
     // a beat: one sparkle, on the light's own card, on one of its own small lights
@@ -6296,7 +6432,7 @@ function create(THREE, doc, random){
                     ghosts: ghosts, ghostClock: gclock, ghost: ghost, boatClock: bclock, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, sky: sky, trail: trail, stars: lst } };
 }
 
-const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, createMoments: createMoments, trailLen: trailLen, trailAt: trailAt,
+const api = { NOWLIGHT: NOWLIGHT, chaseStep: chaseStep, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, createMoments: createMoments, trailLen: trailLen, trailAt: trailAt,
               starSeed: starSeed, starLayout: starLayout, starLinks: starLinks, starBox: starBox, starsLit: starsLit, starEnding: starEnding, lanternAt: lanternAt, lanternSecs: lanternSecs, createStarSky: createStarSky,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_RIDER: GHOST_RIDER, RIDER_BONES: RIDER_BONES, riderPose: riderPose, boatClock: boatClock, GALLOP: GALLOP, gallopAt: gallopAt, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
