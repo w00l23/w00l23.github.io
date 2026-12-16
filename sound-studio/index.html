@@ -503,15 +503,20 @@
   .src-row .add-music{margin:0;}
   .src-row #addMusicBtn{flex:1;min-width:0;}
   .src-row #addMusicBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .src-row #micBtn{width:auto;flex:0 0 auto;padding-left:12px;padding-right:12px;white-space:nowrap;}
-  /* The mic, live: the same soft green as the playing dot. (It was red.) */
-  #micBtn .mic-dot{display:none;width:7px;height:7px;border-radius:50%;background:var(--live);
+  .src-row #micBtn,.src-row #tabBtn{width:auto;flex:0 0 auto;padding-left:12px;padding-right:12px;white-space:nowrap;}
+  .src-row #tabBtn[hidden]{display:none;}
+  /* With the Tab button too there is no room for all three: the song gets its own row. */
+  .src-row:has(#tabBtn:not([hidden])){flex-wrap:wrap;}
+  .src-row:has(#tabBtn:not([hidden])) #addMusicBtn{flex:1 1 100%;}
+  .src-row:has(#tabBtn:not([hidden])) #micBtn,.src-row:has(#tabBtn:not([hidden])) #tabBtn{flex:1 1 0;}
+  /* The mic (or a tab), live: the same soft green as the playing dot. (It was red.) */
+  #micBtn .mic-dot,#tabBtn .mic-dot{display:none;width:7px;height:7px;border-radius:50%;background:var(--live);
     animation:micPulse 1.2s ease-in-out infinite;}
-  #micBtn.live{border-style:solid;border-color:var(--live);background:rgba(125,240,180,0.14);color:#fff;}
-  #micBtn.live .mic-dot{display:inline-block;}
-  #micBtn.wait{opacity:0.7;cursor:progress;}
+  #micBtn.live,#tabBtn.live{border-style:solid;border-color:var(--live);background:rgba(125,240,180,0.14);color:#fff;}
+  #micBtn.live .mic-dot,#tabBtn.live .mic-dot{display:inline-block;}
+  #micBtn.wait,#tabBtn.wait{opacity:0.7;cursor:progress;}
   @keyframes micPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.35;transform:scale(0.7);}}
-  @media (prefers-reduced-motion: reduce){ #micBtn .mic-dot{animation:none;} }
+  @media (prefers-reduced-motion: reduce){ #micBtn .mic-dot,#tabBtn .mic-dot{animation:none;} }
   #songNote{font-size:11px;color:#ecd9ff;margin-top:5px;line-height:1.4;}
   .q-item.cur{color:#fff;border-left-color:rgb(var(--room));background:rgba(var(--room),0.18);}
   #transport{margin-top:9px;display:flex;flex-direction:column;gap:3px;}
@@ -666,7 +671,7 @@
     #scoreHud .ctl{position:absolute;top:4px;right:100%;margin:0 12px 0 0;}   /* an upright phone: pause and restart sit beside the score, up in the corner, not down over the lanes' notes */
     .src-row,.lyr-row,#lyrTime,#calRow,.rec-row,#fxRow{flex-wrap:wrap;}
     .src-row #addMusicBtn,.lyr-row #lyricsBtn,.lyr-row #bgPick{flex:1 1 100%;}
-    .src-row #micBtn{flex:1 1 100%;}
+    .src-row #micBtn,.src-row #tabBtn{flex:1 1 100%;}
     .lyr-row .skip-btn{flex:1 1 0;}
     #lyrTime .lt-lab{flex:1 1 100%;}
     #calBtn{flex:1 1 100%;}
@@ -740,6 +745,7 @@
       <label class="add-music tech-btn" id="addMusicBtn"><span id="addMusicLabel">＋ Add music</span>
         <input type="file" id="audioFile" accept="audio/*,.json,application/json" multiple hidden></label>
       <button class="add-music tech-btn" id="micBtn" title="live mic: the visuals react to the room or your voice (M)" aria-pressed="false"><span class="mic-dot"></span><span id="micLabel">🎤 Mic</span></button>
+      <button class="add-music tech-btn" id="tabBtn" title="another tab’s or app’s sound: the visuals react to YouTube, Spotify or whatever is playing" aria-pressed="false" hidden><span class="mic-dot"></span><span id="tabLabel">🖥 Tab</span></button>
     </div>
     <div id="songNote" role="status" hidden></div>
     <!-- The player sits right under the song: on a phone the panel is two
@@ -907,8 +913,8 @@
       <button id="replayOffBtn" class="skip-btn" hidden title="stop keeping the last minute" aria-label="stop keeping the last minute">×</button>
       <button id="recCleanBtn" class="rec2" aria-pressed="false" title="clean video: the room and the notes only, no words, song card or picture credit (off again the next time the studio opens)">Clean video</button>
     </div>
-    <div id="buildStamp" data-built="2026-12-16T06:47:16Z" title="when this copy of the studio was last changed"></div>
-    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. 🌌 Nebula (under the styles, on at first) fills the dark above the film with gas clouds in three depths that drift slowly past one another, with stars of three sizes (a few twinkle) and faint lanes of dust. The clouds keep to the empty sky: by the cards and the words it stays dark. The bass makes them glow a little, softly; a red card under the light leans them warm and a blue one cool; and through the butterfly's eye they are dimmer. Each press of its switch steps on: Rose (a hot magenta-red core wrapped in a cocoon of dark dust, with baby stars in it and wings of light beaming out through the gas: the bass pulses the core, the singer's voice sweeps the light round, and the treble lights new stars), Violet (deep violet with teal edges), off. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, the clouds hold still, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🏡 Porch Light is a still night over a pond, painted: the Milky Way, a lit porch, a bare tree and the grass in between. It has depth: a slow camera drift slides the picture in layers (the sky hardly, the reeds most), with mist on the pond, fireflies at three depths and a few out-of-focus lights in front; Depth under the styles turns that off. The song gives it small lives. The singer's voice makes the porch light flicker, softly and never fast; the bass warms the fireflies and thickens the mist; each kick lets one ring spread over the pond and bends the reflection under it; the brightest stars twinkle with the treble; smoke rises from the chimney, moths circle the light, the grass sways; a chorus lifts the sky and the porch a little; and at a big moment a shooting star crosses the sky, rarely. On a phone held upright the view slides to the porch and the words keep above the roof. With Reduce Motion it is the still picture with the light steady.</p><p>💌 Song postcard (under Picture, on at first) keeps one still picture of each song. While the song plays the studio watches for its biggest moment (the loudest and brightest, with the bass swelling and a line being sung), and keeps that frame. When the song ends the card fades in over the room: the frame, the song's name and cover, and the line sung then, in the room's own colour. Save keeps it as a picture, Open on phone hands it to the share sheet (AirDrop, Messages…), Close or Esc puts it away, and it leaves by itself when the next song starts. Not in Play mode and not with the mic.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
+    <div id="buildStamp" data-built="2026-12-16T15:13:17Z" title="when this copy of the studio was last changed"></div>
+    <div id="hint" role="dialog" aria-modal="true" aria-labelledby="hintTitle"><button id="hintClose" aria-label="close help">×</button><h3 id="hintTitle">⚡ How it works</h3><p>Add songs — or drop them anywhere on the page — and the first one starts itself. Kicks launch fireworks, the singer's voice blooms a pink heart. Collapse the panel with the – for movie mode 🎬 — and keep an eye on the moon: a shadow cat lives up there. 🐈‍⬛</p><p>🧭 Journey travels between the Curtains, the Tree and Synapse as the song moves.</p><p>🪐 Music Orbit is the real solar system, with every planet where it is today, under the lyrics. Each planet glows with its own part of the song, deep sounds near the Sun and airy ones at the edge. The Sun breathes with the bass, the planets swell a little on the kick, a calm slow song turns it romantic (threads of light between the planets), and a big moment sends a ring out from the Sun and the whole system on a trip, then back: flying through the galaxy, or out to the true distances. Dim in the panel sets how dark it sits behind the words.</p><p>🛰️ Above the Storms is the night side of the Earth from a space station: looking the way it flies: the Milky Way and the stars rising slowly, the airglow along the curve, cloud and golden city lights coming up over the horizon and sliding away underneath, the station across the top. When a song starts the scene opens from black: a thin line of blue-white light grows along the horizon from the right, the Earth and the sky come out of the dark behind it, right to left, and a gold solar wing swings slowly through the corner and away. The singer's voice lifts the airglow, the top end of the song sets the stars twinkling, and the tempo sets the pace. The kick lights the clouds from inside, small soft flashes of lightning: more of them as the song builds, a chain of clouds one after another at a big moment (with a gold glint along the station's wings, and now and then a rare violet sprite over a storm), and only a rare soft glow in a slow song. Aboard, the arm moves between poses now and then and a few small lights come and go. And now and then the sky does something of its own: a shooting star burns across the dark of the Earth just under the horizon (more of them in a song's quiet passages), a thin crescent Moon comes up over the horizon and climbs with the stars, and a satellite crosses the stars with a soft glint. In a song's last half minute the Sun comes up on the horizon, its light spreads across the Earth until the whole view is in daylight on the last note, and then the station flies on into the night again. With Reduce Motion there are no flashes, only a slow faint glow in a cloud now and then, the station holds still, the full view is there from the first note, and there is no ending, no shooting star, no Moon and no satellite.</p><p>🌍 Looking out is the same scene seen the other way: out from between the station's parts, with the Earth overhead in daylight (blue sea, white cloud, the thin blue line of the air along its curve) and black space below. A docked capsule and a module's edge on the left, a tall gold solar wing and a white module on the right, the Cupola along the bottom. The music does what it does in Above the Storms: the kick lights the cloud from inside, a big moment sends a chain across it and a gold glint along the wing, and the singer's voice lifts the line of air. The Earth only drifts. When the Moon is up, its crescent stands in the black below the Earth. With Reduce Motion it is a still frame.</p><p>🪟 Cupola is the same night seen straight down through the Cupola's seven windows: the towns, the cloud and the lightning glide slowly under the glass. The kick lights the cloud from inside, the window frames catch the lightning's light along their edges, a big moment sends a chain across the cloud and a gold glint along the frames, and the singer's voice lifts a faint violet in the air below. Now and then a shooting star burns across under the middle window. With Reduce Motion it is a still frame.</p><p>🌗 One orbit is the night view and the day view in one song. It opens on the night side (Above the Storms, with its reveal), dissolves slowly into the day side (Looking out) when a chorus lands, and comes back to the night when the song quietens. It never leaves a view sooner than half a minute after arriving, a song with no clear sections still goes round, and it is always back on the night side for the song's ending. A guitar solo turns it too, if the song has been split into stems: while the guitar plays and nobody sings, the day side comes in more slowly still, and the station takes the guitar's light: waves of colour run along its solar wings (a toxic green, an electric blue, a hot red, one after another), a thin light in the same colours runs along its edges and lifts with each note, and small sparks drift off the wings into the dark. The harder the guitar plays the more of it there is (a long held note is one long slow swell), and at a solo's peak all three colours are there at once and the wings flicker as if overloaded. The sky and the Earth stay as they are. When the voice comes back the light is gone in a couple of seconds and the view eases home. 🎸 Solos in the panel turns that on or off, and its slider says how readily a solo is found. T turns to the other view by hand. With Reduce Motion both views hold still and only the dissolve between them is left.</p><p>👁 Vision (in Picture) shows any room through another eye. Each press steps on: bee, cat, deep sea, butterfly, off. 🐝 Bee shows the room the way a bee would see it. A bee's eye has no red: reds go dark, and everything is green, blue and violet. The brightest shapes get soft glowing stripes that point to the middle of the screen, like the marks on a flower that lead a bee to the nectar. The stripes breathe gently with the middle of the song, never faster than three times a second. 🐈 Cat is a cat's eye at night: less colour, red gone dull, the dark lifted, and a pale green eye-shine on the brightest shapes. 🐟 Deep sea is an eye that only knows blue: the room by brightness alone, darker toward the bottom, with a sea-green glow like living light. 🦋 Butterfly sees more colour than we do: richer colour, a share of violet, and a soft sheen on the brightest shapes. Every glow breathes the same gentle way; with Reduce Motion they all hold still. Vision is off until you choose an eye, and your choice is remembered.</p><p>🎞️ Now Light is a long strip of film curving through the dark, twenty-one frames of it: five small scenes going round (stars, a bee, the ocean, a butterfly, a guitar against the dusk), then sixteen picture cards (a piano on a cloud, a dance under the moon, a lighthouse, a paper boat, a jar of fireflies, a cassette, an hourglass, balloons…). One warm light travels along the strip. The frame it stands behind is in full colour, and while the light is on it, it comes alive, each in its own way: the hourglass turns over and its star-sand runs down, the paper boat sails across the lake, the balloon rises and sways, the fireflies drift out of their jar, a shooting star crosses the Milky Way over the telescope, the bee flies to the other flower and home again, the butterfly opens its wings, the Moon shimmers on the waves, the guitar's strings light with the bass. Only that one frame moves, and it comes to rest as the light goes on. The frames it has passed are the past: sepia and still, each as its story left it, with a soft grain and a gentle flicker, like an old film, and after a while they go dark again. The frames ahead are still to come: dark and still, their outline only. The song's tempo sets how fast the light travels (a slow song, a slow light), the bass is its glow, and a big solo blooms it wider, so the frames beside it come up in colour too. 🎞 My photos (under the styles) puts pictures of your own on the strip, among the film's own frames: ahead of the light a photo is its outline, under the light it is in full colour (it draws a little nearer, with a soft light in it), and once passed it is sepia; × forgets them. In a song's last half minute every frame comes up in colour, one after another, and the eye draws back until the whole film is in view: on the last note all of it is lit. 🦋 Butterfly ending (under the styles, on at first) lends the ending the butterfly's eye from Vision: the film plays plain, and in the last half minute its colours slowly turn richer and a little violet, with a soft sheen, then back after the last note; an eye you chose yourself in Vision stays as it is. 🌌 Nebula (under the styles, on at first) fills the dark above the film with gas clouds in three depths that drift slowly past one another, with stars of three sizes (a few twinkle) and faint lanes of dust. The clouds keep to the empty sky: by the cards and the words it stays dark. The bass makes them glow a little, softly; a red card under the light leans them warm and a blue one cool; and through the butterfly's eye they are dimmer. Each press of its switch steps on: Rose (a hot magenta-red core wrapped in a cocoon of dark dust, with baby stars in it and wings of light beaming out through the gas: the bass pulses the core, the singer's voice sweeps the light round, and the treble lights new stars), Violet (deep violet with teal edges), off. Nothing flickers more than three times a second. With Reduce Motion the light is slow and even, the clouds hold still, no frame moves (each only fades in as the light arrives), nothing flickers, and at the ending the frames light while the eye stays where it is.</p><p>🏡 Porch Light is a still night over a pond, painted: the Milky Way, a lit porch, a bare tree and the grass in between. It has depth: a slow camera drift slides the picture in layers (the sky hardly, the reeds most), with mist on the pond, fireflies at three depths and a few out-of-focus lights in front; Depth under the styles turns that off. The song gives it small lives. The singer's voice makes the porch light flicker, softly and never fast; the bass warms the fireflies and thickens the mist; each kick lets one ring spread over the pond and bends the reflection under it; the brightest stars twinkle with the treble; smoke rises from the chimney, moths circle the light, the grass sways; a chorus lifts the sky and the porch a little; and at a big moment a shooting star crosses the sky, rarely. On a phone held upright the view slides to the porch and the words keep above the roof. With Reduce Motion it is the still picture with the light steady.</p><p>💌 Song postcard (under Picture, on at first) keeps one still picture of each song. While the song plays the studio watches for its biggest moment (the loudest and brightest, with the bass swelling and a line being sung), and keeps that frame. When the song ends the card fades in over the room: the frame, the song's name and cover, and the line sung then, in the room's own colour. Save keeps it as a picture, Open on phone hands it to the share sheet (AirDrop, Messages…), Close or Esc puts it away, and it leaves by itself when the next song starts. Not in Play mode and not with the mic.</p><p>🎤 Mic turns the visuals onto the room: music from another speaker, a band, or your own voice. Nothing is recorded or sent anywhere, and nothing is played back.</p><p>🖥 Tab (in Chrome on a computer) turns the visuals onto another tab or app: YouTube, Spotify, anything playing. Pick the Chrome tab, or the app under Window, and leave its audio sharing on. It goes on playing as before, and nothing is recorded or sent anywhere.</p><p>♫ Find lyrics looks the playing song up in LRCLIB, a free lyrics library online, and remembers what it finds. Where the library has several timings for the song it takes the one most of them agree on, and never another artist's. Words with no times are shown as they are, still, with nothing lit. Press it again to look again. A .lrc file works too: the .lrc button, or drop it on the page.</p><p>🎶 Mood Mode (under Visual style) makes the picture from the song's mood. It listens to the tempo, the energy, the balance of bass, middle and treble, and how fast the sound changes, all on this device, and blends four moods: calm, sad, epic, dreamy. Each has its own colours, pace, fullness and shapes, and the picture never repeats. In any kind of Curtains the room stays and the mood steers it: its colours, how fast the cords sway, how many light, and its drips and flowers. It remembers each song it has heard (in this browser only): the next time, it starts turning a few seconds before a chorus arrives, and a thin strip under the seek bar shows the song's moods. If the song has lyrics, sad, dreamy, calm or epic words in them lean the mood a little. Off, your style is back as it was.</p><div class="keys"><kbd>space</kbd><span>play / pause</span><kbd>← →</kbd><span>previous / next style</span><kbd>, .</kbd><span>previous / next song</span><kbd>F</kbd><span>fullscreen</span><kbd>C</kbd><span>cinema: everything hides (move the mouse to come back)</span><kbd>⇧C</kbd><span>confetti 🎉</span><kbd>–</kbd><span>collapse the panel</span><kbd>M</kbd><span>live mic on / off 🎤</span><kbd>L</kbd><span>lyrics on / off</span><kbd>[ ]</kbd><span>lyrics sooner / later, 0.1 s (with Shift: 0.5 s)</span><kbd>B</kbd><span>Curtains → Backdrop → Nebula</span><kbd>W</kbd><span>water</span><kbd>T</kbd><span>One orbit: turn to the other view, slowly</span><kbd>D</kbd><span>disco light show</span><kbd>S</kbd><span>smoke</span><kbd>⇧S</kbd><span>a smoke shot (or tap the floor)</span><kbd>N</kbd><span>nostalgic film</span><kbd>⇧P</kbd><span>pop</span><kbd>⇧B</kbd><span>next eye 👁</span><kbd>⇧M</kbd><span>mood mode 🎶</span><kbd>?</kbd><span>this help</span><kbd>S D F · J K L</kbd><span>Play mode: drums · the melody, low to high</span><kbd>V N</kbd><span>Play mode, Hard: two more keys, on the row below</span><kbd>Esc</kbd><span>Play mode: pause / resume</span><kbd>R</kbd><span>Play mode: start the song over</span></div></div>
 <div id="hintScrim"></div>
   </div>
 </div>
@@ -6597,8 +6603,8 @@ function setPlayRouting(withDelay){
   try{ viz.analyser.disconnect(); }catch(err){}
   if(delayNode){ try{ delayNode.disconnect(); }catch(err){} }
   if(micOn){
-    // The mic is listened to, never played: sending it to the speakers would
-    // feed back into the mic. A silent gain keeps the analyser pulled.
+    // A live source is listened to, never played: the mic would feed back, and
+    // a tab already plays itself. A silent gain keeps the analyser pulled.
     viz.analyser.connect(micSilentSink(actx));
     return;
   }
@@ -8879,6 +8885,10 @@ function loadTrack(file){
 //
 // A song that was playing is set aside the way the library keeps one between
 // visits (libWaiting + libResume), so ▶ Play brings it back where it was.
+//
+// Another tab's or app's sound 🖥 (YouTube, Spotify) comes in by the same door:
+// micOn means a live source is on, liveKind says which. The tab goes on
+// playing itself; here it is only listened to, like the room.
 let micOn = false, micStarting = false, micStream = null, micSrc = null, micGain = null, micSink = null;
 let micPeak = 0, micGainDb = 12, micWake = null;
 const MIC_TARGET = 0.45;          // where a song played straight in peaks (overall, 0..1, over a few seconds)
@@ -8886,6 +8896,15 @@ const MIC_GAIN_MIN = -6, MIC_GAIN_MAX = 30;   // dB the auto level may use
 const MIC_FLOOR = 0.06;           // below this the room is just quiet: don't turn the hiss up to meet it
 const micBtn = document.getElementById('micBtn');
 const micLabel = document.getElementById('micLabel');
+const tabBtn = document.getElementById('tabBtn');
+const tabLabel = document.getElementById('tabLabel');
+let liveKind = 'mic', askKind = 'mic';   // the source that is on; the one being asked for
+let liveAsk = 0;                         // counts the asks, so one that was called off is dropped when it answers
+const liveGainDb = { mic: 12, tab: 0 };  // where each source's level starts, then where it was last left
+// Only Chrome and its relatives on a computer hand a tab's sound over (not
+// Safari, a phone, or the Mac app), so the button shows only there.
+tabBtn.hidden = !(navigator.userAgentData && !navigator.userAgentData.mobile && !/Electron/.test(navigator.userAgent)
+  && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 
 function audioLive(){ return micOn || !!(audioEl && audioEl.src && !audioEl.paused && !audioEl.ended); }
 function micSilentSink(actx){
@@ -8893,18 +8912,38 @@ function micSilentSink(actx){
   return micSink;
 }
 function micUI(){
-  micBtn.classList.toggle('live', micOn);
-  micBtn.classList.toggle('wait', micStarting);
-  micBtn.setAttribute('aria-pressed', micOn ? 'true' : 'false');
-  micLabel.textContent = micStarting ? '🎤 …' : micOn ? 'Live' : '🎤 Mic';
+  for(const [btn, label, kind, icon, name] of [[micBtn, micLabel, 'mic', '🎤', 'Mic'], [tabBtn, tabLabel, 'tab', '🖥', 'Tab']]){
+    const on = micOn && liveKind === kind, wait = micStarting && askKind === kind;
+    btn.classList.toggle('live', on);
+    btn.classList.toggle('wait', wait);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    label.textContent = wait ? icon + ' …' : on ? 'Live' : icon + ' ' + name;
+  }
 }
-function toggleMic(){ if(micOn) stopMic(); else startMic(); }
+function toggleLive(kind){ if(micOn && liveKind === kind) stopMic(); else startLive(kind); }
+function toggleMic(){ toggleLive('mic'); }
 micBtn.addEventListener('click', ()=>{ toggleMic(); micBtn.blur(); });
+tabBtn.addEventListener('click', ()=>{ toggleLive('tab'); tabBtn.blur(); });
 
-async function startMic(){
-  if(micOn || micStarting) return;
+async function askTabSound(){
+  // Chrome gives no sound without a picture; the picture is dropped at once.
+  const focus = window.CaptureController ? new CaptureController() : null;
+  const opts = {
+    video: { displaySurface: 'browser' },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude',
+  };
+  if(focus) opts.controller = focus;
+  const stream = await navigator.mediaDevices.getDisplayMedia(opts);
+  try{ focus.setFocusBehavior('no-focus-change'); }catch(e){}   // stay here: Chrome would jump to the tab just picked
+  for(const t of stream.getVideoTracks()) t.stop();
+  return stream;
+}
+
+async function startLive(kind){
+  if(micStarting) return;
   const md = navigator.mediaDevices;
-  if(!md || !md.getUserMedia){
+  if(kind === 'mic' && (!md || !md.getUserMedia)){
     songNote(window.isSecureContext ? 'This browser can’t use a microphone' : 'The mic needs the app or an https:// page');
     return;
   }
@@ -8914,22 +8953,36 @@ async function startMic(){
   // Inside the tap itself: Safari only lets sound start from a gesture.
   mediaAudioType('auto');   // (a "playback" session on an iPhone gives the mic nothing)
   try{ actx.resume(); }catch(e){}
-  micStarting = true; micUI();
+  askKind = kind; micStarting = true; micUI();
+  const ask = ++liveAsk;
   let stream;
   try{
     // The phone's voice-call clean-up (echo cancelling, noise gating, its own
     // level riding) eats music, so it is all switched off.
-    stream = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    stream = kind === 'tab' ? await askTabSound()
+      : await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
   }catch(err){
+    if(ask !== liveAsk) return;
     micStarting = false; micUI();
     const n = err && err.name;
+    if(kind === 'tab'){ if(n !== 'NotAllowedError') songNote('The tab’s sound couldn’t start'); return; }   // (Cancel says nothing)
     songNote(n === 'NotAllowedError' || n === 'SecurityError'
       ? 'The mic is blocked: allow it for Sound Studio in Settings, then tap 🎤 again'
       : n === 'NotFoundError' ? 'No microphone found' : 'The mic couldn’t start');
     return;
   }
+  if(ask !== liveAsk){ for(const t of stream.getTracks()) t.stop(); return; }   // called off while it was being asked for
   micStarting = false;
+  if(!stream.getAudioTracks().length){
+    for(const t of stream.getTracks()) t.stop();
+    micUI();
+    songNote('No sound came with that: pick a tab or app window and turn its audio sharing on');
+    return;
+  }
   if(actx.state !== 'running'){ try{ await actx.resume(); }catch(e){} }
+  stopMic();   // one live source at a time
+  liveKind = kind;
+  micGainDb = liveGainDb[kind];
 
   // Set the song aside, keeping its place.
   mediaShow(null);
@@ -8959,7 +9012,7 @@ async function startMic(){
   setPlayRouting(false);
   for(const t of stream.getAudioTracks()) t.addEventListener('ended', stopMic);   // unplugged, or taken by a call
 
-  trackHueShift = hashHue('live mic');
+  trackHueShift = hashHue('live ' + kind);
   freshScene();
   viz.reset();
   viz.setSensitivity(DETECTOR_SENSITIVITY);
@@ -8973,9 +9026,10 @@ async function startMic(){
 }
 
 function stopMic(){
-  if(micStarting){ micStarting = false; micUI(); }
+  if(micStarting){ micStarting = false; liveAsk++; micUI(); }
   if(!micOn) return;
   micOn = false;
+  liveGainDb[liveKind] = micGainDb;
   try{ micSrc.disconnect(); }catch(e){}
   try{ micGain.disconnect(); }catch(e){}
   for(const t of micStream.getTracks()){ t.removeEventListener('ended', stopMic); t.stop(); }   // the mic light goes off
@@ -8997,7 +9051,7 @@ function stopMic(){
 function micAutoLevel(overall, dt){
   if(!micOn || !micGain) return;
   micPeak = Math.max(overall, micPeak*Math.exp(-dt/6));
-  if(micPeak < MIC_FLOOR && micGainDb >= 12) return;
+  if(micPeak < MIC_FLOOR && (liveKind === 'tab' || micGainDb >= 12)) return;   // (a paused tab is true silence: leave the level be)
   // The analyser reads in decibels over 70 dB, so a dB of gain moves the
   // reading by about 1/70.
   const err = (MIC_TARGET - micPeak)*70;
