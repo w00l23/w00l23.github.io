@@ -271,6 +271,13 @@ const NOWLIGHT = {
             BEAT_GAP: 0.4, BEAT_S: 0.25 },                                                 // the pen's tip glows on a beat: no more often than BEAT_GAP, dying away over BEAT_S
   // beats: a sparkle on one of the light's card's own small lights
   POP: { GAP_S: 0.55, LIFE_S: 1.8, SPOTS: 10 },
+  // what a card may take from the song besides the glow (createMoments): the voice, the beats' rings, a big drop
+  MOMENT: {
+    VOICE_AVG_S: 6, VOICE_GAIN: 5, VOICE_MID: 0.35,   // the voice is read against its own last VOICE_AVG_S seconds, this many times over, about VOICE_MID
+    VOICE_S: [0.35, 0.9],                             // ← seconds: how softly it comes up, and lets go (and it may turn only once in TURN_MS)
+    RING_GAP_S: 1.2, RING_S: 3.4,                     // ← a beat's ring on the water: no sooner than this after the last one, and how long it spreads (so three at once at the most)
+    DROP_S: 13,                                       // ← how long the lanterns a big drop lets go are rising (a drop within this of the last one is let pass)
+  },
   LOOP_S: 8,             // seconds for what loops in the light's card to come round (slower as the card is less lit)
   // coming alive: the light's own card
   STORY: 1.24,           // ← a card's story runs while the light crosses this many frames, the card in the middle (at 62 BPM: about ten seconds)
@@ -909,6 +916,36 @@ function createLight(random){
   }
   return { state: S, step: step, kick: kick };
 }
+// What the cards of the forest pond take from the song besides the light's
+// glow. step(dt, { voice, beats, surge, playing, reduce }): voice 0..1, the
+// page's; beats, how many the light has counted; surge, when the page last heard
+// a big section land (any number that grows: only its change is read). Returns
+//   voice  0..1  the voice, soft, against its own last few seconds
+//   rings  how old each beat's ring is, in seconds (the newest last)
+//   drop   how long ago the last big drop was, in seconds (-1: none lately)
+function createMoments(){
+  const N = NOWLIGHT, M = N.MOMENT, S = { voice: 0, rings: [], drop: -1, avg: -1, dir: 0, turnAt: -1e9, t: 0, beats: -1, surge: null };
+  function step(dt, o){
+    S.t += dt;
+    const on = !!o.playing && !o.reduce, vo = on ? clamp01(o.voice || 0) : 0;
+    if(on) S.avg = S.avg < 0 ? vo : S.avg + (vo - S.avg)*(1 - Math.exp(-dt/M.VOICE_AVG_S));
+    const want = on && vo > 0.02 ? clamp01(M.VOICE_MID + (vo - S.avg)*M.VOICE_GAIN) : 0;
+    let dir = want > S.voice + 0.01 ? 1 : want < S.voice - 0.01 ? -1 : 0;
+    if(dir && dir !== S.dir){ if((S.t - S.turnAt)*1000 >= N.TURN_MS){ S.dir = dir; S.turnAt = S.t; } else dir = 0; }
+    if(dir) S.voice += (want - S.voice)*(1 - Math.exp(-dt/M.VOICE_S[dir > 0 ? 0 : 1]));
+    for(let j = 0; j < S.rings.length; j++) S.rings[j] += dt;
+    while(S.rings.length && S.rings[0] >= M.RING_S) S.rings.shift();
+    const beats = o.beats || 0;
+    if(S.beats >= 0 && beats !== S.beats && on && (!S.rings.length || S.rings[S.rings.length - 1] >= M.RING_GAP_S)) S.rings.push(0);
+    S.beats = beats;
+    if(S.drop >= 0){ S.drop += dt; if(S.drop >= M.DROP_S) S.drop = -1; }
+    const surge = +o.surge || 0;
+    if(S.surge !== null && surge > S.surge && on && S.drop < 0) S.drop = 0;
+    S.surge = surge;
+    return S;
+  }
+  return { state: S, step: step };
+}
 // How far through its story frame i is, with the light at u (the light's even
 // travel, before its lingering): 0 until the light is STORY/2 short of the
 // frame's middle, 1 once it is that far past. The strip is read as a ring.
@@ -1243,6 +1280,7 @@ const TAU = Math.PI*2;
 //   pulse    0..1  the bass, as the light's glow has it (so with the glow's limit: under three turns a second)
 //   bloom    0..1  a solo
 //   strings  four strings' light, each plucked in turn by the bass; quiet 0..1: no bass lately, they play by themselves
+//   voice, rings, drop   the voice, the beats' rings and the last big drop (createMoments); not there: none
 // STILL: nothing is happening (a card as it is before the light comes).
 const STILL = { a: 0, w: 0, pulse: 0, bloom: 0, strings: [0, 0, 0, 0], quiet: 1 };
 function sky(g, top, bottom){
@@ -1786,6 +1824,11 @@ function wordsMoving(lines, t){
 //                         draw(g) fills what is cut out (how solid: opacity)
 //                         dark  [lo, hi]: of that, only what is darker than this (a silhouette)
 //                         grow  the hole is this much wider than the thing
+//   glow                a card whose own lights brighten by themselves (the arch's
+//                       runes) names them here, and they are lifted out of the
+//                       picture when it arrives (glowOut): c.glow
+//                         box   [x0, y0, x1, y1] round them
+//                         draw(g) fills where they may be; of that, only what is warm or teal, and brighter than what is round it
 //   zoom, rise          the whole picture draws this much nearer, and this far up, through its story
 // ← to give a new card a story: an entry here under its name. Without one it
 //   draws nearer and a soft light comes up in it (paintPhoto).
@@ -1882,6 +1925,58 @@ const VIOLIN = [[112, 117], [119, 111], [131, 110], [143, 117], [178, 140], [190
 const TAPE = [[69, 123], [200, 95], [232, 171], [99, 217]];
 const TAPE_RIBBON = [[152, 201], [161, 216], [150, 232], [148, 243], [158, 248], [180, 242], [200, 224], [214, 213], [234, 198], [251, 195], [261, 202], [255, 216], [228, 224], [208, 222], [195, 214], [184, 198], [183, 186]];
 const TRAIN = [[123, 148], [209, 148], [210, 149], [213, 144], [225, 144], [225, 149], [240, 149], [240, 142], [247, 142], [247, 149], [251, 151], [251, 159], [123, 159]];
+
+// the five by the forest pond (23-27)
+// The picture's own water inside box, its rows slid a little one against another: a slow ripple (more toward the near side).
+function waterRows(g, pic, box, ph, amp){
+  if(amp <= 0.01) return;
+  const s = pic.width/400, sy = pic.height/300, st = pic.width > 400 ? 2.5 : 5, w = box[2] - box[0];   // (half the rows on a phone: each is a drawing of its own, and Safari takes its time over one)
+  for(let y = box[1]; y < box[3]; y += st){
+    const d = (y - box[1])/(box[3] - box[1]), dx = amp*(0.35 + 0.65*d)*Math.min(1, d*6)*(Math.sin(TAU*(2*ph + y*0.083)) + 0.5*Math.sin(TAU*(3*ph - y*0.137)));
+    g.drawImage(pic, (box[0] - dx)*s, y*sy, w*s, st*sy, box[0], y, w, st + 0.3);
+  }
+}
+// A ring on the water for each beat (rings: how old each is, in seconds).
+function beatRings(g, x, y, rings, a, r0, r1, flat){
+  if(!rings || a <= 0.01) return;
+  for(const t of rings){
+    const u = t/NOWLIGHT.MOMENT.RING_S, al = a*(1 - u)*Math.min(1, u*6), r = r0 + (r1 - r0)*u;
+    if(al <= 0.01) continue;
+    g.strokeStyle = 'rgba(226,232,255,' + (0.6*al).toFixed(3) + ')'; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(x, y, r, r*flat, 0, 0, TAU); g.stroke();
+  }
+}
+// A few warm fireflies, slow: spots are [x, y, how far across, how far up, how many].
+function warmFlies(g, ph, a, spots){
+  if(a <= 0.01) return;
+  lighter(g);
+  spots.forEach((q, i) => { for(let j = 0; j < q[4]; j++){
+    const o = i*0.31 + j*0.43, x = q[0] + q[2]*(0.5*Math.sin(TAU*(ph + o)) + 0.8*(frac(o*2.7) - 0.5)), y = q[1] + q[3]*(0.5*Math.cos(TAU*(ph + o*1.7)) + 0.8*(frac(o*3.9) - 0.5));
+    const b = a*(0.45 + 0.55*(0.5 + 0.5*Math.sin(TAU*(ph + o*2.3))));
+    softLight(g, x, y, 7, '255,165,50', 0.55*b); softLight(g, x, y, 2.4, '255,200,90', b);
+  } });
+  plain(g);
+}
+// One of several things on a card's cut-out layer (b: the box round it, in the card), moved by (dx, dy), z times its size.
+function piece(g, c, b, dx, dy, z, al){
+  const k = c.fg.width/(c.box[2] - c.box[0]), ky = c.fg.height/(c.box[3] - c.box[1]), w = b[2] - b[0], h = b[3] - b[1];
+  g.save(); if(al !== undefined) g.globalAlpha = al;
+  g.drawImage(c.fg, (b[0] - c.box[0])*k, (b[1] - c.box[1])*ky, w*k, h*ky, b[0] + dx, b[1] + dy, w*z, h*z); g.restore();
+}
+function boxOf(P, pad){ const x = P.map(p => p[0]), y = P.map(p => p[1]); return [Math.min.apply(null, x) - pad, Math.min.apply(null, y) - pad, Math.max.apply(null, x) + pad, Math.max.apply(null, y) + pad]; }
+const DOCK_BOAT = [[-23.6, -7.6], [-10, -2], [0, -20.8], [10, -2], [23.6, -7.6], [13.4, 9.6], [-13.4, 9.6]].map(p => [312 + 1.12*p[0], 231 + 1.12*p[1]]);
+const RUNES = [[135, 106, 7, 13], [143, 92, 8, 10], [157, 76, 10, 9], [176, 66, 9, 7], [200, 62, 10, 11], [224, 66, 9, 7], [238, 74, 10, 9], [257, 92, 8, 10], [265, 107, 7, 12]];
+const ARCH_POND = [152, 174, 248, 239];                   // the pond, as seen between its pillars
+const POND_LANTERNS = [[[98, 232], [103, 227], [111, 225.3], [119, 227], [124.5, 232], [121.5, 255], [118, 259], [112, 261], [103, 259.5], [100.5, 255]],
+                       [[165.6, 208], [170, 205], [176, 204], [181, 205.3], [184.8, 209], [182.2, 226], [176, 229.2], [169.8, 227.6], [168, 225]],
+                       [[228.6, 239], [235, 234], [243, 232], [251, 234], [258.4, 240], [254.6, 264], [252.4, 268], [243, 270.3], [234.4, 268], [231.6, 264]],
+                       [[277.4, 216], [282, 212], [288, 210.8], [294, 212.3], [298.6, 217], [296, 235], [293.6, 237.4], [288, 238.3], [281.6, 236.6], [279.4, 234]],
+                       [[222.6, 191], [226, 188.3], [229, 187.5], [232.4, 188.4], [235.6, 191], [233.6, 201], [229, 202.8], [224.6, 201]]];
+const POND_BOXES = POND_LANTERNS.map(P => boxOf(P, 1));
+const POND_RISE = [[150, 172, 0.8, 0], [252, 170, 0.95, 1.6], [196, 172, 0.7, 3.2]];   // the lanterns a big drop lets go: from where on the water, their size, and how many seconds after it
+const PATH_LANTERNS = [[104, 250, 1, 0], [215, 220, 0.52, 0.37], [290, 199, 0.4, 0.71]];   // x, y, size, and where in its flicker each is
+const BRIDGE_LANTERNS = [[91.5, 147.5, 1], [119.5, 147.5, 1.1], [276, 149, 0.7], [307.6, 148.5, 0.95]], BRIDGE_MIRROR = [[91.5, 270, 0.9], [119.5, 282, 1], [306.5, 256, 0.8]];
+const BRIDGE_WATER = [158, 206, 262, 241], BRIDGE_DEEP = [84, 241, 322, 296];   // the water under its arch, and the water before it, where its reflection lies
 
 const ALIVE = {
   // a piano on a cloud: a light runs along its keys, gold dust and notes rise from its strings toward the Moon
@@ -2276,6 +2371,91 @@ const ALIVE = {
       motes(g, SWING_MOTES, ph, '255,240,206', 0.45*a);
       twinkles(g, [[69, 42], [272, 63], [307, 39], [119, 98], [287, 151], [31, 141], [348, 79]], ph, a);
     } },
+  // a paper boat by a dock: it drifts, slowly, its candle's light breathes in the paper, and each beat leaves a soft ring round it
+  '23-paper-boat-dock': {
+    cut: { box: [282, 204, 342, 245], grow: 3, rows: true, draw: function(g){ g.beginPath(); poly(g, DOCK_BOAT); g.fill(); } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse, go = c.fg ? sstep(0.04, 0.98, m.w) : 0, x = 312 - 19*go, y = -5*go, breathe = 0.5 - 0.5*Math.cos(TAU*ph);
+      lighter(g);
+      softLight(g, 243, 80, 40 + 10*p, MOON, a*(0.1 + 0.2*p));                          // the Moon's halo, with the bass
+      waterLight(g, 238, 206, 4, 3, 3, ph, 0.5*a, 0);
+      for(let j = 0; j < 7; j++){                                                       // the candle's light on the water
+        const wd = (9 - j*0.7)*(0.6 + 0.4*Math.sin(TAU*(2*ph + j*0.23)));
+        g.fillStyle = 'rgba(255,206,120,' + (a*(0.42 - j*0.05)*(0.6 + 0.4*breathe)).toFixed(3) + ')'; g.fillRect(x - wd, 243 + y + j*3, wd*2, 1.5);
+      }
+      plain(g);
+      beatRings(g, x, 240 + y, m.rings, a, 22, 40, 0.2);
+      thing(g, c, x - 312, y + 0.9*a*Math.sin(TAU*2*ph), 0.03*a*Math.sin(TAU*ph), 312, 240);
+      lighter(g);
+      softLight(g, x, 224 + y, 40 + 8*breathe + 6*p, '255,170,80', a*(0.2 + 0.14*breathe + 0.1*p));
+      softLight(g, x, 228 + y, 15, '255,190,90', a*(0.2 + 0.14*breathe));
+      plain(g);
+    } },
+  // a stone arch before a pond: its runes glow as the voice sings, and the pond seen through it ripples
+  '24-stone-arch': {
+    glow: { box: [120, 46, 280, 222], draw: function(g){ for(const q of RUNES){ g.beginPath(); g.ellipse(q[0], q[1], q[2], q[3], 0, 0, TAU); g.fill(); } g.fillRect(124, 139, 13.5, 80); g.fillRect(262, 139, 13, 80); } },
+    paint: function(g, ph, m, c, pic){
+      const a = m.a, v = m.voice || 0;
+      waterRows(g, pic, ARCH_POND, ph, 1.1*a);
+      g.save(); g.beginPath(); g.rect(ARCH_POND[0], ARCH_POND[1], ARCH_POND[2] - ARCH_POND[0], ARCH_POND[3] - ARCH_POND[1]); g.clip();   // (a box, not the pond's exact shape: that costs a phone twice as much)
+      ripples(g, 231, 224, 1, ph, a, 3, 5, 46, 0.22); ripples(g, 190, 208, 1, ph + 0.4, 0.7*a, 2, 3, 30, 0.2);
+      lighter(g); waterLight(g, 232, 203, 5, 3.2, 4, ph, 0.7*a, 0); plain(g);
+      g.restore();
+      lighter(g);
+      if(c.glow && a > 0.01){ const b = c.glow.box, w = b[2] - b[0], h = b[3] - b[1];
+        g.save();
+        g.globalAlpha = 0.75*a*(0.06 + 0.94*v); g.drawImage(c.glow.sharp, b[0], b[1], w, h);   // the runes themselves...
+        g.globalAlpha = 0.42*a*v; g.drawImage(c.glow.soft, b[0], b[1], w, h);                  // ...and their halo
+        g.restore(); }
+      softLight(g, 131, 178, 50, '255,180,90', 0.26*a*v); softLight(g, 269, 178, 50, '255,180,90', 0.26*a*v);   // ...and warm the stone round them
+      plain(g);
+    } },
+  // lanterns on a pond: the near ones bob, each in its own time; a big drop lets a few small ones go, and they rise, slowly
+  '25-lantern-pond': {
+    cut: { box: [94, 184, 302, 273], grow: 2, rows: true, draw: function(g){ g.beginPath(); POND_LANTERNS.forEach(P => poly(g, P)); g.fill(); } },
+    paint: function(g, ph, m, c){
+      const a = m.a, p = m.pulse;
+      if(a <= 0.01){ thing(g, c, -(c.near || 0), 0, 0, 200, 230); return; }
+      POND_BOXES.forEach((b, j) => {
+        const x = (b[0] + b[2])/2, foot = b[3], r = (b[2] - b[0])/2, dy = c.fg ? a*(0.5 + 0.11*r)*Math.sin(TAU*(2*ph + j*0.23)) : 0, dx = c.fg ? a*0.5*Math.sin(TAU*(ph + j*0.4)) : 0;
+        ripples(g, x, foot - 2, 1, ph + j*0.2, 0.8*a, 2, r*0.9, r*2.9, 0.2);
+        if(c.fg) piece(g, c, b, dx, dy, 1);
+        lighter(g);
+        softLight(g, x + dx, foot - 1.1*r + dy, r*(2 + 0.4*p), '255,150,60', a*(0.16 + 0.22*p + 0.06*Math.sin(TAU*(ph + j*0.3))));
+        for(let k = 0; k < 4; k++){ const wd = r*(0.8 - 0.1*k)*(0.6 + 0.4*Math.sin(TAU*(2*ph + k*0.27 + j*0.2))); g.fillStyle = 'rgba(255,206,120,' + (a*(0.3 - 0.06*k)).toFixed(3) + ')'; g.fillRect(x - wd, foot + 3 + k*r*0.36, wd*2, 1.2); }
+        plain(g);
+      });
+      if(c.fg && m.drop >= 0) POND_RISE.forEach((q, j) => {
+        const u = (m.drop - q[3])/(NOWLIGHT.MOMENT.DROP_S - POND_RISE[2][3]); if(u <= 0 || u >= 1) return;
+        const b = POND_BOXES[4], z = q[2]*(1 - 0.35*u), al = a*Math.min(1, u*8)*Math.min(1, (1 - u)*3), x = q[0] + 5*Math.sin(TAU*(u + j*0.3)), y = q[1] - 4 - 104*sstep(-0.15, 1.15, u);
+        piece(g, c, b, x - b[0], y - b[1], z, al);
+        lighter(g); softLight(g, x + 7*z, y + 10*z, 22*z, '255,190,100', 0.4*al); plain(g);
+      });
+    } },
+  // an observatory on a hill: the lanterns by its path flicker as candles do, slowly, and light the stones; one shooting star crosses
+  '26-observatory': { paint: function(g, ph, m){
+    const a = m.a, p = m.pulse;
+    lighter(g);
+    for(const q of PATH_LANTERNS){
+      const f = 0.72 + 0.16*Math.sin(TAU*(2*ph + q[3])) + 0.12*Math.sin(TAU*(3*ph + q[3]*2.3));
+      softLight(g, q[0], q[1], (20 + 5*f + 5*p)*q[2], '255,168,70', a*(0.3*f + 0.12*p));   // (amber, and close about the glass: a wide pale light over grass is a green one)
+      softLight(g, q[0], q[1], 66*q[2], '255,120,40', 0.17*a*f);
+      g.save(); g.translate(q[0] + 34*q[2], q[1] + 16*q[2]); g.scale(1, 0.34); softLight(g, 0, 0, 58*q[2], '255,130,50', 0.24*a*f); g.restore();   // ...on the stones
+    }
+    plain(g);
+    shoot(g, 236, 30, 148, 96, (m.w - 0.45)/0.16, a, 60);
+    twinkles(g, [[219, 19], [147, 112], [216, 108], [269, 115], [380, 85]], ph, 0.7*a, 0.7);
+  } },
+  // a bridge with lanterns: they swell with the bass, all together, and so do their lights on the water; the bridge's reflection ripples
+  '27-lantern-bridge': { paint: function(g, ph, m, c, pic){
+    const a = m.a, p = m.pulse, e = 0.35 + 0.65*p;
+    waterRows(g, pic, BRIDGE_DEEP, ph, 1.5*a); waterRows(g, pic, BRIDGE_WATER, ph, a);
+    ripples(g, 238, 229, 1, ph, a, 3, 8, 52, 0.2); ripples(g, 156, 224, 1, ph + 0.5, 0.6*a, 2, 5, 26, 0.2);
+    lighter(g);
+    for(const q of BRIDGE_LANTERNS){ softLight(g, q[0], q[1], (12 + 6*p)*q[2], '255,180,80', 0.34*a*e); softLight(g, q[0], q[1], (34 + 10*p)*q[2], '255,130,50', 0.24*a*e); }
+    BRIDGE_MIRROR.forEach((q, j) => { g.save(); g.translate(q[0] + 0.8*Math.sin(TAU*(2*ph + j*0.3)), q[1]); g.scale(1, 1.3); softLight(g, 0, 0, 18*q[2], '255,150,60', a*(0.14 + 0.3*p)); g.restore(); });
+    plain(g);
+  } },
 };
 // ---- More life under the light ------------------------------------------------
 // Two things on top of a card's own story. ARRIVAL: the few seconds after the
@@ -2667,6 +2847,12 @@ const MORE = {
     meteor(g, ph, 0.22, 36, 22, 134, 82, a); meteor(g, ph, 0.68, 386, 70, 292, 136, a);
     wisps(g, ph, a, 254, '255,206,200');
   },
+  // (the five by the forest pond are calm ones: a few slow fireflies, and no more)
+  '23-paper-boat-dock': function(g, ph, m){ warmFlies(g, ph, m.a, [[90, 226, 50, 18, 2], [326, 190, 34, 18, 2]]); },
+  '24-stone-arch': function(g, ph, m){ warmFlies(g, ph, m.a, [[200, 200, 40, 24, 2], [60, 226, 30, 18, 1], [338, 236, 30, 18, 1]]); },
+  '25-lantern-pond': function(g, ph, m){ warmFlies(g, ph, m.a, [[60, 210, 34, 20, 2], [338, 214, 34, 20, 2]]); },
+  '26-observatory': function(g, ph, m){ warmFlies(g, ph, m.a, [[140, 224, 34, 18, 2], [300, 240, 36, 20, 3]]); },
+  '27-lantern-bridge': function(g, ph, m){ warmFlies(g, ph, m.a, [[172, 214, 30, 14, 1], [290, 226, 30, 18, 2], [60, 220, 30, 18, 1]]); },
 };
 
 // The light lands on a card: its lines draw themselves over the picture, t
@@ -2718,7 +2904,7 @@ function paintCard(g, pic, alive, cut, ph, m){
   const lean = deepen(g, m);
   if(c !== NO_CUT) c.near = NOWLIGHT.DEPTH.NEAR*lean;
   g.drawImage(c.bg || pic, 0, 0, 400, 300);
-  alive.paint(g, ph, m, c);
+  alive.paint(g, ph, m, c, c.bg || pic);
   if(m.a > 0.01){
     if(alive.more) alive.more(g, m.gph === undefined ? ph : m.gph, m, c);
     sparkle(g, m.pops, m.a);
@@ -2769,6 +2955,36 @@ function cutOut(doc, pic, cut){
   bgc.globalCompositeOperation = 'destination-over'; bgc.drawImage(patch, hx, hy);
   mc.width = mc.height = patch.width = patch.height = 0;
   return { fg: fg, bg: bg, box: [bx/s, by/sy, (bx + bw)/s, (by + bh)/sy] };
+}
+// A card's own lights, lifted out of it: what is warm or teal and
+// brighter than what is round it, inside glow.draw's shapes. Returns
+// { sharp, soft, box }: they themselves, and a small copy of them that is a
+// soft halo drawn large. Browser only.
+function glowOut(doc, pic, glow){
+  const s = pic.width/400, sy = pic.height/300, b = glow.box, w = Math.round((b[2] - b[0])*s), h = Math.round((b[3] - b[1])*sy);
+  const mk = (cw, ch, read) => { const c = doc.createElement('canvas'); c.width = cw; c.height = ch; return [c, c.getContext('2d', read ? { willReadFrequently: true } : undefined)]; };
+  const [read, g] = mk(w, h, true), [mc, mg] = mk(w, h, true), [sharp, sg] = mk(w, h);
+  g.drawImage(pic, b[0]*s, b[1]*sy, w, h, 0, 0, w, h);
+  mg.setTransform(s, 0, 0, sy, -b[0]*s, -b[1]*sy); mg.fillStyle = '#fff'; glow.draw(mg);
+  const tw = Math.max(1, Math.round(w/(10*s))), th = Math.max(1, Math.round(h/(10*sy))), [tiny, tg] = mk(tw, th), [round, rg] = mk(w, h, true);
+  tg.imageSmoothingEnabled = rg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(read, 0, 0, tw, th); rg.drawImage(tiny, 0, 0, w, h);   // what is round each place, on the whole
+  const im = g.getImageData(0, 0, w, h), d = im.data, m = mg.getImageData(0, 0, w, h).data, o = rg.getImageData(0, 0, w, h).data;
+  for(let k = 0; k < d.length; k += 4){                    // (brighter than that, and warm or teal: a light, not lit stone)
+    const warm = sstep(4, 34, d[k] - o[k])*sstep(22, 52, d[k] - d[k + 2]), teal = sstep(6, 36, d[k + 1] - o[k + 1])*sstep(10, 40, d[k + 2] - d[k]);
+    d[k + 3] = Math.round(m[k + 3]*Math.max(warm, teal));
+    const lift = 235/Math.max(60, d[k], d[k + 1], d[k + 2]); d[k] *= lift; d[k + 1] *= lift; d[k + 1] *= 1 - 0.14*warm; d[k + 2] *= lift*(1 - 0.5*warm);   // its own colour at its full light, the gold a little warmer
+  }
+  tiny.width = tiny.height = round.width = round.height = 0;
+  g.putImageData(im, 0, 0); sg.drawImage(read, 0, 0);       // (kept on a canvas that is not read from: Safari draws one that is slowly)
+  let from = sharp, cw = w, ch = h;                        // halved and halved again, so nothing of it is skipped
+  for(let cut = pic.width > 400 ? 3 : 2; cut > 0; cut--){
+    cw = Math.max(1, Math.round(cw/2)); ch = Math.max(1, Math.round(ch/2));
+    const [half, hg] = mk(cw, ch); hg.imageSmoothingEnabled = true; hg.drawImage(from, 0, 0, cw, ch);
+    if(from !== sharp) from.width = from.height = 0;
+    from = half;
+  }
+  mc.width = mc.height = read.width = read.height = 0;
+  return { sharp: sharp, soft: from, box: b };
 }
 function insideBox(b, p){ return p.x >= b[0] && p.x <= b[2] && p.y >= b[1] && p.y <= b[3]; }
 // Fills what is see-through in a canvas row by row: across each row, from the
@@ -2856,6 +3072,11 @@ function balloonLines(list){
 function archLines(list){                                  // [x0, x1, foot] of each arch of the viaduct
   return list.map(a => { const x0 = a[0], x1 = a[1], f = a[2], m = (x0 + x1)/2; return x0 + ',' + f + ' ' + x0 + ',182 ' + (x0 + 6) + ',172 ' + m + ',168.5 ' + (x1 - 6) + ',172 ' + x1 + ',182 ' + x1 + ',' + f; });
 }
+// the two trees the forest pond's cards stand between, and the far shore
+const FOREST = ['40,0 44,40 49,75 45,110 36,140 18,160 0,167', '88,18 80,50 72,76 67,110 63,140 70,164 88,178 106,188', '73,66 95,49 118,35 142,24 167,17', '353,20 366,55 372,90 377,132 388,155 400,167', '334,62 344,85 352,106 356,139 347,166 323,177 299,193', '333,57 318,47 303,43 278,26'];
+const FAR_SHORE = ['108,170 135,166 160,172 190,171', '252,172 280,168 310,166'];
+const LANTERN = (x, y, k) => ['L ' + [[-4, 5], [-5, -4], [5, -4], [4, 5], [-4, 5]].map(p => (x + p[0]*k) + ',' + (y + p[1]*k)).join(' '), 'L ' + [[-6.5, -4], [0, -9], [6.5, -4], [-6.5, -4]].map(p => (x + p[0]*k) + ',' + (y + p[1]*k)).join(' ')];
+const PAPER_LANTERN = (x, y, w, h) => ['L ' + [[-0.5, -0.32], [-0.3, -0.48], [0, -0.5], [0.3, -0.48], [0.5, -0.32], [0.36, 0.45], [0, 0.5], [-0.36, 0.45], [-0.5, -0.32]].map(p => (x + p[0]*w).toFixed(1) + ',' + (y + p[1]*h).toFixed(1)).join(' ')];
 const LINES = {
   '01-piano-on-cloud': [
     '163,120 192,92 220,65', '220,65 237,62 253,64', '253,64 240,80 250,88 270,93 276,103 266,114 248,124 236,128', 'L 212,82 240,146',
@@ -2996,6 +3217,36 @@ const LINES = {
     '199.5,15 176,23 160,38 153,60 157,80 172,96 192,103 214,99 233,82.5', '233,82.5 212,91 192,88 178,76 172,58 176,38 186,25 199.5,15',
     'L 186,100 180,214', 'L 212,94 216,214', 'L 174.5,214.5 222,214.5 222,222 174.5,222 174.5,214.5',
     '0,187 22,180 57,190 97,215 127,225 167,232 197,247 247,242 287,232 307,215 332,210 357,195 400,185', '0,245 40,235 80,250 120,262 170,262', '240,265 290,255 330,262 370,240 400,245'],
+  '23-paper-boat-dock': [
+    'L ' + DOCK_BOAT.concat([DOCK_BOAT[0]]).map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), 'L 300.8,228.8 312,232 323.2,228.8', 'L 312,207.7 312,232', 'L 297,241.8 312,232 327,241.8',
+    'L 0,285 60,263 97,252 135,234 189,217', 'L 189,217 252,220', 'L 252,224 194,262 137,300',
+    'L 180,220 180,202.5 188,202.5 188,217', 'L 132,237 132,219 142,219 142,235', 'L 58,262 58,240 73,240 73,257', 'L 252,250 252,205 260,205 260,250', 'L 223,278 223,229 234,229 234,278', 'L 174,300 174,257 191,257 191,300',
+    '241,67 250,74 251,85 243,92 228,88', '228,88 239,87 245,79 241,67'
+  ].concat(FAR_SHORE, FOREST),
+  '24-stone-arch': [
+    '122,118 127,96 138,78 155,63 172,53 185,48', 'L 185,47 214,47 209,81 191,81 185,47', '214,48 232,54 250,66 262,80 271,96 278,118', '152,110 160,97 175,85 191,81', '209,81 226,86 239,98 247,110',
+    'L 113,121 147,121 154,127 153,133 147,136 113,133 113,121', 'L 253,121 287,121 287,133 253,136 246,132 246,126 253,121',
+    'L 117,136 115,222 108,228 108,250', 'L 150,136 150,218 154,222 153,250', 'L 250,136 250,218 246,222 246,250', 'L 283,136 284,222 290,228 290,250',
+    '127,147 131,141 136,146 133,153 130,160 134,167 128,173', '134,186 128,193 134,199 130,206 126,201 129,213', '273,147 269,141 264,146 267,153 270,160 266,167 272,173', '266,186 272,193 266,199 270,206 274,201 271,213',
+    'O 135,112.5 3.2', 'O 265,112.5 3.2', '133,107 135,101 140,103', '267,107 265,101 260,103', '170,68 174,63 178,68 182,64', '230,68 226,63 222,68 218,64',
+    'L 153,250 178,242 220,242 246,250'
+  ].concat(FOREST),
+  '25-lantern-pond': POND_LANTERNS.map(P => 'L ' + P.concat([P[0]]).map(p => p.join(',')).join(' ')).concat(
+    ['L 112,233 112,259', 'L 176,208 176,228', 'L 244,240 244,269', 'L 288,216 288,237', 'O 112,259 26,6', 'O 243,268 30,7', 'O 176,228 22,5', 'O 288,236 22,5'],
+    PAPER_LANTERN(156, 189, 10, 12), PAPER_LANTERN(190, 184, 8, 9), PAPER_LANTERN(266, 188, 9, 11), PAPER_LANTERN(214, 180, 6, 8), PAPER_LANTERN(222, 150, 11, 14), PAPER_LANTERN(244, 83, 8, 10), PAPER_LANTERN(240, 132, 5, 7), FAR_SHORE, FOREST),
+  '26-observatory': [
+    '251,127 252,112 262,100 280,94 297,95 308,104 314,116 316,127', 'L 250,127 317,127 317,131 250,131 250,127', '263,124 266,108 278,97', '275,124 278,106 288,96', 'L 252,131 252,164', 'L 314,131 314,158', 'L 264,165 264,145 267,139 270,137 273,139 276,145 276,165',
+    'L 207,115 237,132 233,139 204,121 207,115', 'L 235,134 243,137', 'L 221,140 212,166', 'L 224,140 224,167', 'L 227,140 235,166',
+    '193,161 205,157 228,155 250,155', 'L 193,161 193,173 215,178 243,179 243,168', '193,161 205,167 225,168 243,168', 'L 266,168 266,180 312,171',
+    '104,274 140,256 175,245 210,234 240,222 256,210 257,200 247,187 241,179', '205,280 215,258 250,240 272,222 287,208 282,196 272,187 262,178',
+    '88,200 125,199 150,191 170,180 192,170', '95,148 130,146 165,151 205,147 245,145'
+  ].concat(LANTERN(104, 250, 2.1), LANTERN(215, 220, 1.1), LANTERN(290, 199, 0.8),
+    ['10,0 16,50 30,80 32,130 14,180 0,200', '70,20 62,70 55,110 52,150 62,196 85,212 110,224', '64,66 90,46 120,30 160,18 194,12', '375,40 377,100 387,160 400,194', '340,62 352,110 361,160 348,194 326,207 302,227', '338,62 310,45 281,31']),
+  '27-lantern-bridge': [
+    '124,153 150,143 175,137 200,134 224,133 250,136 268,140 290,149 303,154', '124,172 150,160 175,152 200,148 224,147 250,149 268,153 290,162 304,169', '128,189 150,178 175,167 200,161 224,159 250,162 268,167 290,176 305,183', '136,206 150,190 170,178 195,172 224,170 250,174 265,186 271,198',
+    'L 114,190 114,155 124,155 125,190', 'L 87,182 87,153 96,153 96,180', 'L 302,180 302,155 311,155 311,180', 'L 173,178 173,138 179,138 179,178', 'L 221,170 221,133 227,133 227,170', 'L 264,174 264,139 269,139 269,174', '96,156 120,147 150,139 185,135', '96,170 112,165'
+  ].concat(LANTERN(91.5, 148, 1), LANTERN(119.5, 148, 1.1), LANTERN(276, 149, 0.7), LANTERN(307.6, 148.5, 0.95),
+    ['104,252 140,262 180,272 224,273 260,268 290,256 312,244', '126,272 160,279 200,283 240,279 268,272', 'L 115,245 115,274', 'L 173,250 173,284', 'L 221,250 221,281'], FOREST),
 };
 // A stroke's points, close enough together to be drawn a piece at a time.
 function strokePoints(s){
@@ -3121,6 +3372,11 @@ const PICTURES = [
   '20-telescope-constellation',
   '21-paper-plane-stars',
   '22-moon-swing',
+  '23-paper-boat-dock',
+  '24-stone-arch',
+  '25-lantern-pond',
+  '26-observatory',
+  '27-lantern-bridge',
 ];
 const PAINTED_SPOTS = { stars: [[92, 70], [196, 92], [286, 132], [150, 54], [262, 80]], bee: [[104, 196], [322, 236], [66, 44], [214, 150]], ocean: [[286, 196], [236, 228], [330, 262], [96, 210]], butterfly: [[120, 90], [300, 70], [340, 170], [60, 150]], guitar: [[290, 110], [322, 70], [110, 214], [214, 150]] };
 const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
@@ -5187,7 +5443,8 @@ function create(THREE, doc, random){
   }
   // A frame's picture, painted at how alive it is just now (0: still). The
   // moment's other numbers are the light's.
-  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1 };
+  const moments = createMoments();
+  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1, voice: 0, rings: moments.state.rings, drop: -1 };
   const beat = { n: 0, k: 0, at: -9 };                      // the last sparkle
   const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
   // the song's words (wordsLayout): whether they are shown, the line last handed over, and the one being written
@@ -5316,6 +5573,7 @@ function create(THREE, doc, random){
               sparks = brightSpots(lum, E, E, N.POP.SPOTS).map(p => ({ x: p[0]*400/E, y: p[1]*300/E }))
                 .filter(p => !cut || !insideBox(alive.cut.box, p));   // (not on a thing that moves: the sparkle would be left behind)
             }catch(e){ sparks = []; }
+            if(alive && alive.glow){ try{ cut = Object.assign(cut || {}, { glow: glowOut(doc, c, alive.glow) }); }catch(e){} }   // its own lights, lifted out (without that they stay as painted)
             got(name, { c: c, cut: cut, sparks: sparks });
           }
           next();
@@ -5801,7 +6059,7 @@ function create(THREE, doc, random){
     }
     end.dist = Math.min(D, N.END_DIST[1]);
   }
-  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song, dust, voice, pace, stars }
+  // A frame of it, laid into the page's own picture. o: { w, h, dpr, bpm, bass, solo, energy, warm, ending, playing, reduce, quality, silk, ghost, song, dust, voice, surge, pace, stars }
   function frame(ctx, now, o){
     if(lost) throw new Error('Now Light: the 3D picture was lost');
     const dt = cam.last ? Math.max(0, Math.min(0.1, (now - cam.last)/1000)) : 0.016;
@@ -5880,6 +6138,7 @@ function create(THREE, doc, random){
     // bloom lights, a sepia one, one to come: each is painted once and holds
     // still. With Reduce Motion nothing is alive.
     life.pulse = clamp01((L.glow - N.GLOW_REST)/(1 - N.GLOW_REST)); life.bloom = L.bloom; life.quiet = L.quiet;
+    { const M = moments.step(dt, { voice: o.voice, beats: L.beats, surge: o.surge, playing: o.playing, reduce: reduce }); life.voice = M.voice; life.drop = M.drop; }
     late.length = 0;
     // a beat: one sparkle, on the light's own card, on one of its own small lights
     if(L.beats !== beat.n){
@@ -6037,7 +6296,7 @@ function create(THREE, doc, random){
                     ghosts: ghosts, ghostClock: gclock, ghost: ghost, boatClock: bclock, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, sky: sky, trail: trail, stars: lst } };
 }
 
-const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, trailLen: trailLen, trailAt: trailAt,
+const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PICTURES, ALIVE: ALIVE, STILL: STILL, sceneOf: sceneOf, paceFor: paceFor, frameLook: frameLook, lightOnStrip: lightOnStrip, storyAt: storyAt, endingEye: endingEye, overLight: overLight, eyeEase: eyeEase, createEyeEase: createEyeEase, journeyPlan: journeyPlan, journeyAt: journeyAt, journeyStory: journeyStory, createBag: createBag, createDealer: createDealer, pictureOrder: pictureOrder, createFinale: createFinale, createLight: createLight, createMoments: createMoments, trailLen: trailLen, trailAt: trailAt,
               starSeed: starSeed, starLayout: starLayout, starLinks: starLinks, starBox: starBox, starsLit: starsLit, starEnding: starEnding, lanternAt: lanternAt, lanternSecs: lanternSecs, createStarSky: createStarSky,
               PATH: PATH, STRIP_M: STRIP_M, SHAPES: SHAPES, pathCurve: pathCurve, stripBase: stripBase, createDance: createDance, crAt: crAt,
               GHOST_TRAIN: GHOST_TRAIN, GHOST_RIDER: GHOST_RIDER, RIDER_BONES: RIDER_BONES, riderPose: riderPose, boatClock: boatClock, GALLOP: GALLOP, gallopAt: gallopAt, GHOST_CELL: GHOST_CELL, ghostCell: ghostCell, ghostClock: ghostClock, createGhosts: createGhosts,
@@ -6045,6 +6304,6 @@ const api = { NOWLIGHT: NOWLIGHT, SCENES: SCENES, PAINTED: PAINTED, PICTURES: PI
               dustLayout: dustLayout, dustHoles: dustHoles, dustInPicture: dustInPicture, dustLevel: dustLevel, createShimmer: createShimmer, glintLayout: glintLayout, createGlints: createGlints, createDrift: createDrift, createDial: createDial, hazePixels: hazePixels,
               nebWarmth: nebWarmth, nebColours: nebColours, nebShade: nebShade, nebWords: nebWords, createNebSwell: createNebSwell, nebBabies: nebBabies, nebSize: nebSize, nebStars: nebStars, nebFS: nebFS, SKY_MOODS: SKY_MOODS, skyKey: skyKey, skyScores: skyScores, skyBlend: skyBlend, createSkyMood: createSkyMood, skyPace: skyPace, skyRain: skyRain, skySparks: skySparks,
               FRAME_W: FRAME_W, WIN_V: WIN_V, TAIL: TAIL,
-              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, LINES: LINES, MORE: MORE, traceAt: traceAt, goldAt: goldAt, smartLines: smartLines, moveAt: moveAt, storyFrom: storyFrom, STILL_PART: STILL_PART, strokePoints: strokePoints, neonDraw: neonDraw, brightSpots: brightSpots, popLevel: popLevel, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
+              photoPlan: photoPlan, coverRect: coverRect, photoEdges: photoEdges, paintPhoto: paintPhoto, paintCard: paintCard, cutOut: cutOut, glowOut: glowOut, LINES: LINES, MORE: MORE, traceAt: traceAt, goldAt: goldAt, smartLines: smartLines, moveAt: moveAt, storyFrom: storyFrom, STILL_PART: STILL_PART, strokePoints: strokePoints, neonDraw: neonDraw, brightSpots: brightSpots, popLevel: popLevel, fitPhoto: fitPhoto, wordsLayout: wordsLayout, wordIn: wordIn, wordsMoving: wordsMoving, paintWords: paintWords, endingOrder: endingOrder, endingLit: endingLit, create: create };
 if(typeof module === 'object' && module.exports) module.exports = api; else root.NowLight = api;
 })(typeof window !== 'undefined' ? window : this);
