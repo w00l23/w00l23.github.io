@@ -4767,7 +4767,11 @@ function createDial(){
     } else { S.slow = 0; S.calm = Math.max(0, S.calm - dt); }
     return A.SHARES[S.i];
   }
-  return { state: S, step: step };
+  // at(): the step it is on. back(i): given back to step i at once, if that is more of the dots than now (the page lends the
+  // ending's steps down: see nowLightEndingLends), with its wait for a step up as at first; a step down soon after doubles it again.
+  function at(){ return S.i; }
+  function back(i){ if(!(i >= 0) || i >= S.i) return; S.i = i; S.slow = 0; S.calm = 0; S.need = A.UP_S; S.upAt = S.t; }
+  return { state: S, step: step, at: at, back: back };
 }
 // The haze's picture, worked out number by number and solid (as the glow's is:
 // see glowTex): soft purple cloud in a wandering band, pinker where it is
@@ -6428,6 +6432,7 @@ function create(THREE, doc, random){
   }
   pictures();
   return { frame: frame, kick: function(ratio){ light.kick(ratio); ghosts.beat(); }, setPhotos: setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
+           dotsAt: () => dust.dial.at(), dotsBack: i => dust.dial.back(i),   // Stardust's dial: the step it is on, and given back to one (createDial)
            debug: { frames: frames, deal: deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: silk, renderer: renderer,
                     ghosts: ghosts, ghostClock: gclock, ghost: ghost, boatClock: bclock, ghostStart: ghostStart, inView: inView, dust: dust, neb: neb, sky: sky, trail: trail, stars: lst } };
 }
