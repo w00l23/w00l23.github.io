@@ -94,10 +94,15 @@
 // see-through with soft glowing edges, warm windows that flicker to the beat,
 // spoked wheels that turn, thick smoke from its chimney (bigger on the bass) and
 // wisps through its cars, rails in sharp lines and a beam from its lamp. Or a
-// sentinel on a galloping horse, painted too: the horse in moonlight, his cape
-// violet, himself gold. Or, rarely, a sailboat with full sails, sailing along
-// the strip as if on water. Each breaks into dust that drifts off. One at a
-// time, never two. The sentinel or the train (turn about) comes at a big moment
+// flame horse, galloping with no rider: a shadow of a horse with an ember edge,
+// on fire as it runs (flames rising off its back and streaming behind it), a
+// mane of fire, burning hooves that leave burning hoofprints, and a flowing
+// tail of fire that streams on along the strip behind it, burning from flame
+// orange through red into rose smoke. Or, rarely, a sailboat
+// with full sails, sailing along the strip as if on water; or, in turn with it,
+// a great sky whale swimming slowly by, bubbles rising off it. Each breaks into
+// dust that drifts off. One at a time, never two. The horse (its code still
+// calls it the rider) or the train (turn about) comes at a big moment
 // of the song (a loud part or a solo beginning), never sooner than twenty
 // seconds after the last (a moment that falls sooner is kept in mind while its
 // part of the song lasts), and with no big moment for forty seconds one comes
@@ -433,7 +438,21 @@ const NOWLIGHT = {
       LIGHT: 0.95,        // ← how bright the smoke round him is, against RIDER_BONES...
       WISP: 0.3,          // ...and how much of that shows while he is whole (he is painted: horse, cape and man)
       BODY: 1,            // how bright the painting of him is
-      HOOF: 14, TRAIL_S: 2,      // specks of gold a second struck up by his hooves, each gone in about this long
+      HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
+      // The flame horse: no rider now. A shadow of a horse (its body dark, an ember edge), a mane of fire, and a long tail of fire
+      // that it leaves on the strip behind it: puffs of fire off its tail's tip, flame orange as they are born, burning red and on into rose smoke.
+      FIRE: {
+        RATE: 64,          // ← puffs of fire a second, streaming off the tip of its tail
+        LIFE: [2.6, 3.6],  // ...each burning out over this long (so the tail is a few frames long)
+        SIZE: [0.24, 0.36], // ...this large as it is born (of the horse's height), growing as dust does
+        LIGHT: 0.6,        // ← how bright
+        DRIFT: [0.025, 0.06], // it rises this fast as it cools (units a second): slowly, so it streams back along the strip
+        BASS: 0.45, BASS_AT: [0.15, 0.7],   // a full bass: born this much bigger
+        HOT: 1.3, COOL: 2.9,   // its colour: born flame orange (1: gold), burnt to rose smoke (2: red, 3: deep rose) (see GHOST_FS)
+        BODY: 1.7,         // the wisps round its body: ember red...
+        EMBERS: 2.6,       // ...and what it breaks into at the end: embers going to rose smoke
+        FLARE: 95, FLARE_LIFE: [0.8, 1.2], FLARE_SIZE: [0.15, 0.24], FLARE_LIGHT: 1.3, FLARE_RISE: [0.16, 0.3], FLARE_TO: 2.1,   // ← flames a second peeling off its body as it runs (each this long, this big, this bright, rising this fast), left behind it
+      },
     },
     BOAT: {               // the ghost sailboat: rare, it sails along the strip as if on water
       FIRST_S: 30, GAP_S: 75, PATIENCE_S: 25,   // ← rare: the first this far into a song, then this long after the one before; it waits this long at the most for a quiet part
@@ -447,6 +466,19 @@ const NOWLIGHT = {
       BODY: 0.95,         // how bright the painting of it is
       SPRAY: 70,          // specks it breaks into
       WAKE: 5,            // ...and this many a second off its stern as it sails
+    },
+    WHALE: {              // the sky whale: it takes turns with the sailboat (whale first), and is in less of a hurry still
+      SIZE: 1.55,         // its length, in film heights
+      ACROSS: 0.36,       // its belly: this far up the film from its middle (it swims just over the film's top edge)
+      BACK: 0.55,         // ...and this much farther behind it than the train
+      RUN_S: 12, PACE: [0.38, 0.6], FLOOR: 0.38, TO: 0.75,
+      SHORT: { SIZE: 1.05, PACE: 0.26, TO: 0.85 },   // an upright phone: smaller and slower
+      IN_S: 2, BREAK_S: 2.2,
+      CARRY: 0.15, RISE: 0.08, GOLD: 0.15,
+      BODY: 0.95,         // how bright the painting of it is
+      SPRAY: 110,         // specks it breaks into
+      BUBBLES: 3,         // ← bubbles a second, rising off it as it swims
+      SWIM: 0.9,          // its flukes sweep and its fin rolls: radians a second (about one stroke in seven seconds)
     },
   },
   // Silk Water (a switch: the page says o.silk; off without it)
@@ -3778,6 +3810,7 @@ const GHOST_TRAIN = {
 // with its gallop, and he lifts out of the saddle and leans with it. RIDER_BONES says
 // which bone is which, and how its smoke looks: n puffs, this bright, this gold.
 const GHOST_RIDER = { front: 1.25, back: -1.35, hoof: 0.085 };
+const RIDER_MAN = new Set(['torso', 'helm', 'thigh', 'shin', 'armUp', 'armLow', 'cape', 'capeEnd', 'plume', 'rein']);   // (the flame horse has no rider: these of riderPose's bones are not drawn)
 const RIDER_BONES = [
   // name, puffs, light, gold
   ['rump', 44, 0.15, 0], ['chest', 40, 0.15, 0], ['neck', 34, 0.16, 0], ['head', 18, 0.2, 0], ['ear', 4, 0.2, 0],
@@ -3788,6 +3821,10 @@ const RIDER_BONES = [
   ['torso', 30, 0.19, 0.15], ['helm', 12, 0.22, 0.15], ['thigh', 9, 0.18, 0.1], ['shin', 9, 0.18, 0.1], ['armUp', 8, 0.18, 0.1], ['armLow', 8, 0.2, 0.2],
   ['cape', 22, 0.11, 0], ['capeEnd', 20, 0.08, 0], ['plume', 14, 0.18, 0.9], ['rein', 8, 0.16, 0.7],
 ];
+const TAIL_BONE = RIDER_BONES.findIndex(b => b[0] === 'tail'), TAIL_END = RIDER_BONES.findIndex(b => b[0] === 'tailEnd');   // (where its fire is born)
+const tailDrop = te => te[4] - 0.1;
+// where flames peel off the flame horse as it runs: [bone, how many in a hundred]
+const FLARE_BONES = [['rump', 30], ['chest', 28], ['neck', 14], ['mane', 20], ['hindUp', 4], ['foreUp', 4]].map(([n, w]) => [RIDER_BONES.findIndex(b => b[0] === n), w]);   // how far its painted tail has fallen at its picture's edge, past its tail's tip (te: the tailEnd bone)
 // A hoof through one stride, from the moment it lands: [when, x from the hip,
 // y, the slope of its pastern]. It moves through these smoothly, never stopping
 // dead: on the ground going back, tucked up behind, swung under and reached out.
@@ -3878,22 +3915,23 @@ function ghostClock(){
   }
   return { state: C, step: step };
 }
-// The ghost sailboat's clock: rare, and never with another ghost. step(dt, o)
-// once a frame says 'boat' or null; o: { on, playing, warm, ending, loud, busy }
+// The ghost sailboat's clock, and the sky whale's: rare, and never with another
+// ghost; the two take turns, the whale first. step(dt, o) once a frame says
+// 'whale', 'boat' or null; o: { on, playing, warm, ending, loud, busy }
 // (busy: another ghost is there). The first comes FIRST_S into a song at the
 // soonest, then GAP_S after the one before; it waits for a quiet part, but not
 // for more than PATIENCE_S.
 function boatClock(){
   const F = NOWLIGHT.GHOST.BOAT, E = NOWLIGHT.GHOST.END;
-  const C = { since: F.GAP_S - F.FIRST_S, count: 0 };
+  const C = { since: F.GAP_S - F.FIRST_S, count: 0, last: '' };
   function step(dt, o){
     o = o || {};
     if(o.warm === false){ C.since = Math.min(C.since, F.GAP_S - F.FIRST_S); return null; }
     if(!o.on || !o.playing || (o.ending || 0) > E[0]) return null;
     C.since += Math.max(0, dt || 0);
     if(C.since < F.GAP_S || o.busy || (o.loud && C.since < F.GAP_S + F.PATIENCE_S)) return null;
-    C.since = 0; C.count++;
-    return 'boat';
+    C.since = 0; C.count++; C.last = C.last === 'whale' ? 'boat' : 'whale';
+    return C.last;
   }
   return { state: C, step: step };
 }
@@ -3911,9 +3949,11 @@ function createGhosts(base, dance, seed){
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
               active: false, kind: '', still: false, phase: '', bass: 0, beatAt: -1e9, plume: 0, t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
               rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
-              boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 } };
-  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
+              boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
+              whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 } };
+  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, size: 1 };
+  const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, size: 1 }, WN = N.WHALE, FI = RN.FIRE;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
@@ -3942,7 +3982,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -4018,13 +4058,14 @@ function createGhosts(base, dance, seed){
     RD.size = short ? S_.SIZE : 1;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: RN.RUN_S, TO: S_.TO } : RN;
     const len = (H.front - H.back)*base.filmH*RN.SIZE*RD.size/base.pitch;
-    RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.hoof = 0; RD.gait = 0;
+    RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.hoof = 0; RD.fire = 0; RD.flare = 0; RD.tailY = -1; RD.gait = 0;
     course(RD, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
     // his smoke, held to his bones: how far along its bone, how far across it, and how big
     let i = 0;
-    HB.forEach((b, bi) => { const n = Math.max(2, Math.round(b[1]*share));
+    HB.forEach((b, bi) => { if(RIDER_MAN.has(b[0])) return;   // (the flame horse has no rider)
+      const n = Math.max(2, Math.round(b[1]*share));
       for(let j = 0; j < n; j++){ const u = (j + 0.15 + 0.7*r())/n, v = (((j*0.618034) % 1) - 0.5)*1.7 + 0.2*(r() - 0.5);
-        hold(i++, bi, u, v, (r() - 0.5)*0.08, 0.85 + 0.3*r(), b[2]*RN.LIGHT*(0.85 + 0.3*r()), 0); G.gold[i - 1] = b[3]; } });
+        hold(i++, bi, u, v, (r() - 0.5)*0.08, 0.85 + 0.3*r(), b[2]*RN.LIGHT*(0.85 + 0.3*r()), 0); G.gold[i - 1] = FI.BODY; } });
     G.bound = i;
   }
   // the boat: its places are shares of the square it is painted in, from its middle and up from its waterline
@@ -4045,9 +4086,26 @@ function createGhosts(base, dance, seed){
     }
     G.bound = i;
   }
+  // the whale: its places are shares of its length, from its middle (X) and up from its belly's lowest (Y); see WHALE_BOX
+  function beginWhale(o, share){
+    const short = o.right - o.left < T.SHORT_VIEW, S_ = WN.SHORT;
+    WH.size = short ? S_.SIZE : 1;
+    const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: WN.RUN_S, TO: S_.TO } : WN;
+    const len = 0.9*base.filmH*WN.SIZE*WH.size/base.pitch;
+    WH.on = true; WH.phase = 'run'; WH.bt = 0; WH.wake = 0;
+    course(WH, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
+    // the specks it will break into, unseen till then: over its body, thickest where it is deepest
+    let i = 0;
+    for(let j = 0, n = Math.round(WN.SPRAY*share); j < n; j++){
+      const x = -0.35 + 0.82*r(), deep = 0.15*(1 - Math.pow((x - 0.12)/0.5, 2)), y = 0.23 + (r() - 0.5)*2*Math.max(0.04, deep);
+      hold(i++, 0, x, y, (r() - 0.5)*0.05, 0.05 + 0.04*r(), 0, (0.47 - x)/0.85);
+    }
+    G.bound = i;
+  }
   function begin(o, share){
     if(G.kind === 'rider') return beginRider(o, share);
     if(G.kind === 'boat') return beginBoat(o, share);
+    if(G.kind === 'whale') return beginWhale(o, share);
     G.cars = o.right - o.left < T.SHORT_VIEW ? T.SHORT_CARS : R.cars.length;      // (an upright phone sees few frames: a shorter train)
     const back = trainBack(), run = o.c + T.TO*(o.right - o.c) - (o.left - 0.3);          // how far it runs, when it has the room
     let i = 0;
@@ -4058,6 +4116,7 @@ function createGhosts(base, dance, seed){
       const order_ = x => (R.front - (car.at + x))/(R.front - back);
       for(const line of car.edge) beads(line, T.EDGE_STEP/share, (x, y) => { hold(i++, ci, x, y, 0, T.EDGE_SIZE*(0.85 + 0.3*r()), T.EDGE_LIGHT*(0.85 + 0.3*r()), order_(x)); }); });
     hold(i++, 0, R.lamp[0], R.lamp[1], 0, 0.14, 0.9, 0);                  // its lamp
+    hold(i++, 0, R.lamp[0] + 0.03, R.lamp[1], 0, 0.42, 0.2, 0); G.gold[i - 1] = 0.75;   // ...and a warm halo round it
     TR.i1 = G.bound = i;
   }
   // The strip bends, so a train does: a row of places along it, tail to nose,
@@ -4194,18 +4253,42 @@ function createGhosts(base, dance, seed){
       at3(i, X, Y, lz[i]); G.size[i] = size*k; G.alpha[i] = a0[i]*lit*RN.WISP;
       if(RD.phase === 'break' && RD.bt >= RN.BREAK_S*Math.max(0, Math.min(1, (H.front - X)/(H.front - H.back)))){
         const c = speed*RN.CARRY, j = 0.14;
-        free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*RN.RISE, f.y[1]*RN.RISE, f.y[2]*RN.RISE, dustS(), 0, RN.GOLD);
+        free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*RN.RISE, f.y[1]*RN.RISE, f.y[2]*RN.RISE, dustS(), 0, FI.EMBERS);
         a0[i] = G.alpha[i]; s0[i] = G.size[i];
       }
     }
-    // gold struck up by his hooves, left behind
+    // burning hoofprints: little flames left on the strip where its lowest hoof is (a steady few a second, so the whole never pulses with its stride)
     if(!G.still && RD.phase === 'run'){
       RD.hoof += RN.HOOF*dt;
+      let lo = pose.hooves[0]; for(const h of pose.hooves) if(h[1] < lo[1]) lo = h;
       while(RD.hoof >= 1){ RD.hoof -= 1; const i = slot(); if(i < 0) break;
-        at3(i, -0.7 + 1.3*r(), 0.03 + 0.1*r(), 0);
-        G.gold[i] = 0.8; a0[i] = 0.3*lit; s0[i] = 0.09*k; G.size[i] = s0[i]; G.alpha[i] = 0;
-        const c = speed*0.1 - 0.1 - 0.1*r();
-        free(i, f.x[0]*c, f.x[1]*c, f.x[2]*c, f.y[0]*(0.04 + 0.1*r()), f.y[1]*(0.04 + 0.1*r()), f.y[2]*0.08, RN.TRAIL_S, 0.6, 0.8); }
+        at3(i, lo[0] + 0.08*(r() - 0.5), Math.max(0.02, lo[1] - 0.02) + 0.04*r(), (r() - 0.5)*0.05);
+        G.gold[i] = 1.15; a0[i] = 0.65*lit; s0[i] = (0.14 + 0.06*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const c = -0.03*r(), up = 0.05 + 0.06*r();
+        free(i, f.x[0]*c, f.x[1]*c, f.x[2]*c, f.y[0]*up, f.y[1]*up, f.y[2]*up, RN.TRAIL_S*(0.8 + 0.4*r()), 0.3, 2.5); }
+      // its long tail of fire: puffs born off the end of its tail (where the painted tail ends) and left where they were born,
+      // so as it runs on they stream behind it, burning from flame orange to red and on into rose smoke as they rise and fade
+      RD.fire += FI.RATE*dt;
+      const tb = pose.bones[TAIL_BONE], te = pose.bones[TAIL_END], more = 1 + FI.BASS*sstep(FI.BASS_AT[0], FI.BASS_AT[1], G.bass);
+      // flames peeling off its body, from the top of it (fire rises), left behind as it runs on, burning out fast
+      RD.flare += FI.FLARE*dt;
+      while(RD.flare >= 1){ RD.flare -= 1; const i = slot(); if(i < 0) break;
+        let w = r()*100, bi = FLARE_BONES[0][0]; for(const [b, n] of FLARE_BONES){ if(w < n){ bi = b; break; } w -= n; }
+        const b = pose.bones[bi], u = r(), rad = b[2] + (b[5] - b[2])*u;
+        at3(i, b[0] + (b[3] - b[0])*u - rad*0.3*r(), b[1] + (b[4] - b[1])*u + rad*(0.9 + 0.35*r()), (r() - 0.5)*0.08);   // (on its top edge: over its body the painting would dim them)
+        const fz = 0.5 + 0.5*Math.sin(G.t*1.1 + 2);   // (its size wanders slowly, as the tail's does)
+        G.gold[i] = 1.1; a0[i] = FI.FLARE_LIGHT*lit; s0[i] = (FI.FLARE_SIZE[0] + (FI.FLARE_SIZE[1] - FI.FLARE_SIZE[0])*fz)*more*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const c = -0.03 - 0.05*r(), up = FI.FLARE_RISE[0] + (FI.FLARE_RISE[1] - FI.FLARE_RISE[0])*r();
+        free(i, f.x[0]*c, f.x[1]*c, f.x[2]*c, f.y[0]*up, f.y[1]*up, f.y[2]*up, FI.FLARE_LIFE[0] + (FI.FLARE_LIFE[1] - FI.FLARE_LIFE[0])*r(), 0.15, FI.FLARE_TO); }
+      RD.tailY = RD.tailY < 0 ? te[4] : RD.tailY + (te[4] - RD.tailY)*Math.min(1, dt/0.9);   // (its tip's height, followed slowly: the trail waves gently, not with each stride)
+      while(RD.fire >= 1){ RD.fire -= 1; const i = slot(); if(i < 0) break;
+        const u = r(), X = te[3] + (H.back - 0.12 - te[3])*u, Y = RD.tailY + (tailDrop(te) - te[4])*u + 0.06*(r() - 0.5);   // (from its tail's tip out to its picture's edge, along its droop)
+        at3(i, X, Y, (r() - 0.5)*0.06);
+        // (its size and how long it burns wander slowly, not puff by puff: so the whole of the fire never flickers)
+        const sw = 0.5 + 0.5*Math.sin(G.t*1.3), lw = 0.5 + 0.5*Math.sin(G.t*0.7 + 1);
+        G.gold[i] = FI.HOT; a0[i] = FI.LIGHT*lit; s0[i] = (FI.SIZE[0] + (FI.SIZE[1] - FI.SIZE[0])*sw)*more*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const c = -0.06 - 0.08*r(), up = FI.DRIFT[0] + (FI.DRIFT[1] - FI.DRIFT[0])*r();
+        free(i, f.x[0]*c, f.x[1]*c, f.x[2]*c, f.y[0]*up, f.y[1]*up, f.y[2]*up, FI.LIFE[0] + (FI.LIFE[1] - FI.LIFE[0])*lw, 0.5, FI.COOL); }
     }
     // where he is, for his painting (the horse, the cape and the man: each its own colour)
     G.quads = 0;
@@ -4247,6 +4330,41 @@ function createGhosts(base, dance, seed){
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
     P.k = k; P.a = lit*BN.BODY*(G.still || BT.phase === 'run' ? 1 : 1 - sstep(0, BN.BREAK_S, BT.bt));
   }
+  // -- the sky whale: it swims slowly along the strip, bubbles rising off its back, and breaks up from its head back
+  function whale(dt, along){
+    if(!appear(WN.IN_S)) return;
+    const k = base.filmH*WN.SIZE*WH.size, perFrame = k/base.pitch;
+    if(!G.still){
+      WH.to += along;
+      WH.head = Math.min(lastU, WH.head + WH.pace*dt + along);
+      if(WH.phase === 'run' && (WH.head >= WH.to || WH.head >= lastU - 1.4)){ WH.phase = 'break'; WH.bt = 0; }
+      if(WH.phase === 'break') WH.bt += dt;
+    }
+    G.head = WH.head; G.to = WH.to; G.pace = WH.pace; G.phase = WH.phase; G.bt = WH.bt; G.U = WH.head;
+    const f = frameAt(WH.head - 0.5*perFrame, WN.ACROSS, FR); for(let c = 0; c < 3; c++) f.o[c] -= f.z[c]*WN.BACK;
+    const shown = showing(dt, f.lean), lit = G.show*shown, speed = G.still ? 0 : (WH.pace + (dt > 0 ? along/dt : 0))*base.pitch;
+    const at3 = (i, X, Y, Z) => { for(let n = 0; n < 3; n++) G.pos[i*3 + n] = f.o[n] + f.x[n]*X*k + f.y[n]*Y*k + f.z[n]*Z*k; };
+    for(let i = 0; i < G.bound; i++){
+      if(mode[i] !== 1) continue;
+      at3(i, lx[i], ly[i], lz[i]); G.size[i] = s0[i]*k; G.alpha[i] = 0;
+      if(WH.phase === 'break' && WH.bt >= WN.BREAK_S*order[i]){
+        const c = speed*WN.CARRY, j = 0.12;
+        free(i, f.x[0]*c + (r() - 0.5)*j, f.x[1]*c + (r() - 0.5)*j, f.x[2]*c + (r() - 0.5)*j, f.y[0]*WN.RISE, f.y[1]*WN.RISE, f.y[2]*WN.RISE, dustS(), 0.5, WN.GOLD);
+        a0[i] = 0.3*lit; s0[i] = G.size[i];
+      }
+    }
+    if(!G.still && WH.phase === 'run'){
+      WH.wake += WN.BUBBLES*dt;
+      while(WH.wake >= 1){ WH.wake -= 1; const i = slot(); if(i < 0) break;
+        at3(i, 0.05 + 0.25*r(), 0.36 + 0.03*r(), 0);
+        G.gold[i] = 0; a0[i] = 0.26*lit; s0[i] = (0.025 + 0.03*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        free(i, -f.x[0]*0.02, -f.x[1]*0.02, -f.x[2]*0.02, f.y[0]*(0.05 + 0.04*r()), f.y[1]*(0.05 + 0.04*r()), f.y[2]*0.06, 3, 0.6, 0); }
+    }
+    G.quads = 0;
+    const P = G.whale; P.on = true;
+    for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
+    P.k = k; P.a = lit*WN.BODY*(G.still || WH.phase === 'run' ? 1 : 1 - sstep(0, WN.BREAK_S, WH.bt));
+  }
   // -- dust: every puff that has been let go
   function dust(dt){
     const drag = Math.exp(-dt/N.DRAG_S); let live = 0;
@@ -4268,7 +4386,7 @@ function createGhosts(base, dance, seed){
     o = o || {}; clear();
     const c = o.c === undefined ? base.n/2 : o.c, view = { c: c, left: o.left === undefined ? c - 3 : o.left, right: o.right === undefined ? c + 3 : o.right };
     if(view.right - view.left < 2){ view.left = c - 2; view.right = c + 2; }
-    G.kind = kind === 'boat' || kind === 'rider' ? kind : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
+    G.kind = kind === 'boat' || kind === 'rider' || kind === 'whale' ? kind : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
     begin(view, G.still ? N.STILL.SHARE : 1);
     step(0, c);
     return G;
@@ -4279,10 +4397,10 @@ function createGhosts(base, dance, seed){
     if(c !== undefined && c < G.c - N.LEFT){ clear(); G.active = false; return G; }   // the eye has gone back to the strip's beginning (a cut, in the dark): the ghost is left far behind, out of view, and is over
     let along = c === undefined || G.still ? 0 : c - G.c; if(c !== undefined) G.c = c;
     if(!(along > 0 && along < 0.1)) along = 0;               // how far the eye has gone along the strip since (not its leap back to the strip's beginning; and a ghost never goes back)
-    if(G.kind === 'rider') rider(dt, along); else if(G.kind === 'boat') boat(dt, along); else train(dt, along);
+    if(G.kind === 'rider') rider(dt, along); else if(G.kind === 'boat') boat(dt, along); else if(G.kind === 'whale') whale(dt, along); else train(dt, along);
     if(!G.active) return G;
     dust(dt);
-    if(!G.still && G.live === 0 && (!TR.on || TR.phase === 'break') && (!RD.on || (RD.phase === 'break' && RD.bt >= RN.BREAK_S)) && (!BT.on || (BT.phase === 'break' && BT.bt >= BN.BREAK_S))){ clear(); G.active = false; }
+    if(!G.still && G.live === 0 && (!TR.on || TR.phase === 'break') && (!RD.on || (RD.phase === 'break' && RD.bt >= RN.BREAK_S)) && (!BT.on || (BT.phase === 'break' && BT.bt >= BN.BREAK_S)) && (!WH.on || (WH.phase === 'break' && WH.bt >= WN.BREAK_S))){ clear(); G.active = false; }
     return G;
   }
   return Object.assign(G, { start: start, step: step, beat: beat, frameAt: frameAt, reveal: reveal, partOf: i => part[i] });
@@ -4445,7 +4563,8 @@ const GHOST_FS = [
   'precision mediump float; uniform float uOpacity; varying float vA; varying float vGold;',
   'void main(){',
   '  float a = 1.0 - smoothstep(0.0, 1.0, length(gl_PointCoord - 0.5)*2.0);',
-  '  gl_FragColor = vec4(mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold)*(a*vA*uOpacity), 1.0);',
+  '  vec3 c = vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke)
+  '  gl_FragColor = vec4(c*(a*vA*uOpacity), 1.0);',
   '}'].join('\n');
 const GHOST_LIVE_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
 // Its light is added, and what is behind it is dimmed a little wherever it is
@@ -4460,7 +4579,8 @@ const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; unifor
 // moonlight blue, a soft glowing edge round a thin mist (never glass: no shine,
 // no solid panel); a spoked wheel; a puff of smoke; a warm window.
 const GHOST_INK = 'rgb(255,242,209)';
-const GHOST_INKS = { moon: '214,230,255', shade: '150,172,232', violet: '188,156,255', warm: '255,214,150', gold: '255,190,90', lamp: '255,196,110' };
+const GHOST_INKS = { moon: '214,230,255', shade: '150,172,232', violet: '188,156,255', warm: '255,214,150', gold: '255,190,90', lamp: '255,196,110',
+                     emberEdge: '255,104,72', emberFar: '190,60,80', ember: '230,44,70', flame: '255,110,60', flameHot: '255,220,140' };   // (the flame horse's)
 function ghostSheet(doc){
   const c = doc.createElement('canvas'); c.width = GHOST_SHEET[0]; c.height = GHOST_SHEET[1];
   const g = c.getContext('2d'), S = GHOST_SHEET[0]/4, z = S/256, TAU2 = Math.PI*2, R_ = GHOST_TRAIN, P = S/R_.SPAN;
@@ -4539,6 +4659,7 @@ function ghostPuff(g, x, y, R){
 const LIVE_PX = 448;                                      // the picture's side: about as sharp as a phone shows it
 const RIDER_BOX = [-1.55, 1.5, -0.05, 2.05];             // what of his own space his picture covers: x0, x1, y0, y1
 const BOAT_BOX = [-0.5, 0.5, -0.22, 0.78];                // ...and the sailboat's square, from its middle and up from its waterline
+const WHALE_BOX = [-0.5, 0.5, -0.1, 0.5];                // ...and the whale's: its length across, from its middle; up from just under its belly (the picture's top part)
 function ghostPainter(doc){
   const make = () => { const c = doc.createElement('canvas'); c.width = c.height = LIVE_PX; return c; };
   const TAU2 = Math.PI*2, INK = GHOST_INKS;
@@ -4569,28 +4690,92 @@ function ghostPainter(doc){
   const dot = (g, x, y, rad, ink, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col(ink, a)); gr.addColorStop(1, col(ink, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, TAU2); g.fill(); };
   const line = (g, ink, a, w, draw) => { g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col(ink, a*0.25); g.lineWidth = w*3.2; g.beginPath(); draw(g); g.stroke(); g.strokeStyle = col(ink, a); g.lineWidth = w; g.stroke(); g.restore(); };
 
-  // -- the sentinel: the horse in moonlight, his cape in violet, himself in warm gold
+  // a tongue of flame from (x0, y0) to its tip (x1, y1), w wide at its root, bending by b (pixels, across it): white-gold at its root, red, then gone
+  function flame(g, x0, y0, x1, y1, w, b, a){
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L, mx = (x0 + x1)/2 + nx*b, my = (y0 + y1)/2 + ny*b;
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, col(INK.flameHot, a)); gr.addColorStop(0.3, col(INK.flame, a*0.85)); gr.addColorStop(0.7, col(INK.ember, a*0.5)); gr.addColorStop(1, col(INK.ember, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + nx*w, y0 + ny*w); g.quadraticCurveTo(mx + nx*w*0.7, my + ny*w*0.7, x1, y1); g.quadraticCurveTo(mx - nx*w*0.7, my - ny*w*0.7, x0 - nx*w, y0 - ny*w); g.closePath(); g.fill();
+  }
+  // a strand of fire along the points pts (pixels), w wide at its root and narrowing to nothing: ember at its root, flame along it, red to its tip
+  function strand(g, pts, w, a){
+    const n = pts.length - 1, L = [], R = [];
+    for(let j = 0; j <= n; j++){ const p = pts[j], q = pts[Math.min(n, j + 1)], o = pts[Math.max(0, j - 1)], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, ww = w*Math.pow(1 - j/n, 0.6)*(0.6 + 0.4*Math.sin(Math.PI*Math.min(1, 2.5*j/n)));
+      L.push([p[0] - dy/d*ww, p[1] + dx/d*ww]); R.push([p[0] + dy/d*ww, p[1] - dx/d*ww]); }
+    const gr = g.createLinearGradient(pts[0][0], pts[0][1], pts[n][0], pts[n][1]);
+    gr.addColorStop(0, col(INK.emberEdge, a*0.5)); gr.addColorStop(0.3, col(INK.flame, a)); gr.addColorStop(0.65, col(INK.ember, a*0.75)); gr.addColorStop(1, col(INK.ember, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for(let j = 1; j <= n; j++) g.lineTo(L[j][0], L[j][1]); for(let j = n; j >= 0; j--) g.lineTo(R[j][0], R[j][1]); g.closePath(); g.fill();
+  }
+  // -- the flame horse: a shadow of a horse, an ember edge round its dark body; a mane of fire, a tail of fire streaming back
+  // (the rest of its tail is left on the strip, as puffs: RIDER.FIRE), fire at its hooves, an ember for an eye. t: seconds
+  // (its flames flicker slowly with it: under half a time a second)
   const NAME = {}; RIDER_BONES.forEach((b, i) => { NAME[b[0]] = i; });
-  function rider(g, pose){
+  function rider(g, pose, t){
     g.clearRect(0, 0, LIVE_PX, LIVE_PX);
     const S = LIVE_PX/(RIDER_BOX[1] - RIDER_BOX[0]), X = x => (x - RIDER_BOX[0])*S, Y = y => (RIDER_BOX[3] - y)*S;
-    const B = n => pose.bones[NAME[n]];
-    const limbs = (names, grow) => c => { for(const n of names){ const b = B(n); capsule(c, X(b[0]), Y(b[1]), b[2]*S*(grow || 1), X(b[3]), Y(b[4]), b[5]*S*(grow || 1)); } };
-    part(g, limbs(['farHindUp', 'farHindLow', 'farHindFoot', 'farForeUp', 'farForeLow', 'farForeFoot']), INK.shade, { rim: 0.5, fill: 0.12, limbs: true });
-    part(g, limbs(['rump', 'chest', 'neck', 'head', 'ear', 'hindUp', 'hindLow', 'hindFoot', 'foreUp', 'foreLow', 'foreFoot', 'tail', 'tailEnd', 'mane']), INK.moon, { rim: 1, fill: 0.24, gap: 9, limbs: true });
-    for(let i = 0; i < 4; i++){ const h = pose.hooves[i]; dot(g, X(h[0]), Y(h[1]), 11, INK.warm, i < 2 ? 0.85 : 0.4); }
-    dot(g, X(pose.head[0]), Y(pose.head[1]), 9, INK.moon, 1);
-    { const c0 = B('cape'), c1 = B('capeEnd'), sx = c0[0], sy = c0[1], mx = c0[3], my = c0[4], tx = c1[3], ty = c1[4];   // the cape, a cloth streaming from his shoulders
-      part(g, c => { c.moveTo(X(sx + 0.04), Y(sy + 0.05)); c.quadraticCurveTo(X(mx), Y(my + 0.25), X(tx - 0.02), Y(ty + 0.12)); c.quadraticCurveTo(X(tx + 0.14), Y(ty + 0.02), X(tx + 0.02), Y(ty - 0.09)); c.quadraticCurveTo(X(tx + 0.22), Y(ty - 0.04), X(tx + 0.27), Y(ty - 0.17)); c.quadraticCurveTo(X(mx + 0.04), Y(my - 0.2), X(sx - 0.06), Y(sy - 0.2)); c.closePath(); }, INK.violet, { rim: 1, fill: 0.42, gap: 14 });
-      line(g, INK.violet, 0.4, 3, c => { c.moveTo(X(sx - 0.04), Y(sy - 0.04)); c.quadraticCurveTo(X(mx), Y(my + 0.04), X(tx + 0.06), Y(ty)); c.moveTo(X(sx - 0.08), Y(sy - 0.12)); c.quadraticCurveTo(X(mx + 0.06), Y(my - 0.09), X(tx + 0.2), Y(ty - 0.1)); }); }
-    { const t = B('torso'), h = B('helm'), th = B('thigh'), sh = B('shin'), au = B('armUp'), al = B('armLow'), hx = (h[0] + h[3])/2, hy = (h[1] + h[4])/2;
-      line(g, INK.warm, 0.55, 3, c => { const q = B('rein'); c.moveTo(X(q[0]), Y(q[1])); c.lineTo(X(q[3]), Y(q[4])); });
-      part(g, c => { capsule(c, X(t[0]), Y(t[1]), t[2]*S, X(t[3]), Y(t[4]), t[5]*S); capsule(c, X(t[3]), Y(t[4]), 0.06*S, X(hx), Y(hy), 0.05*S); capsule(c, X(th[0]), Y(th[1]), th[2]*S, X(th[3]), Y(th[4]), th[5]*S); capsule(c, X(sh[0]), Y(sh[1]), sh[2]*S, X(sh[3]), Y(sh[4]), sh[5]*S); capsule(c, X(sh[3]), Y(sh[4]), 0.045*S, X(sh[3] + 0.11), Y(sh[4] - 0.02), 0.03*S); }, INK.warm, { rim: 1, fill: 0.4, gap: 14, limbs: true });
-      part(g, c => { capsule(c, X(au[0]), Y(au[1]), au[2]*S, X(au[3]), Y(au[4]), au[5]*S); capsule(c, X(al[0]), Y(al[1]), al[2]*S, X(al[3]), Y(al[4]), al[5]*S); }, INK.warm, { rim: 1, fill: 0.34, gap: 7, w: 4, limbs: true });
-      part(g, c => { c.moveTo(X(hx + 0.115), Y(hy)); c.arc(X(hx), Y(hy), 0.115*S, 0, TAU2); c.closePath(); }, INK.warm, { rim: 1, fill: 0.44, gap: 12 });
-      line(g, INK.warm, 0.9, 4, c => { c.moveTo(X(hx + 0.02), Y(hy - 0.005)); c.lineTo(X(hx + 0.11), Y(hy - 0.015)); });   // his visor
-      const p = B('plume'); part(g, c => { c.moveTo(X(p[0] + 0.02), Y(p[1] - 0.06)); c.quadraticCurveTo(X((p[0] + p[3])/2), Y(p[1] + 0.13), X(p[3] - 0.04), Y(p[4] - 0.02)); c.quadraticCurveTo(X((p[0] + p[3])/2), Y(p[1] - 0.01), X(p[0] - 0.05), Y(p[1] - 0.08)); c.closePath(); }, INK.gold, { rim: 0.9, fill: 0.34 }); }
+    const B = n => pose.bones[NAME[n]], ft = t || 0, fl = (k, hz) => 0.85 + 0.15*Math.sin(ft*hz + k*1.9);
+    const limbs = names => c => { for(const n of names){ const b = B(n); capsule(c, X(b[0]), Y(b[1]), b[2]*S, X(b[3]), Y(b[4]), b[5]*S); } };
+    const nk = B('neck'), hd = B('head'), tl = B('tail'), te = B('tailEnd'), rp = B('rump'), ch = B('chest');
+    const nl = Math.hypot(nk[3] - nk[0], nk[4] - nk[1]), dx = (nk[3] - nk[0])/nl, dy = (nk[4] - nk[1])/nl, px = -dy, py = dx;   // along its neck, and across it (toward its crest)
+    const at = (u, s) => [nk[0] + (nk[3] - nk[0])*u + px*s, nk[1] + (nk[4] - nk[1])*u + py*s];
+    const wither = [at(0, 0.27)[0] - dx*0.2, at(0, 0.27)[1] - dy*0.2], poll = at(1, 0.07), throat = at(1, -0.09), breast = at(0, -0.21), crestC = at(0.45, 0.36), underC = at(0.6, -0.1);
+    part(g, limbs(['farHindUp', 'farHindLow', 'farHindFoot', 'farForeUp', 'farForeLow', 'farForeFoot']), INK.emberFar, { rim: 0.45, fill: 0.08, limbs: true });
+    // its tail of fire: a horse's tail, high from the dock, arching and falling back in long strands of flame that
+    // fan a little and wave slowly, out to the picture's edge (behind its body; past it, the puffs carry it on)
+    g.globalCompositeOperation = 'lighter';
+    { const p0 = [tl[0] + 0.03, tl[1] - 0.02], c0 = [tl[3] + 0.06, tl[4] + 0.16], p1 = [te[3], te[4]], p2 = [RIDER_BOX[0] + 0.03, tailDrop(te)];
+      const along = s => { if(s < 0.7){ const u = s/0.7, v = 1 - u; return [v*v*p0[0] + 2*u*v*c0[0] + u*u*p1[0], v*v*p0[1] + 2*u*v*c0[1] + u*u*p1[1]]; }
+        const u = (s - 0.7)/0.3; return [p1[0] + (p2[0] - p1[0])*u, p1[1] + (p2[1] - p1[1])*u]; };
+      for(let k = 0; k < 9; k++){ const f = k/8 - 0.5, a = (k % 3 === 1 ? 0.7 : 0.45)*fl(k, 1.6), w = (k % 3 === 1 ? 0.06 : 0.042)*S;
+        const pts = []; for(let j = 0; j <= 18; j++){ const sj = j/18, q = along(sj); pts.push([X(q[0]), Y(q[1] + f*0.22*sj + 0.05*sj*Math.sin(ft*1.3 - sj*4 + k*0.9))]); }
+        strand(g, pts, w, a); } }
+    g.globalCompositeOperation = 'source-over';
+    // its body: the barrel, legs and head, the neck full and arched (from the withers along its crest to the poll, down its throat), its cheek
+    part(g, c => { limbs(['rump', 'chest', 'neck', 'head', 'ear', 'hindUp', 'hindLow', 'hindFoot', 'foreUp', 'foreLow', 'foreFoot'])(c);
+      c.moveTo(X(wither[0]), Y(wither[1])); c.quadraticCurveTo(X(crestC[0]), Y(crestC[1]), X(poll[0]), Y(poll[1])); c.lineTo(X(throat[0]), Y(throat[1])); c.quadraticCurveTo(X(underC[0]), Y(underC[1]), X(breast[0]), Y(breast[1])); c.closePath();
+      c.moveTo(X(hd[0] + 0.12), Y(hd[1] - 0.04)); c.arc(X(hd[0]), Y(hd[1] - 0.04), 0.12*S, 0, TAU2); c.closePath();
+      capsule(c, X(hd[0] + 0.05), Y(hd[1] - 0.02), 0.085*S, X(hd[3]), Y(hd[4]), 0.062*S); }, INK.emberEdge, { rim: 1, fill: 0.15, gap: 9, limbs: true });
+    line(g, INK.emberEdge, 0.3, 2.5, c => { c.moveTo(X(rp[0] - 0.08), Y(rp[1] + 0.17)); c.quadraticCurveTo(X(ch[0]), Y(ch[1] + 0.17), X(wither[0] - 0.02), Y(wither[1] - 0.02)); });   // embers along its back
+    for(const n of ['hindLow', 'foreLow']){ const b = B(n); dot(g, X(b[0]), Y(b[1]), 0.07*S, INK.emberEdge, 0.22); }   // its knees and hocks
+    // its mane of fire: a soft glow along its crest, and tongues of flame streaming back from it
+    g.globalCompositeOperation = 'lighter';
+    for(let k = 0; k < 5; k++){ const u = 0.1 + 0.2*k, p0 = at(u, 0.2 + 0.1*Math.sin(Math.PI*u)); dot(g, X(p0[0]), Y(p0[1]), 0.12*S, INK.flame, 0.16); }
+    for(let k = 0; k < 16; k++){ const u = 0.03 + 0.95*k/15, r0 = at(u, 0.15 + 0.1*Math.sin(Math.PI*u)), Ln = (0.22 + 0.2*Math.sin(Math.PI*(0.2 + 0.8*u)))*fl(k, 2.4)*(k % 2 ? 0.75 : 1);
+      flame(g, X(r0[0]), Y(r0[1]), X(r0[0] - dx*Ln*1.2 + px*Ln*0.6), Y(r0[1] - dy*Ln*1.2 + py*Ln*0.6 + 0.05), 0.03*S, Math.sin(ft*1.7 + k*1.3)*12, 0.5); }
+    // fire at its hooves, trailing back
+    // (each hoof wrapped in flames licking up and back from it, a glow beneath it, brighter as it nears the strip)
+    for(let i = 0; i < 4; i++){ const h = pose.hooves[i], a = (i < 2 ? 0.8 : 0.4)*(0.75 + 0.25*sstep(0.35, 0.05, h[1]));
+      dot(g, X(h[0] - 0.03), Y(h[1] - 0.01), 0.16*S, INK.flame, a*0.45);
+      for(let j = 0; j < 4; j++){ const L = (0.3 + 0.09*j)*fl(i*4 + j, 2.2); flame(g, X(h[0] + 0.04 - 0.03*j), Y(h[1] - 0.02), X(h[0] - L*(0.6 + 0.15*j)), Y(h[1] + L*(0.85 - 0.2*j)), (0.055 - 0.008*j)*S, 7*Math.sin(ft*1.9 + i + j), a*(1 - 0.15*j)); }
+      dot(g, X(h[0]), Y(h[1]), 10, INK.flameHot, a*0.7); }
+    g.globalCompositeOperation = 'source-over';
+    dot(g, X(hd[3] - 0.01), Y(hd[4] - 0.015), 5, INK.emberEdge, 0.6);   // its nostril
+    dot(g, X(pose.head[0]), Y(pose.head[1]), 10, INK.ember, 1); dot(g, X(pose.head[0]), Y(pose.head[1]), 4, INK.flameHot, 1);   // its eye, an ember
     misted(g, Math.ceil((RIDER_BOX[3] - RIDER_BOX[2])*S));
+  }
+
+  // -- the sky whale: a great slow ghost, swimming right; its flukes sweep and its long fin rolls. In the top of the
+  // picture (WHALE_BOX): x across it 0..1, y down it (0.24 at the picture's top). t: seconds (Reduce Motion: still)
+  function whale(g, t){
+    g.clearRect(0, 0, LIVE_PX, LIVE_PX); g.lineJoin = g.lineCap = 'round';
+    const sw = NOWLIGHT.GHOST.WHALE.SWIM, fl = 0.07*Math.sin(t*sw), fin = 0.05*Math.sin(t*sw + 1.2), bob = 0.012*Math.sin(t*sw*0.5);
+    const W = (x, y) => [P(x), P(y - 0.24 + bob + 0.025*Math.sin(t*sw - x*2.4)*(1 - x))];   // (its body bends a little, most at its tail)
+    const mv = (c, x, y) => { const q = W(x, y); c.moveTo(q[0], q[1]); }, qd = (c, x1, y1, x, y) => { const a = W(x1, y1), b = W(x, y); c.quadraticCurveTo(a[0], a[1], b[0], b[1]); };
+    for(let i = 0; i < 9; i++){ const u = (t*0.08 + i/9) % 1, q = W(0.1 - 0.06*u + 0.02*Math.sin(i*2.1), 0.6 - 0.32*u + 0.04*Math.sin(i*3.7)); dot(g, q[0], q[1], P(0.008 + 0.012*((i*7) % 3)), INK.shade, 0.7*Math.sin(Math.PI*u)); }   // bubbles trailing off it
+    // its flukes: broad and flat, seen edge-on, sweeping slowly up and down
+    part(g, c => { mv(c, 0.17, 0.505); qd(c, 0.1, 0.47 + fl, 0.02, 0.43 + fl*1.4); qd(c, 0.08, 0.5 + fl, 0.03, 0.6 + fl*1.4); qd(c, 0.11, 0.54 + fl, 0.17, 0.525); c.closePath(); }, INK.shade, { rim: 0.9, fill: 0.22, gap: 8 });
+    // its body: a long tail stock rising to its back, a broad flat head, its throat full beneath
+    part(g, c => { mv(c, 0.15, 0.505); qd(c, 0.3, 0.47, 0.45, 0.41); qd(c, 0.62, 0.35, 0.8, 0.39); qd(c, 0.93, 0.42, 0.97, 0.49); qd(c, 0.95, 0.56, 0.85, 0.6); qd(c, 0.6, 0.66, 0.38, 0.6); qd(c, 0.25, 0.555, 0.15, 0.525); c.closePath(); }, INK.moon, { rim: 1, fill: 0.22, gap: 9 });
+    part(g, c => { mv(c, 0.41, 0.425); qd(c, 0.43, 0.39, 0.47, 0.385); qd(c, 0.46, 0.405, 0.48, 0.405); c.closePath(); }, INK.moon, { rim: 0.9, fill: 0.3, w: 3.5 });   // its small fin on its back
+    line(g, INK.moon, 0.75, 2.5, c => { mv(c, 0.965, 0.5); qd(c, 0.9, 0.53, 0.77, 0.535); });   // its mouth
+    line(g, INK.shade, 0.5, 1.8, c => { for(let k = 0; k < 5; k++){ mv(c, 0.92 - 0.025*k, 0.55 + 0.012*k); qd(c, 0.75, 0.585 + 0.014*k, 0.52 - 0.03*k, 0.6 + 0.008*k); } });   // the grooves along its throat
+    { const q = W(0.765, 0.505); dot(g, q[0], q[1], 6, INK.moon, 1); }   // its eye
+    // its long fin, a wing that rolls slowly
+    part(g, c => { mv(c, 0.77, 0.57); qd(c, 0.7, 0.66 + fin, 0.54, 0.73 + fin*1.6); qd(c, 0.5, 0.745 + fin*1.6, 0.53, 0.71 + fin*1.6); qd(c, 0.62, 0.64 + fin, 0.68, 0.595); c.closePath(); }, INK.violet, { rim: 1, fill: 0.34, gap: 7 });
+    // moonlight along its back, and a few stars caught on it
+    line(g, INK.moon, 0.45, 2.5, c => { mv(c, 0.28, 0.48); qd(c, 0.55, 0.38, 0.86, 0.42); });
+    for(const [x, y] of [[0.36, 0.5], [0.5, 0.45], [0.62, 0.42], [0.56, 0.53], [0.7, 0.47], [0.44, 0.55]]){ const q = W(x, y); dot(g, q[0], q[1], 4.5, INK.lamp, 0.8); }
+    misted(g, Math.ceil((WHALE_BOX[3] - WHALE_BOX[2])*LIVE_PX));
   }
 
   // -- the ghost sailboat, full sails in no wind: in a square of LIVE_PX, facing right
@@ -4608,12 +4793,15 @@ function ghostPainter(doc){
     part(g, c => { c.moveTo(P(0.48), P(0.09)); c.quadraticCurveTo(P(0.4), P(0.075 + flap), P(0.33), P(0.11 + flap)); c.quadraticCurveTo(P(0.41), P(0.115), P(0.48), P(0.13)); c.closePath(); }, INK.violet, { rim: 1, fill: 0.55, w: 4 });
     part(g, c => { c.moveTo(P(0.13), P(0.6)); c.quadraticCurveTo(P(0.2), P(0.64), P(0.28), P(0.655)); c.lineTo(P(0.84), P(0.635)); c.quadraticCurveTo(P(0.82), P(0.72), P(0.7), P(0.775)); c.quadraticCurveTo(P(0.47), P(0.8), P(0.26), P(0.76)); c.quadraticCurveTo(P(0.18), P(0.7), P(0.13), P(0.6)); c.closePath(); }, INK.moon, { rim: 1, fill: 0.34, gap: 8 });
     line(g, INK.moon, 0.5, 3, c => { c.moveTo(P(0.21), P(0.69)); c.quadraticCurveTo(P(0.5), P(0.72), P(0.8), P(0.68)); });
+    line(g, INK.moon, 0.28, 1.6, c => { for(const v of [0.3, 0.45]){ c.moveTo(P(0.47), P(0.13 + v*0.46)); c.quadraticCurveTo(P(0.36 + full), P(0.2 + v*0.4), P(0.46 - v*0.42), P(0.13 + v*0.62)); }   // the seams of its sails
+      for(const v of [0.3, 0.5, 0.7]){ c.moveTo(P(0.51), P(0.14 + v*0.46)); c.quadraticCurveTo(P(0.6 + full + v*0.08), P(0.16 + v*0.4), P(0.52 + v*0.36), P(0.14 + v*0.52)); } });
     for(const x of [0.34, 0.47, 0.6]) dot(g, P(x), P(0.725), 15, INK.lamp, 1);
     dot(g, P(0.165), P(0.585), 40, INK.lamp, 0.55); dot(g, P(0.165), P(0.585), 10, INK.lamp, 1);
     g.restore();
+    line(g, INK.lamp, 0.5, 2.5, c => { for(let k = 0; k < 4; k++){ const y = 0.81 + 0.022*k, w = 0.05 - 0.008*k, x = 0.17 + 0.012*Math.sin(t*1.1 + k*1.7); c.moveTo(P(x - w), P(y)); c.quadraticCurveTo(P(x), P(y + 0.008*Math.sin(t*1.3 + k)), P(x + w), P(y)); } });   // its lamp, in the water
     misted(g, LIVE_PX);
   }
-  return { rider: rider, boat: boat };
+  return { rider: rider, boat: boat, whale: whale };
 }
 
 // ---- Stardust: the strip as sparkle dots (the parts that need no browser) ----
@@ -5538,19 +5726,19 @@ function create(THREE, doc, random){
     live = { g: c.getContext('2d'), paint: ghostPainter(doc), tex: tex, pos: pos, uvs: uvs, mat: mat, mesh: mesh, at: -1, of: '' };
     return live;
   }
-  const bclock = boatClock();
+  const bclock = boatClock();   // (the sailboat and the whale, in turn)
   // once a frame, after the eye has been placed: the painting of the sentinel or the boat, where it has got to
   function paintedStep(o, e){
-    const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.rider;
+    const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat' || ghosts.kind === 'whale'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.kind === 'whale' ? ghosts.whale : ghosts.rider;
     const show = on && R.on ? GS.OPACITY*ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*R.a*ghosts.shown*2.8 : 0;   // (the painting is thin, so it is drawn the brighter)
     if(!(show > 0.002)){ if(live) live.mesh.visible = false; return; }
-    const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat';
+    const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', clock = ghosts.still ? 2 : ghosts.t;
     // (it moves: painted thirty times a second; where it is moves every frame)
     if(L.at < 0 || L.of !== ghosts.kind || Math.abs(ghosts.t - L.at) >= 1/31){
-      if(isBoat) L.paint.boat(L.g, ghosts.still ? 2 : ghosts.t); else L.paint.rider(L.g, riderPose(R.gait));
+      if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else L.paint.rider(L.g, riderPose(R.gait), clock);
       L.tex.needsUpdate = true; L.at = ghosts.t; L.of = ghosts.kind;
     }
-    const B = isBoat ? BOAT_BOX : RIDER_BOX, v0 = 1 - (B[3] - B[2])/(B[1] - B[0]);
+    const B = isBoat ? BOAT_BOX : isWhale ? WHALE_BOX : RIDER_BOX, v0 = 1 - (B[3] - B[2])/(B[1] - B[0]);
     for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; T[c*2] = c & 1; T[c*2 + 1] = c & 2 ? 1 : v0; }
     L.pos.needsUpdate = L.uvs.needsUpdate = true;
     L.mat.uniforms.uOpacity.value = Math.min(1, show); L.mesh.visible = true;
