@@ -643,7 +643,12 @@ const NOWLIGHT = {
     // Polish (Rose): each a strength, 0 for none.
     POL_RIM: 0.6,        // ← the gas's edges that face the core are lit by it, warm (the clouds look round, lit from inside)
     POL_BILLOW: 0.28, POL_BILLOW_S: 70,   // ← the gas churns slowly in itself as it drifts (how far, in the far cloud's measure; seconds for one round)
-    POL_STARGLOW: 1.0,    // ← the large baby stars light a small bubble of gas round each, lavender
+    POL_STARGLOW: 1.0,
+    // Depth (Rose): her own nearest smoke, where it is thick and in front of the lit gas, is dark dust: it drifts with the smoke
+    // (the near depth drifts quickest, so it slides over the gas behind it). Never over the hot middle; the light is drawn over it.
+    DEPTH_FRONT: 0.6,     // ← how dark the dust in front is (0: none)
+    DEPTH_FRONT_RIM: 0.13,   // ...and its edges, lit faintly rose by the core
+    DEPTH_AIR: 0.5,       // ← the furthest gas, where nothing is in front of it, a little bluer and paler: far off (0: none)    // ← the large baby stars light a small bubble of gas round each, lavender
     LIGHT_HALO: 0.32,     // (the halo's size the light's dust is measured in: kept as it was when the nebula grew, so the light, the petals and their dust stay just as they were)
     RAY_DUST: [0.26, 0.36, 0.50, 0.66],    // the dust that stops the beams (where the cocoon was before the core grew: the turning light is kept just as it was)
     RAYS: 3,              // how many beams (two wings opposite, a third fainter)
@@ -5318,6 +5323,9 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  vec2 qs = cc*uCore.z; float sg = 0.0;',
   ...nebBabies().filter(b => b.big).map(b => "  sg += exp(-dot(qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "), qs - vec2(" + GL(b.x) + ", " + GL(b.y) + "))/" + GL(0.0045*b.px/20) + ");"),
   '  colR += vec3(0.78, 0.55, 1.0)*sg*(0.35 + dM)*' + GL(B.POL_STARGLOW) + ';',   // the large stars light a bubble of gas round them
+  '  colR = mix(colR, colR*vec3(0.62, 0.72, 1.12), ' + GL(B.DEPTH_AIR) + '*dF*(1.0 - dM));',   // depth: the far gas, bluer
+  '  float fg = smoothstep(0.56, 0.78, near)*(1.0 - clamp(hot + glow, 0.0, 1.0))*smoothstep(0.05, 0.45, halo);',   // depth: the dust in front (DEPTH_FRONT)
+  '  colR = colR*(1.0 - ' + GL(B.DEPTH_FRONT) + '*fg) + vec3(1.0, 0.36, 0.5)*fg*(1.0 - fg)*4.0*halo*' + GL(B.DEPTH_FRONT_RIM) + ';',
   '  float mx = max(max(colR.r, colR.g), max(colR.b, 1e-4)); colR *= (1.0 - exp(-mx))/mx;',
   '  vec3 lig = vec3(1.0, 0.42, 0.72)*ray + vec3(' + B.PETAL_COL.map(GL).join(', ') + ')*sr;',   // the turning light and the petals, over the gas (after the roll-off: thin, never clipped), and kept out of the moods: they stay just as they are
   '  vec3 col = mix(mood(colV), mood(colR) + lig, uLook);',
