@@ -100,8 +100,9 @@
 // tail of fire that streams on along the strip behind it, burning from flame
 // orange through red into rose smoke. Or, rarely, a sailboat
 // with full sails, sailing along the strip as if on water; or, in turn with it,
-// a great sky whale swimming slowly by, bubbles rising off it. Each breaks into
-// dust that drifts off. One at a time, never two. The horse (its code still
+// a great sky whale swimming slowly by, made of water (light rippling through
+// it), leaving the sea behind it on the strip: swells of waves, bubbles rising,
+// a breathing spout and drips. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
 // calls it the rider) or the train (turn about) comes at a big moment
 // of the song (a loud part or a solo beginning), never sooner than twenty
 // seconds after the last (a moment that falls sooner is kept in mind while its
@@ -477,8 +478,19 @@ const NOWLIGHT = {
       CARRY: 0.15, RISE: 0.08, GOLD: 0.15,
       BODY: 0.95,         // how bright the painting of it is
       SPRAY: 110,         // specks it breaks into
-      BUBBLES: 3,         // ← bubbles a second, rising off it as it swims
       SWIM: 0.9,          // its flukes sweep and its fin rolls: radians a second (about one stroke in seven seconds)
+      // The water whale: made of water (light rippling slowly inside it), and it leaves the sea behind it on the strip:
+      // ocean waves (rows of puffs along swells that keep their place as it swims on), bubbles rising, a breathing spout, drips
+      WATER: {
+        WAVES: 3, WAVE_RATE: 56,    // ← rows of waves, and puffs a second in each
+        WAVE_LEN: 0.42, WAVE_AMP: 0.045, WAVE_GAP: 0.065, WAVE_Y: 0.07,   // ...a swell this long (in its lengths along the strip), this high, the rows this far apart (of its length)
+        WAVE_SIZE: [0.035, 0.05], WAVE_LIGHT: 0.6, WAVE_LIFE: [3.4, 4.4],   // ...each puff: this big, this bright, gone in this long
+        FOAM: 0.75,                 // ...the top row is foam: paler, brighter on the crests
+        BUBBLES: 7, BUBBLE_SIZE: [0.03, 0.055], BUBBLE_RISE: [0.06, 0.11], BUBBLE_LIFE: [3, 4.2],   // ← bubbles a second, left behind it, rising slowly
+        SPOUT: 30, SPOUT_RISE: [0.26, 0.4], SPOUT_LIFE: [1.3, 1.8], SPOUT_BREATH: 0.6,   // a fan of mist from its blowhole, breathing (radians a second)
+        DRIPS: 10,                  // drops a second, falling from its belly and fin
+        AQUA: -0.03, DEEP: -1.4,    // its colour (see GHOST_FS: below 0 is water): born aqua, fading to deep sea blue
+      },
     },
   },
   // Silk Water (a switch: the page says o.silk; off without it)
@@ -3953,7 +3965,7 @@ function createGhosts(base, dance, seed){
               whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 } };
   const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, size: 1 };
-  const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, size: 1 }, WN = N.WHALE, FI = RN.FIRE;
+  const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, waves: 0, spout: 0, drips: 0, size: 1 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
@@ -4092,7 +4104,7 @@ function createGhosts(base, dance, seed){
     WH.size = short ? S_.SIZE : 1;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: WN.RUN_S, TO: S_.TO } : WN;
     const len = 0.9*base.filmH*WN.SIZE*WH.size/base.pitch;
-    WH.on = true; WH.phase = 'run'; WH.bt = 0; WH.wake = 0;
+    WH.on = true; WH.phase = 'run'; WH.bt = 0; WH.wake = 0; WH.waves = 0; WH.spout = 0; WH.drips = 0;
     course(WH, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
     // the specks it will break into, unseen till then: over its body, thickest where it is deepest
     let i = 0;
@@ -4354,11 +4366,36 @@ function createGhosts(base, dance, seed){
       }
     }
     if(!G.still && WH.phase === 'run'){
-      WH.wake += WN.BUBBLES*dt;
+      const len = 0.9*WN.SIZE*WH.size/base.pitch*base.filmH;   // (its length, in frames along the strip)
+      // ocean waves: each row's puffs are born at its flukes at the height of a swell fixed to the strip, so as it swims on they lie along the swell
+      WH.waves += WA.WAVE_RATE*WA.WAVES*dt;
+      while(WH.waves >= 1){ WH.waves -= 1; const i = slot(); if(i < 0) break;
+        const row = Math.floor(r()*WA.WAVES), ph = 2*Math.PI*(WH.head/(WA.WAVE_LEN*len) + row*0.06), top = row === WA.WAVES - 1;   // (the rows nearly in step: swells, one behind another)
+        at3(i, -0.44 + 0.06*r(), WA.WAVE_Y + row*WA.WAVE_GAP + WA.WAVE_AMP*(0.7 + 0.3*row/(WA.WAVES - 1))*Math.sin(ph), (r() - 0.5)*0.03);
+        const crest = 0.5 + 0.5*Math.sin(ph);
+        G.gold[i] = top ? WA.AQUA*(1 - WA.FOAM*crest) : WA.AQUA - 0.25*row; a0[i] = WA.WAVE_LIGHT*lit*(top ? 0.75 + 0.35*crest : 0.8); s0[i] = (WA.WAVE_SIZE[0] + (WA.WAVE_SIZE[1] - WA.WAVE_SIZE[0])*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        free(i, 0, 0, 0, 0, 0, 0, WA.WAVE_LIFE[0] + (WA.WAVE_LIFE[1] - WA.WAVE_LIFE[0])*r(), 0.3, WA.DEEP); }
+      // bubbles, left behind it, rising slowly
+      WH.wake += WA.BUBBLES*dt;
       while(WH.wake >= 1){ WH.wake -= 1; const i = slot(); if(i < 0) break;
-        at3(i, 0.05 + 0.25*r(), 0.36 + 0.03*r(), 0);
-        G.gold[i] = 0; a0[i] = 0.26*lit; s0[i] = (0.025 + 0.03*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
-        free(i, -f.x[0]*0.02, -f.x[1]*0.02, -f.x[2]*0.02, f.y[0]*(0.05 + 0.04*r()), f.y[1]*(0.05 + 0.04*r()), f.y[2]*0.06, 3, 0.6, 0); }
+        at3(i, -0.35 + 0.5*r(), 0.16 + 0.14*r(), (r() - 0.5)*0.04);
+        G.gold[i] = WA.AQUA; a0[i] = 0.7*lit; s0[i] = (WA.BUBBLE_SIZE[0] + (WA.BUBBLE_SIZE[1] - WA.BUBBLE_SIZE[0])*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const up = WA.BUBBLE_RISE[0] + (WA.BUBBLE_RISE[1] - WA.BUBBLE_RISE[0])*r();
+        free(i, 0, 0, 0, f.y[0]*up, f.y[1]*up, f.y[2]*up, WA.BUBBLE_LIFE[0] + (WA.BUBBLE_LIFE[1] - WA.BUBBLE_LIFE[0])*r(), 0.5, -0.6); }
+      // its spout: a fan of mist from its blowhole, breathing slowly (never a burst)
+      WH.spout += WA.SPOUT*(0.6 + 0.4*Math.sin(G.t*WA.SPOUT_BREATH))*dt;
+      while(WH.spout >= 1){ WH.spout -= 1; const i = slot(); if(i < 0) break;
+        at3(i, 0.29 + 0.02*(r() - 0.5), 0.34, (r() - 0.5)*0.03);
+        G.gold[i] = WA.AQUA; a0[i] = 0.8*lit; s0[i] = (0.035 + 0.025*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const sx = (r() - 0.5)*0.22 - 0.04, up = WA.SPOUT_RISE[0] + (WA.SPOUT_RISE[1] - WA.SPOUT_RISE[0])*r();
+        free(i, f.x[0]*sx, f.x[1]*sx, f.x[2]*sx, f.y[0]*up, f.y[1]*up, f.y[2]*up, WA.SPOUT_LIFE[0] + (WA.SPOUT_LIFE[1] - WA.SPOUT_LIFE[0])*r(), 0.2, -0.7); }
+      // drops falling from its belly and fin
+      WH.drips += WA.DRIPS*dt;
+      while(WH.drips >= 1){ WH.drips -= 1; const i = slot(); if(i < 0) break;
+        at3(i, -0.1 + 0.45*r(), 0.12 + 0.03*r(), 0);
+        G.gold[i] = WA.AQUA; a0[i] = lit; s0[i] = (0.045 + 0.02*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        const dn = -0.13 - 0.06*r();
+        free(i, 0, 0, 0, f.y[0]*dn, f.y[1]*dn, f.y[2]*dn, 1.4 + 0.5*r(), 0.3, -0.8); }
     }
     G.quads = 0;
     const P = G.whale; P.on = true;
@@ -4563,7 +4600,7 @@ const GHOST_FS = [
   'precision mediump float; uniform float uOpacity; varying float vA; varying float vGold;',
   'void main(){',
   '  float a = 1.0 - smoothstep(0.0, 1.0, length(gl_PointCoord - 0.5)*2.0);',
-  '  vec3 c = vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke)
+  '  vec3 c = vGold < 0.0 ? (vGold > -1.0 ? mix(vec3(0.62, 0.95, 1.0), vec3(0.22, 0.5, 1.0), -vGold) : mix(vec3(0.22, 0.5, 1.0), vec3(0.36, 0.3, 0.9), min(1.0, -vGold - 1.0))) : vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke; below 0: water, aqua to deep sea blue)
   '  gl_FragColor = vec4(c*(a*vA*uOpacity), 1.0);',
   '}'].join('\n');
 const GHOST_LIVE_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
@@ -4580,7 +4617,7 @@ const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; unifor
 // no solid panel); a spoked wheel; a puff of smoke; a warm window.
 const GHOST_INK = 'rgb(255,242,209)';
 const GHOST_INKS = { moon: '214,230,255', shade: '150,172,232', violet: '188,156,255', warm: '255,214,150', gold: '255,190,90', lamp: '255,196,110',
-                     emberEdge: '255,104,72', emberFar: '190,60,80', ember: '230,44,70', flame: '255,110,60', flameHot: '255,220,140' };   // (the flame horse's)
+                     water: '120,205,255', waterDeep: '70,120,255', aqua: '170,245,255', emberEdge: '255,104,72', emberFar: '190,60,80', ember: '230,44,70', flame: '255,110,60', flameHot: '255,220,140' };   // (the flame horse's)
 function ghostSheet(doc){
   const c = doc.createElement('canvas'); c.width = GHOST_SHEET[0]; c.height = GHOST_SHEET[1];
   const g = c.getContext('2d'), S = GHOST_SHEET[0]/4, z = S/256, TAU2 = Math.PI*2, R_ = GHOST_TRAIN, P = S/R_.SPAN;
@@ -4763,15 +4800,23 @@ function ghostPainter(doc){
     const mv = (c, x, y) => { const q = W(x, y); c.moveTo(q[0], q[1]); }, qd = (c, x1, y1, x, y) => { const a = W(x1, y1), b = W(x, y); c.quadraticCurveTo(a[0], a[1], b[0], b[1]); };
     for(let i = 0; i < 9; i++){ const u = (t*0.08 + i/9) % 1, q = W(0.1 - 0.06*u + 0.02*Math.sin(i*2.1), 0.6 - 0.32*u + 0.04*Math.sin(i*3.7)); dot(g, q[0], q[1], P(0.008 + 0.012*((i*7) % 3)), INK.shade, 0.7*Math.sin(Math.PI*u)); }   // bubbles trailing off it
     // its flukes: broad and flat, seen edge-on, sweeping slowly up and down
-    part(g, c => { mv(c, 0.17, 0.505); qd(c, 0.1, 0.47 + fl, 0.02, 0.43 + fl*1.4); qd(c, 0.08, 0.5 + fl, 0.03, 0.6 + fl*1.4); qd(c, 0.11, 0.54 + fl, 0.17, 0.525); c.closePath(); }, INK.shade, { rim: 0.9, fill: 0.22, gap: 8 });
+    part(g, c => { mv(c, 0.17, 0.505); qd(c, 0.1, 0.47 + fl, 0.02, 0.43 + fl*1.4); qd(c, 0.08, 0.5 + fl, 0.03, 0.6 + fl*1.4); qd(c, 0.11, 0.54 + fl, 0.17, 0.525); c.closePath(); }, INK.water, { rim: 0.9, fill: 0.24, gap: 8 });
     // its body: a long tail stock rising to its back, a broad flat head, its throat full beneath
-    part(g, c => { mv(c, 0.15, 0.505); qd(c, 0.3, 0.47, 0.45, 0.41); qd(c, 0.62, 0.35, 0.8, 0.39); qd(c, 0.93, 0.42, 0.97, 0.49); qd(c, 0.95, 0.56, 0.85, 0.6); qd(c, 0.6, 0.66, 0.38, 0.6); qd(c, 0.25, 0.555, 0.15, 0.525); c.closePath(); }, INK.moon, { rim: 1, fill: 0.22, gap: 9 });
+    const bodyPath = c => { mv(c, 0.15, 0.505); qd(c, 0.3, 0.47, 0.45, 0.41); qd(c, 0.62, 0.35, 0.8, 0.39); qd(c, 0.93, 0.42, 0.97, 0.49); qd(c, 0.95, 0.56, 0.85, 0.6); qd(c, 0.6, 0.66, 0.38, 0.6); qd(c, 0.25, 0.555, 0.15, 0.525); c.closePath(); };
+    part(g, bodyPath, INK.water, { rim: 1, fill: 0.26, gap: 9 });
+    // it is made of water: light rippling slowly through it, and a few brighter glints drifting along it
+    g.save(); g.beginPath(); bodyPath(g); g.clip(); g.globalCompositeOperation = 'lighter';
+    for(let k = 0; k < 9; k++){ const y0 = 0.36 + 0.032*k;
+      line(g, k % 3 ? INK.water : INK.aqua, 0.28 + 0.12*Math.sin(t*0.5 + k), 2, c => { for(let j = 0; j <= 30; j++){ const x = 0.12 + 0.029*j, q = W(x, y0 + 0.012*Math.sin(x*14 + t*0.9 + k*1.7) + 0.008*Math.sin(x*31 - t*0.6 + k)); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } }); }
+    for(let k = 0; k < 7; k++){ const u = (t*0.05 + k/7) % 1, q = W(0.2 + 0.72*u, 0.44 + 0.12*Math.sin(k*2.3)); dot(g, q[0], q[1], P(0.035), INK.aqua, 0.35*Math.sin(Math.PI*u)); }
+    g.restore();
+    line(g, INK.aqua, 0.5, 2, c => { mv(c, 0.3, 0.47); qd(c, 0.55, 0.37, 0.86, 0.41); });   // a wet sheen along its back
     part(g, c => { mv(c, 0.41, 0.425); qd(c, 0.43, 0.39, 0.47, 0.385); qd(c, 0.46, 0.405, 0.48, 0.405); c.closePath(); }, INK.moon, { rim: 0.9, fill: 0.3, w: 3.5 });   // its small fin on its back
     line(g, INK.moon, 0.75, 2.5, c => { mv(c, 0.965, 0.5); qd(c, 0.9, 0.53, 0.77, 0.535); });   // its mouth
     line(g, INK.shade, 0.5, 1.8, c => { for(let k = 0; k < 5; k++){ mv(c, 0.92 - 0.025*k, 0.55 + 0.012*k); qd(c, 0.75, 0.585 + 0.014*k, 0.52 - 0.03*k, 0.6 + 0.008*k); } });   // the grooves along its throat
     { const q = W(0.765, 0.505); dot(g, q[0], q[1], 6, INK.moon, 1); }   // its eye
     // its long fin, a wing that rolls slowly
-    part(g, c => { mv(c, 0.77, 0.57); qd(c, 0.7, 0.66 + fin, 0.54, 0.73 + fin*1.6); qd(c, 0.5, 0.745 + fin*1.6, 0.53, 0.71 + fin*1.6); qd(c, 0.62, 0.64 + fin, 0.68, 0.595); c.closePath(); }, INK.violet, { rim: 1, fill: 0.34, gap: 7 });
+    part(g, c => { mv(c, 0.77, 0.57); qd(c, 0.7, 0.66 + fin, 0.54, 0.73 + fin*1.6); qd(c, 0.5, 0.745 + fin*1.6, 0.53, 0.71 + fin*1.6); qd(c, 0.62, 0.64 + fin, 0.68, 0.595); c.closePath(); }, INK.waterDeep, { rim: 1, fill: 0.3, gap: 7 });
     // moonlight along its back, and a few stars caught on it
     line(g, INK.moon, 0.45, 2.5, c => { mv(c, 0.28, 0.48); qd(c, 0.55, 0.38, 0.86, 0.42); });
     for(const [x, y] of [[0.36, 0.5], [0.5, 0.45], [0.62, 0.42], [0.56, 0.53], [0.7, 0.47], [0.44, 0.55]]){ const q = W(x, y); dot(g, q[0], q[1], 4.5, INK.lamp, 0.8); }
