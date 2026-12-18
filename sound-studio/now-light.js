@@ -93,14 +93,17 @@
 // behind the film, along the strip. A train: an engine and its cars painted
 // see-through with soft glowing edges, warm windows that flicker to the beat,
 // spoked wheels that turn, thick smoke from its chimney (bigger on the bass) and
-// wisps through its cars, rails in sharp lines and a beam from its lamp. Or a
+// wisps through its cars, rails in sharp lines and a beam from its lamp; a star
+// train, it leaves a soft ribbon of coloured smoke on the strip behind it (rose,
+// violet, blue, teal, in slow bands) and stardust off its wheels. Or a
 // flame horse, galloping with no rider: a shadow of a horse with an ember edge,
 // on fire as it runs (flames rising off its back and streaming behind it), a
 // mane of fire, burning hooves that leave burning hoofprints, and a flowing
 // tail of fire that streams on along the strip behind it, burning from flame
 // orange through red into rose smoke. Or, rarely, a sailboat
-// with full sails, sailing along the strip as if on water; or, in turn with it,
-// a great sky whale swimming slowly by, made of water (light rippling through
+// with full sails, sailing along the strip as if on water, letting little
+// lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
+// with it, a great sky whale, a grandmother orca, swimming slowly by, made of water (light rippling through
 // it), leaving the sea behind it on the strip: swells of waves, bubbles rising,
 // a breathing spout and drips. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
 // calls it the rider) or the train (turn about) comes at a big moment
@@ -425,6 +428,10 @@ const NOWLIGHT = {
       RAIL_PAST: 1, RAIL_AHEAD: 1.5, RAIL_SEGS: 10,   // its rails are lit this far behind it and ahead of it (frames), drawn in this many pieces
       BEND_SEGS: 8,                                   // it bends as the strip does: this many pieces, tail to nose
       SHORT_RUN: 0.5,                                 // near the strip's beginning it cannot come in from out of view: it still runs this share of its usual way (as far as the view lets it), and slower
+      // The star train: it leaves a slow ribbon of coloured smoke on the strip behind it (rose, violet, blue, teal: the colour
+      // moves slowly through them, so the ribbon is in long bands), and stardust off its wheels along the rails.
+      COLOURS: { RATE: 60, LIFE: [5.5, 7], SIZE: [0.2, 0.34], LIGHT: 0.24, RISE: [0.02, 0.06], SPREAD: 0.09, HUE_S: 6, PALE: 0.5 },   // ← puffs a second from its chimney (each this long, this large of its length, this bright, rising this fast); its colour goes round once in HUE_S; PALE: how much of its old white plume is left
+      STARDUST: { RATE: 36, LIFE: [2.5, 3.5], SIZE: [0.026, 0.045], LIGHT: 1.3, RISE: [0.008, 0.03] },   // ← specks a second off its wheels, left on the rails
     },
     RIDER: {              // the sentinel on his horse: smoke round a moving frame (riderPose), sharp light only at its hooves
       SIZE: 0.46,         // one of his own units (about his horse's height at the withers), in film heights
@@ -467,6 +474,9 @@ const NOWLIGHT = {
       BODY: 0.95,         // how bright the painting of it is
       SPRAY: 70,          // specks it breaks into
       WAKE: 5,            // ...and this many a second off its stern as it sails
+      // The lantern boat: as it sails it lets little lanterns go, which rise slowly into the sky behind it, and leaves a moonlit wake.
+      LANTERNS: { RATE: 1.4, LIFE: [6, 8], SIZE: 0.1, LIGHT: 4, HALO: 0.3, HALO_LIGHT: 0.55, RISE: [0.045, 0.08], SWAY: 0.02 },   // ← lanterns a second; each this long, this large (of its size), its warm halo this large and bright, rising this fast
+      GLINTS: { RATE: 40, LIFE: [3, 4], SIZE: [0.03, 0.05], LIGHT: 0.8 },   // ← specks of moonlight a second on its wake, along the waterline
     },
     WHALE: {              // the sky whale: it takes turns with the sailboat (whale first), and is in less of a hurry still
       SIZE: 1.55,         // its length, in film heights
@@ -3964,7 +3974,7 @@ function createGhosts(base, dance, seed){
               boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
               whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 } };
   const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
-  const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, size: 1 };
+  const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
   const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, waves: 0, spout: 0, drips: 0, size: 1 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
@@ -3973,7 +3983,7 @@ function createGhosts(base, dance, seed){
   // The train, and its rows of places along the strip: for its bend (SEG + 1)
   // and for its rails.
   const SEG = T.BEND_SEGS, RS = T.RAIL_SEGS, PER = SEG + RS + 2;
-  const TR = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, i1: 0, born: new Int32Array(64), big: new Float32Array(64) };
+  const TR = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, i1: 0, colours: 0, stardust: 0, born: new Int32Array(64), big: new Float32Array(64) };
   G.train = TR;
   const F = []; for(let i = 0; i < PER; i++) F.push({ o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 });   // the places: where, and their own along, up and toward-the-eye
   const p = [0, 0, 0], a = [0, 0, 0], q0 = [0, 0, 0], q1 = [0, 0, 0], rn = [0, 0, 0], uv = [0, 0, 0, 0], bent = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
@@ -4086,7 +4096,7 @@ function createGhosts(base, dance, seed){
     BT.size = short ? S_.SIZE : 1;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: BN.RUN_S, TO: S_.TO } : BN;
     const len = 0.8*base.filmH*BN.SIZE*BT.size/base.pitch;
-    BT.on = true; BT.phase = 'run'; BT.bt = 0; BT.wake = 0;
+    BT.on = true; BT.phase = 'run'; BT.bt = 0; BT.wake = 0; BT.lanterns = 0; BT.glints = 0;
     course(BT, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
     // the specks it will break into, unseen till then: over its hull, and over its two sails (wider the lower)
     let i = 0;
@@ -4121,7 +4131,7 @@ function createGhosts(base, dance, seed){
     G.cars = o.right - o.left < T.SHORT_VIEW ? T.SHORT_CARS : R.cars.length;      // (an upright phone sees few frames: a shorter train)
     const back = trainBack(), run = o.c + T.TO*(o.right - o.c) - (o.left - 0.3);          // how far it runs, when it has the room
     let i = 0;
-    TR.on = true; TR.phase = 'run'; TR.bt = 0; TR.born.fill(-1); TR.big.fill(1);
+    TR.on = true; TR.phase = 'run'; TR.bt = 0; TR.colours = 0; TR.stardust = 0; TR.born.fill(-1); TR.big.fill(1);
     course(TR, o, (R.front - back)*base.filmH*T.SIZE/base.pitch, run, T);
     R.cars.slice(0, G.cars).forEach((car, ci) => { for(const b of car.boxes) fill(b, Math.max(1, Math.round(b[4]*T.PUFFS*share)),
       (x, y) => { hold(i++, ci, x, y, (r() - 0.5)*0.1, between_(T.PUFF_SIZE), between_(T.PUFF_LIGHT), (R.front - (car.at + x))/(R.front - back)); });
@@ -4203,7 +4213,7 @@ function createGhosts(base, dance, seed){
         const h = Math.abs(Math.sin(m*127.1)*43758.5) % 1, side = m % 2 ? 1 : -1;
         const at = R.chimney[0] - 0.42*age - 0.06*age*age, up = R.chimney[1] + 0.05 + 0.19*Math.sqrt(age) + 0.045*Math.sin(age*2.2 + m)*side;
         const size = (PL.SIZE[0] + PL.SIZE[1]*Math.sqrt(x))*(0.85 + 0.3*h)*tr.big[n];
-        spin(GHOST_CELL.puff, puffAt(tr.head - (R.front - at)*perFrame), 0, up*k, size*k, side*age*0.7 + h*6, Math.min(1, lit*1.5)*sstep(0, 0.12, age)*Math.pow(1 - x, 1.1));
+        spin(GHOST_CELL.puff, puffAt(tr.head - (R.front - at)*perFrame), 0, up*k, size*k, side*age*0.7 + h*6, Math.min(1, lit*1.5)*T.COLOURS.PALE*sstep(0, 0.12, age)*Math.pow(1 - x, 1.1));
         G.plume++;
       }
       // and wisps that drift back through its cars
@@ -4212,6 +4222,26 @@ function createGhosts(base, dance, seed){
         const u = (G.t*SM.SPEED/len + n/SM.COUNT) % 1, side = n % 2 ? 1 : -1;
         const at = R.front - 0.25 - u*(len - 0.2), up = 0.2 + 0.11*((n*0.618) % 1) + 0.03*Math.sin(G.t*0.8 + n);
         spin(GHOST_CELL.puff, puffAt(tr.head - (R.front - at)*perFrame), 0, up*k, (0.14 + 0.1*u)*k, side*G.t*0.35 + n, lit*SM.LIGHT*Math.sin(Math.PI*u));
+      }
+      if(tr.phase === 'run'){
+        // a ribbon of coloured smoke from its chimney, left on the strip behind it: its colour moves slowly round, so it is in long bands
+        const CO = T.COLOURS, hue = 3.5 + 2*(0.5 - 0.5*Math.cos(TAU2*G.t/CO.HUE_S));
+        tr.colours += CO.RATE*dt;
+        while(tr.colours >= 1){ tr.colours -= 1; const i = slot(); if(i < 0) break;
+          const f = bend(R.chimney[0] - 0.04*r()), Y = (R.chimney[1] + 0.03 + CO.SPREAD*r())*k, Z = (r() - 0.5)*0.06*k;
+          for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*Y + f.z[c]*Z;
+          G.gold[i] = hue + 0.15*(r() - 0.5); a0[i] = CO.LIGHT*lit; s0[i] = (CO.SIZE[0] + (CO.SIZE[1] - CO.SIZE[0])*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+          const up = CO.RISE[0] + (CO.RISE[1] - CO.RISE[0])*r(), bk = -0.15*speed;
+          free(i, f.x[0]*bk, f.x[1]*bk, f.x[2]*bk, f.y[0]*up, f.y[1]*up, f.y[2]*up, CO.LIFE[0] + (CO.LIFE[1] - CO.LIFE[0])*r(), 0.4, Math.min(6.5, G.gold[i] + 0.7)); }
+        // stardust off its wheels, left along the rails
+        const SD = T.STARDUST;
+        tr.stardust += SD.RATE*dt;
+        while(tr.stardust >= 1){ tr.stardust -= 1; const i = slot(); if(i < 0) break;
+          const car = R.cars[Math.floor(r()*G.cars)], w = car.wheels[Math.floor(r()*car.wheels.length)], f = bend(car.at + w[0] + (r() - 0.5)*0.08), Y = (0.005 + 0.04*r())*k;
+          for(let c = 0; c < 3; c++) G.pos[i*3 + c] = f.o[c] + f.y[c]*Y;
+          G.gold[i] = 0.7 + 0.25*r(); a0[i] = SD.LIGHT*lit; s0[i] = (SD.SIZE[0] + (SD.SIZE[1] - SD.SIZE[0])*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+          const up = SD.RISE[0] + (SD.RISE[1] - SD.RISE[0])*r();
+          free(i, 0, 0, 0, f.y[0]*up, f.y[1]*up, f.y[2]*up, SD.LIFE[0] + (SD.LIFE[1] - SD.LIFE[0])*r(), 0.15, 0.2); }
       }
     }
     { const tail = tr.head - (R.front - back)*perFrame, from = tail - T.RAIL_PAST, to = tr.head + T.RAIL_AHEAD, R0 = SEG + 1, hw = 0.11*k;
@@ -4336,6 +4366,22 @@ function createGhosts(base, dance, seed){
         at3(i, -0.36 - 0.06*r(), 0.06*r(), 0);
         G.gold[i] = 0; a0[i] = 0.22*lit; s0[i] = 0.08*k; G.size[i] = s0[i]; G.alpha[i] = 0;
         free(i, 0, 0, 0, f.y[0]*0.04*r(), f.y[1]*0.04*r(), f.y[2]*0.04, 2, 0.4, BN.GOLD); }
+      // lanterns it lets go, rising slowly into the sky behind it: a warm core and its soft halo, going together
+      const LA = BN.LANTERNS;
+      BT.lanterns += LA.RATE*dt;
+      while(BT.lanterns >= 1){ BT.lanterns -= 1; const i = slot(), h = slot(); if(i < 0 || h < 0){ if(i >= 0) mode[i] = 0; break; }
+        const X = -0.25 + 0.45*r(), Y = 0.1 + 0.05*r(), up = LA.RISE[0] + (LA.RISE[1] - LA.RISE[0])*r(), sx = (r() - 0.5)*LA.SWAY, secs = LA.LIFE[0] + (LA.LIFE[1] - LA.LIFE[0])*r();
+        at3(i, X, Y, 0.01); at3(h, X, Y, 0);
+        G.gold[i] = 0.6; a0[i] = LA.LIGHT*lit; s0[i] = LA.SIZE*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        G.gold[h] = 1.05; a0[h] = LA.HALO_LIGHT*lit; s0[h] = LA.HALO*k; G.size[h] = s0[h]; G.alpha[h] = 0;
+        for(const j of [i, h]) free(j, 0, 0, 0, f.y[0]*up + f.x[0]*sx, f.y[1]*up + f.x[1]*sx, f.y[2]*up + f.x[2]*sx, secs, 1.2, j === i ? 0.9 : 1.15); }
+      // its wake: specks of moonlight along the waterline behind it
+      const GL = BN.GLINTS;
+      BT.glints += GL.RATE*dt;
+      while(BT.glints >= 1){ BT.glints -= 1; const i = slot(); if(i < 0) break;
+        at3(i, -0.3 - 0.08*r(), -0.005 + 0.025*r(), (r() - 0.5)*0.03);
+        G.gold[i] = 0.05; a0[i] = GL.LIGHT*lit; s0[i] = (GL.SIZE[0] + (GL.SIZE[1] - GL.SIZE[0])*r())*k; G.size[i] = s0[i]; G.alpha[i] = 0;
+        free(i, 0, 0, 0, 0, 0, 0, GL.LIFE[0] + (GL.LIFE[1] - GL.LIFE[0])*r(), 0.3, 0); }
     }
     G.quads = 0;
     const P = G.boat; P.on = true;
@@ -4600,7 +4646,7 @@ const GHOST_FS = [
   'precision mediump float; uniform float uOpacity; varying float vA; varying float vGold;',
   'void main(){',
   '  float a = 1.0 - smoothstep(0.0, 1.0, length(gl_PointCoord - 0.5)*2.0);',
-  '  vec3 c = vGold < 0.0 ? (vGold > -1.0 ? mix(vec3(0.62, 0.95, 1.0), vec3(0.22, 0.5, 1.0), -vGold) : mix(vec3(0.22, 0.5, 1.0), vec3(0.36, 0.3, 0.9), min(1.0, -vGold - 1.0))) : vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke; below 0: water, aqua to deep sea blue)
+  '  vec3 c = vGold > 3.4 ? (vGold < 4.5 ? mix(vec3(1.0, 0.5, 0.85), vec3(0.64, 0.45, 1.0), clamp(vGold - 3.5, 0.0, 1.0)) : vGold < 5.5 ? mix(vec3(0.64, 0.45, 1.0), vec3(0.3, 0.6, 1.0), vGold - 4.5) : mix(vec3(0.3, 0.6, 1.0), vec3(0.3, 0.95, 0.82), min(1.0, vGold - 5.5))) : vGold < 0.0 ? (vGold > -1.0 ? mix(vec3(0.62, 0.95, 1.0), vec3(0.22, 0.5, 1.0), -vGold) : mix(vec3(0.22, 0.5, 1.0), vec3(0.36, 0.3, 0.9), min(1.0, -vGold - 1.0))) : vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke; below 0: water, aqua to deep sea blue; from 3.5: the star train's colours, rose, violet, blue, teal)
   '  gl_FragColor = vec4(c*(a*vA*uOpacity), 1.0);',
   '}'].join('\n');
 const GHOST_LIVE_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
@@ -4791,18 +4837,20 @@ function ghostPainter(doc){
     misted(g, Math.ceil((RIDER_BOX[3] - RIDER_BOX[2])*S));
   }
 
-  // -- the sky whale: a great slow ghost, swimming right; its flukes sweep and its long fin rolls. In the top of the
+  // -- the sky whale, a grandmother orca: a great slow ghost, swimming right; her flukes sweep and her paddle fin rolls. Her eye
+  // patch and white belly are an orca's; her back fin an old female's (shorter, curved back, an old nick in it), and a few faint
+  // scars from a long life. No mouth line (no smile: just an orca passing by). In the top of the
   // picture (WHALE_BOX): x across it 0..1, y down it (0.24 at the picture's top). t: seconds (Reduce Motion: still)
   function whale(g, t){
     g.clearRect(0, 0, LIVE_PX, LIVE_PX); g.lineJoin = g.lineCap = 'round';
-    const sw = NOWLIGHT.GHOST.WHALE.SWIM, fl = 0.07*Math.sin(t*sw), fin = 0.05*Math.sin(t*sw + 1.2), bob = 0.012*Math.sin(t*sw*0.5);
+    const sw = NOWLIGHT.GHOST.WHALE.SWIM, fl = 0.03*Math.sin(t*sw), fin = 0.05*Math.sin(t*sw + 1.2), bob = 0.012*Math.sin(t*sw*0.5);
     const W = (x, y) => [P(x), P(y - 0.24 + bob + 0.025*Math.sin(t*sw - x*2.4)*(1 - x))];   // (its body bends a little, most at its tail)
-    const mv = (c, x, y) => { const q = W(x, y); c.moveTo(q[0], q[1]); }, qd = (c, x1, y1, x, y) => { const a = W(x1, y1), b = W(x, y); c.quadraticCurveTo(a[0], a[1], b[0], b[1]); };
+    const mv = (c, x, y) => { const q = W(x, y); c.moveTo(q[0], q[1]); }, ln = (c, x, y) => { const q = W(x, y); c.lineTo(q[0], q[1]); }, qd = (c, x1, y1, x, y) => { const a = W(x1, y1), b = W(x, y); c.quadraticCurveTo(a[0], a[1], b[0], b[1]); };
     for(let i = 0; i < 9; i++){ const u = (t*0.08 + i/9) % 1, q = W(0.1 - 0.06*u + 0.02*Math.sin(i*2.1), 0.6 - 0.32*u + 0.04*Math.sin(i*3.7)); dot(g, q[0], q[1], P(0.008 + 0.012*((i*7) % 3)), INK.shade, 0.7*Math.sin(Math.PI*u)); }   // bubbles trailing off it
-    // its flukes: broad and flat, seen edge-on, sweeping slowly up and down
-    part(g, c => { mv(c, 0.17, 0.505); qd(c, 0.1, 0.47 + fl, 0.02, 0.43 + fl*1.4); qd(c, 0.08, 0.5 + fl, 0.03, 0.6 + fl*1.4); qd(c, 0.11, 0.54 + fl, 0.17, 0.525); c.closePath(); }, INK.water, { rim: 0.9, fill: 0.24, gap: 8 });
-    // its body: a long tail stock rising to its back, a broad flat head, its throat full beneath
-    const bodyPath = c => { mv(c, 0.15, 0.505); qd(c, 0.3, 0.47, 0.45, 0.41); qd(c, 0.62, 0.35, 0.8, 0.39); qd(c, 0.93, 0.42, 0.97, 0.49); qd(c, 0.95, 0.56, 0.85, 0.6); qd(c, 0.6, 0.66, 0.38, 0.6); qd(c, 0.25, 0.555, 0.15, 0.525); c.closePath(); };
+    // its flukes: broad and flat, seen edge-on (two long lobes and a notch, never standing up like a second fin), sweeping slowly up and down
+    part(g, c => { mv(c, 0.21, 0.498); qd(c, 0.11, 0.468 + fl, 0.005, 0.452 + fl*1.15); qd(c, 0.05, 0.492 + fl, 0.068, 0.512 + fl); qd(c, 0.05, 0.535 + fl, 0.008, 0.578 + fl*1.15); qd(c, 0.11, 0.556 + fl, 0.21, 0.53); c.closePath(); }, INK.water, { rim: 0.9, fill: 0.24, gap: 8 });
+    // its body: an orca's, stout, a tail stock rising to a high back and a round blunt head
+    const bodyPath = c => { mv(c, 0.12, 0.515); qd(c, 0.32, 0.46, 0.5, 0.405); qd(c, 0.7, 0.36, 0.87, 0.41); qd(c, 0.975, 0.44, 0.965, 0.5); qd(c, 0.955, 0.565, 0.82, 0.585); qd(c, 0.6, 0.63, 0.38, 0.59); qd(c, 0.24, 0.548, 0.12, 0.515); c.closePath(); };
     part(g, bodyPath, INK.water, { rim: 1, fill: 0.26, gap: 9 });
     // it is made of water: light rippling slowly through it, and a few brighter glints drifting along it
     g.save(); g.beginPath(); bodyPath(g); g.clip(); g.globalCompositeOperation = 'lighter';
@@ -4810,15 +4858,20 @@ function ghostPainter(doc){
       line(g, k % 3 ? INK.water : INK.aqua, 0.28 + 0.12*Math.sin(t*0.5 + k), 2, c => { for(let j = 0; j <= 30; j++){ const x = 0.12 + 0.029*j, q = W(x, y0 + 0.012*Math.sin(x*14 + t*0.9 + k*1.7) + 0.008*Math.sin(x*31 - t*0.6 + k)); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } }); }
     for(let k = 0; k < 7; k++){ const u = (t*0.05 + k/7) % 1, q = W(0.2 + 0.72*u, 0.44 + 0.12*Math.sin(k*2.3)); dot(g, q[0], q[1], P(0.035), INK.aqua, 0.35*Math.sin(Math.PI*u)); }
     g.restore();
-    line(g, INK.aqua, 0.5, 2, c => { mv(c, 0.3, 0.47); qd(c, 0.55, 0.37, 0.86, 0.41); });   // a wet sheen along its back
-    part(g, c => { mv(c, 0.41, 0.425); qd(c, 0.43, 0.39, 0.47, 0.385); qd(c, 0.46, 0.405, 0.48, 0.405); c.closePath(); }, INK.moon, { rim: 0.9, fill: 0.3, w: 3.5 });   // its small fin on its back
-    line(g, INK.moon, 0.75, 2.5, c => { mv(c, 0.965, 0.5); qd(c, 0.9, 0.53, 0.77, 0.535); });   // its mouth
-    line(g, INK.shade, 0.5, 1.8, c => { for(let k = 0; k < 5; k++){ mv(c, 0.92 - 0.025*k, 0.55 + 0.012*k); qd(c, 0.75, 0.585 + 0.014*k, 0.52 - 0.03*k, 0.6 + 0.008*k); } });   // the grooves along its throat
-    { const q = W(0.765, 0.505); dot(g, q[0], q[1], 6, INK.moon, 1); }   // its eye
-    // its long fin, a wing that rolls slowly
-    part(g, c => { mv(c, 0.77, 0.57); qd(c, 0.7, 0.66 + fin, 0.54, 0.73 + fin*1.6); qd(c, 0.5, 0.745 + fin*1.6, 0.53, 0.71 + fin*1.6); qd(c, 0.62, 0.64 + fin, 0.68, 0.595); c.closePath(); }, INK.waterDeep, { rim: 1, fill: 0.3, gap: 7 });
+    line(g, INK.aqua, 0.5, 2, c => { mv(c, 0.3, 0.47); qd(c, 0.6, 0.37, 0.88, 0.42); });   // a wet sheen along its back
+    // an orca's markings, in pale moonlight: its white belly sweeping up its flank, its eye patch, and the grey saddle behind its fin
+    part(g, c => { mv(c, 0.95, 0.535); qd(c, 0.9, 0.585, 0.75, 0.597); qd(c, 0.6, 0.615, 0.45, 0.588); qd(c, 0.37, 0.56, 0.32, 0.535); qd(c, 0.42, 0.56, 0.55, 0.57); qd(c, 0.8, 0.565, 0.95, 0.535); c.closePath(); }, INK.moon, { rim: 0.7, fill: 0.42, gap: 7 });
+    part(g, c => { mv(c, 0.715, 0.468); qd(c, 0.755, 0.432, 0.82, 0.448); qd(c, 0.79, 0.478, 0.715, 0.468); c.closePath(); }, INK.moon, { rim: 0.8, fill: 0.55, w: 3 });
+    line(g, INK.shade, 0.45, 5, c => { mv(c, 0.4, 0.425); qd(c, 0.45, 0.4, 0.51, 0.395); });
+    { const q = W(0.845, 0.488); dot(g, q[0], q[1], 4, INK.moon, 0.9); }   // its eye (small, below its patch)
+    // her back fin: an old female's, shorter than a male's and curved back, with an old nick in its trailing edge
+    part(g, c => { mv(c, 0.645, 0.386); qd(c, 0.6, 0.315, 0.52, 0.298); qd(c, 0.548, 0.31, 0.553, 0.33); ln(c, 0.545, 0.338); qd(c, 0.55, 0.37, 0.542, 0.398); c.closePath(); }, INK.water, { rim: 1, fill: 0.3, gap: 7 });
+    // a few faint scars from a long life: rake marks on her flank and behind her fin
+    line(g, INK.moon, 0.22, 1.4, c => { for(const [x, y] of [[0.47, 0.45], [0.49, 0.455], [0.51, 0.46], [0.66, 0.5], [0.68, 0.505], [0.36, 0.5]]){ mv(c, x, y); qd(c, x + 0.012, y + 0.008, x + 0.03, y + 0.012); } });
+    // its paddle fin, round, rolling slowly
+    part(g, c => { mv(c, 0.77, 0.582); qd(c, 0.75, 0.65 + fin, 0.695, 0.68 + fin*1.3); qd(c, 0.65, 0.68 + fin*1.3, 0.675, 0.625 + fin*0.6); qd(c, 0.7, 0.595, 0.735, 0.588); c.closePath(); }, INK.waterDeep, { rim: 1, fill: 0.3, gap: 7 });
     // moonlight along its back, and a few stars caught on it
-    line(g, INK.moon, 0.45, 2.5, c => { mv(c, 0.28, 0.48); qd(c, 0.55, 0.38, 0.86, 0.42); });
+    line(g, INK.moon, 0.45, 2.5, c => { mv(c, 0.28, 0.48); qd(c, 0.6, 0.38, 0.88, 0.425); });
     for(const [x, y] of [[0.36, 0.5], [0.5, 0.45], [0.62, 0.42], [0.56, 0.53], [0.7, 0.47], [0.44, 0.55]]){ const q = W(x, y); dot(g, q[0], q[1], 4.5, INK.lamp, 0.8); }
     misted(g, Math.ceil((WHALE_BOX[3] - WHALE_BOX[2])*LIVE_PX));
   }
