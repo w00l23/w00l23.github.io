@@ -5808,6 +5808,13 @@ const NEB_STAR_FS = [
 function create(THREE, doc, random){
   THREE = THREE || root.THREE; doc = doc || root.document;
   if(!THREE || !doc) throw new Error('Now Light needs three.js and a page');
+  // Every canvas the scene makes is noted (weakly: one it has already let go is
+  // not kept), so dispose() can give their memory back at once. Safari on an
+  // iPhone counts canvas memory against a fixed cap and frees it only when it
+  // collects garbage, and coming back to Now Light builds them all again.
+  const page = doc, made = [];
+  doc = { createElement(tag){ const el = page.createElement(tag); if(typeof WeakRef === 'function' && String(tag).toLowerCase() === 'canvas') made.push(new WeakRef(el)); return el; },
+          get head(){ return page.head; } };
   const N = NOWLIGHT, n = N.FRAMES;
   const canvas = doc.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -7002,6 +7009,8 @@ function create(THREE, doc, random){
     renderer.dispose();
     try{ renderer.forceContextLoss(); }catch(e){}
     canvas.width = canvas.height = 0;
+    for(const r of made){ const c = r.deref(); if(c) c.width = c.height = 0; }   // the cards, frames, ghosts and the rest: given back now, not whenever Safari collects
+    made.length = 0;
     lost = true;
   }
   pictures();

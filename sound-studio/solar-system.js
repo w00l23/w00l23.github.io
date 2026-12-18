@@ -3808,6 +3808,15 @@ void main() {
     set: o => { Object.assign(BG, o); if ('pixels' in o || 'dpr' in o) needResize = true; },
     resize: () => { needResize = true; },
     ok: () => GLOK,
+    // the end of this one: its WebGL context, canvas and map pictures given back at once (a new one: load the file again)
+    dispose: () => {
+      GLOK = false;
+      for (const k in mapImages) { mapImages[k].onload = mapImages[k].onerror = null; mapImages[k].src = ''; delete mapImages[k]; }
+      const lose = gl && gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      gl = null;
+      cv.width = cv.height = 0;
+    },
     debug: DEBUG,
   };
 })();
