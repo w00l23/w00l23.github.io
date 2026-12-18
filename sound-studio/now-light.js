@@ -449,6 +449,9 @@ const NOWLIGHT = {
       WISP: 0.3,          // ...and how much of that shows while he is whole (he is painted: horse, cape and man)
       BODY: 1,            // how bright the painting of him is
       HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
+      ROAD: { AT: 1, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -2.4, 0.4] },   // ← for a moment the tape under it becomes its road: red nebula and
+      // embers, its own glowing hoofprints cooling behind it. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units)
+      FOAL: { SIZE: 0.56, AT: [0.38, -0.04], STRIDE: 1.3 },   // ← its foal, of the same red glass, running beside it: this big (of it), where (its units), strides a second
       // The flame horse: no rider now. A shadow of a horse (its body dark, an ember edge), a mane of fire, and a long tail of fire
       // that it leaves on the strip behind it: puffs of fire off its tail's tip, flame orange as they are born, burning red and on into rose smoke.
       FIRE: {
@@ -3981,10 +3984,10 @@ function createGhosts(base, dance, seed){
   const G = { pos: new Float32Array(POOL*3), size: new Float32Array(POOL), alpha: new Float32Array(POOL), gold: new Float32Array(POOL),
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
               active: false, kind: '', still: false, phase: '', bass: 0, beatAt: -1e9, plume: 0, t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
-              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
+              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0 },
               boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
               whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, sea: 0, run: 0 } };
-  const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
+  const RD = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1, age: 0 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
   const WH = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, waves: 0, spout: 0, drips: 0, size: 1, age: 0 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
@@ -4015,7 +4018,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.road = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -4091,8 +4094,8 @@ function createGhosts(base, dance, seed){
     RD.size = short ? S_.SIZE : 1;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: RN.RUN_S, TO: S_.TO } : RN;
     const len = (H.front - H.back)*base.filmH*RN.SIZE*RD.size/base.pitch;
-    RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.hoof = 0; RD.fire = 0; RD.flare = 0; RD.tailY = -1; RD.gait = 0;
-    course(RD, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
+    RD.on = true; RD.phase = 'run'; RD.bt = 0; RD.hoof = 0; RD.fire = 0; RD.flare = 0; RD.tailY = -1; RD.gait = 0; RD.age = 0;
+    course(RD, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how); RD.head0 = RD.head;
     // his smoke, held to his bones: how far along its bone, how far across it, and how big
     let i = 0;
     HB.forEach((b, bi) => { if(RIDER_MAN.has(b[0])) return;   // (the flame horse has no rider)
@@ -4347,6 +4350,10 @@ function createGhosts(base, dance, seed){
     G.quads = 0;
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
     P.k = k; P.a = lit*RN.BODY*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RN.BREAK_S, RD.bt));
+    // its road, for a moment
+    P.run = (RD.head - RD.head0)*base.pitch;   // (how far it has run along the strip: the road keeps its place on the strip, so it flows back under it)
+    RD.age += dt; const RO = RN.ROAD, r0_ = RO.AT, r1_ = r0_ + RO.IN + RO.HOLD;
+    P.road = G.show*sstep(r0_, r0_ + RO.IN, RD.age)*(1 - sstep(r1_, r1_ + RO.OUT, RD.age))*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, RD.bt));   // (as it breaks up, its road fades slowly)
   }
   // -- the sailboat: it sails along the strip, throwing up a little spray, and breaks up from its bow back
   function boat(dt, along){
@@ -4715,6 +4722,38 @@ const SEA_FS = ['precision mediump float; uniform float uT, uRun, uO, uDim, uNeb
   '  float fade = smoothstep(0.0, 0.18, vUv.x)*smoothstep(1.0, 0.8, vUv.x)*smoothstep(0.0, 0.35, vUv.y);',
   '  a *= fade; col *= fade;',
   '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
+// The flame horse's road: for a moment the tape under it is red nebula and embers, held to the strip (so it flows back under it as it runs):
+// her clouds recoloured crimson and its own slow clouds, a glowing top it runs on, a heat haze over it, stars, embers rising slowly, and its
+// hoofprints, glowing where it has been and cooling behind it. (X, Y: its own units, its hooves at 0)
+const ROAD_FS = ['precision mediump float; uniform float uT, uRun, uO, uDim, uNeb; uniform vec4 uBox; uniform vec2 uScr; uniform sampler2D tNeb; varying vec2 vUv;',
+  'float hsh(float n){ return fract(sin(n)*43758.5453); }',
+  'float vn(float x){ float i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(hsh(i), hsh(i + 1.0), f); }',
+  'float vn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); float n = i.x + i.y*57.0; return mix(mix(hsh(n), hsh(n + 1.0), f.x), mix(hsh(n + 57.0), hsh(n + 58.0), f.x), f.y); }',
+  'void main(){',
+  '  float X = mix(uBox.x, uBox.y, vUv.x), Y = mix(uBox.z, uBox.w, vUv.y), x = X + uRun;',   // (x: where on the strip)
+  '  float top = -0.04 + 0.012*sin(x*3.1 + uT*0.4) + 0.008*sin(x*7.3 - uT*0.3), d = top - Y;',
+  '  vec2 sc = gl_FragCoord.xy/uScr; vec3 col; float a;',
+  '  if(d < 0.0){ float h = smoothstep(0.22, 0.0, -d)*(0.7 + 0.3*vn(x*5.0 - uT*0.5)); col = vec3(1.0, 0.3, 0.1)*h*0.4; a = h*0.22; }',   // (a heat haze just over it)
+  '  else {',
+  '    vec3 n = uNeb > 0.5 ? texture2D(tNeb, sc).rgb : vec3(0.2); float l = clamp(dot(n, vec3(0.45, 0.3, 0.45))*2.1, 0.0, 1.0);',
+  '    vec2 cp = vec2(x*0.45, Y*0.75); cp.x += 0.6*vn2(cp*1.7 + 3.0) + uT*0.01;',   // (its own slow clouds, swirled)
+  '    float q = vn2(cp)*0.62 + vn2(cp*2.3 + 7.0)*0.38;',
+  '    float m = clamp(0.4*l + 1.6*(q - 0.26), 0.0, 1.0)*(1.0 - 0.35*smoothstep(0.6, 2.2, d));',   // (deeper down, more open space)
+  '    vec3 c = mix(vec3(0.025, 0.0, 0.012), vec3(0.6, 0.02, 0.08), smoothstep(0.12, 0.62, m));',   // (space → crimson...)
+  '    c = mix(c, vec3(1.0, 0.3, 0.12), smoothstep(0.6, 0.95, m)*0.65);',   // (...→ flame where they are brightest)
+  '    c += vec3(0.5, 0.04, 0.1)*smoothstep(0.6, 0.0, d)*0.35;',   // (warmer near its top)
+  '    c += vec3(1.0, 0.5, 0.22)*smoothstep(0.025, 0.0, d) + vec3(1.0, 0.18, 0.08)*smoothstep(0.25, 0.0, d)*0.35;',   // (its glowing top)
+  '    vec2 sg = vec2(x, Y)*22.0; float sr = hsh(floor(sg.x)*7.3 + floor(sg.y)*19.1); vec2 sf = fract(sg) - 0.5;',
+  '    c += mix(vec3(1.0, 0.8, 0.5), vec3(1.0, 0.9, 0.9), step(0.95, sr))*step(0.9, sr)*smoothstep(0.16, 0.0, length(sf))*(0.55 + 0.45*sin(uT*0.6 + sr*30.0))*smoothstep(0.1, 0.4, d);',   // (stars)
+  '    vec2 eg = vec2(x*9.0, (Y + uT*0.07)*9.0); float er = hsh(floor(eg.x)*3.7 + floor(eg.y)*11.3); vec2 ef = fract(eg) - 0.5 - (vec2(hsh(er*91.0), hsh(er*57.0)) - 0.5)*0.6;',
+  '    c += vec3(1.0, 0.42, 0.15)*step(0.86, er)*smoothstep(0.12, 0.0, length(ef))*(0.5 + 0.5*sin(uT*0.7 + er*40.0))*smoothstep(0.05, 0.3, d)*smoothstep(1.6, 0.6, d);',   // (embers rising slowly)
+  '    float cell = floor(x/0.75), fx = (fract(x/0.75) - 0.5)*0.75 + 0.1*(hsh(cell*5.3) - 0.5), r = hsh(cell*3.1);',   // (its hoofprints: where it has been, cooling behind it)
+  '    float pr = step(0.2, r)*smoothstep(1.0, 0.0, length(vec2(fx/0.2, (d - 0.05)/0.055)))*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55);',
+  '    c += vec3(1.0, 0.6, 0.25)*pr*2.0 + vec3(1.0, 0.25, 0.1)*smoothstep(2.5, 0.0, length(vec2(fx/0.2, (d - 0.05)/0.055)))*step(0.2, r)*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55)*0.3;',
+  '    col = c; a = 0.9*smoothstep(2.4, 1.5, d); }',
+  '  float fade = smoothstep(0.0, 0.2, vUv.x)*smoothstep(1.0, 0.8, vUv.x);',
+  '  a *= fade; col *= fade;',
+  '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
 const GHOST_LINE_VS = 'attribute float aAlpha; varying vec2 vUv; varying float vA;\nvoid main(){ vUv = uv; vA = aAlpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
 const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; uniform float uOpacity; varying vec2 vUv; varying float vA;\nvoid main(){ gl_FragColor = vec4(texture2D(tSheet, vUv).rgb*(vA*uOpacity), 1.0); }';
 // The sheet of the ghosts' pictures, painted once, in their own colours on black
@@ -4874,9 +4913,21 @@ function ghostPainter(doc){
   // (the rest of its tail is left on the strip, as puffs: RIDER.FIRE), fire at its hooves, an ember for an eye. t: seconds
   // (its flames flicker slowly with it: under half a time a second)
   const NAME = {}; RIDER_BONES.forEach((b, i) => { NAME[b[0]] = i; });
-  function rider(g, pose, t){
+  // (and its foal, of the same glass, running beside it, in front of it: smaller, its stride its own, its fire softer and its tail short)
+  function rider(g, pose, t, gait){
     g.clearRect(0, 0, LIVE_PX, LIVE_PX);
-    const S = LIVE_PX/(RIDER_BOX[1] - RIDER_BOX[0]), X = x => (x - RIDER_BOX[0])*S, Y = y => (RIDER_BOX[3] - y)*S;
+    const S0 = LIVE_PX/(RIDER_BOX[1] - RIDER_BOX[0]), FO = NOWLIGHT.GHOST.RIDER.FOAL, z = FO.SIZE;
+    horse(g, pose, t, S0, RIDER_BOX[0], RIDER_BOX[3], 1);
+    if(z > 0){   // (its gallop is painted once, FOAL_STEPS pictures of it, the first time each is needed, and then only laid on: a second horse painted every frame was too much for a phone)
+      const n = FOAL_STEPS, i = gait === null || gait === undefined ? n : Math.floor((((t || 0)*FO.STRIDE + 0.4) % 1)*n) % n;
+      if(!foalSteps) foalSteps = []; let c = foalSteps[i];
+      if(!c){ c = foalSteps[i] = doc.createElement('canvas'); c.width = Math.ceil(LIVE_PX*z); c.height = Math.ceil((RIDER_BOX[3] - RIDER_BOX[2])*S0*z);
+        horse(c.getContext('2d'), riderPose(i < n ? (i + 0.5)/n : null), 3.1 + i*0.37, S0*z, RIDER_BOX[0], RIDER_BOX[3], z); }
+      g.drawImage(c, Math.round((FO.AT[0] + RIDER_BOX[0]*z - RIDER_BOX[0])*S0), Math.round((RIDER_BOX[3] - FO.AT[1] - RIDER_BOX[3]*z)*S0)); }
+  }
+  const FOAL_STEPS = 16; let foalSteps = null;
+  function horse(g, pose, t, S, x0, y1, z){
+    const X = x => (x - x0)*S, Y = y => (y1 - y)*S, big = z >= 1;
     const B = n => pose.bones[NAME[n]], ft = t || 0, fl = (k, hz) => 0.85 + 0.15*Math.sin(ft*hz + k*1.9);
     const limbs = names => c => { for(const n of names){ const b = B(n); capsule(c, X(b[0]), Y(b[1]), b[2]*S, X(b[3]), Y(b[4]), b[5]*S); } };
     const nk = B('neck'), hd = B('head'), tl = B('tail'), te = B('tailEnd'), rp = B('rump'), ch = B('chest');
@@ -4887,11 +4938,11 @@ function ghostPainter(doc){
     // its tail of fire: a horse's tail, high from the dock, arching and falling back in long strands of flame that
     // fan a little and wave slowly, out to the picture's edge (behind its body; past it, the puffs carry it on)
     g.globalCompositeOperation = 'lighter';
-    { const p0 = [tl[0] + 0.03, tl[1] - 0.02], c0 = [tl[3] + 0.06, tl[4] + 0.16], p1 = [te[3], te[4]], p2 = [RIDER_BOX[0] + 0.03, tailDrop(te)];
+    { const p0 = [tl[0] + 0.03, tl[1] - 0.02], c0 = [tl[3] + 0.06, tl[4] + 0.16], p1 = [te[3], te[4]], p2 = big ? [RIDER_BOX[0] + 0.03, tailDrop(te)] : [te[3] - 0.25, te[4] - 0.08];
       const along = s => { if(s < 0.7){ const u = s/0.7, v = 1 - u; return [v*v*p0[0] + 2*u*v*c0[0] + u*u*p1[0], v*v*p0[1] + 2*u*v*c0[1] + u*u*p1[1]]; }
         const u = (s - 0.7)/0.3; return [p1[0] + (p2[0] - p1[0])*u, p1[1] + (p2[1] - p1[1])*u]; };
-      for(let k = 0; k < 9; k++){ const f = k/8 - 0.5, a = (k % 3 === 1 ? 0.7 : 0.45)*fl(k, 1.6), w = (k % 3 === 1 ? 0.06 : 0.042)*S;
-        const pts = []; for(let j = 0; j <= 18; j++){ const sj = j/18, q = along(sj); pts.push([X(q[0]), Y(q[1] + f*0.22*sj + 0.05*sj*Math.sin(ft*1.3 - sj*4 + k*0.9))]); }
+      for(let k = 0; k < (big ? 9 : 5); k++){ const f = k/(big ? 8 : 4) - 0.5, a = (k % 3 === 1 ? 0.7 : 0.45)*fl(k, 1.6)*(big ? 1 : 0.7), w = (k % 3 === 1 ? 0.06 : 0.042)*S;
+        const pts = []; for(let j = 0, J = big ? 18 : 10; j <= J; j++){ const sj = j/J, q = along(sj); pts.push([X(q[0]), Y(q[1] + f*0.22*sj + 0.05*sj*Math.sin(ft*1.3 - sj*4 + k*0.9))]); }
         strand(g, pts, w, a); } }
     g.globalCompositeOperation = 'source-over';
     // its body: the barrel, legs and head, the neck full and arched (from the withers along its crest to the poll, down its throat), its cheek.
@@ -4901,30 +4952,30 @@ function ghostPainter(doc){
       c.moveTo(X(wither[0]), Y(wither[1])); c.quadraticCurveTo(X(crestC[0]), Y(crestC[1]), X(poll[0]), Y(poll[1])); c.lineTo(X(throat[0]), Y(throat[1])); c.quadraticCurveTo(X(underC[0]), Y(underC[1]), X(breast[0]), Y(breast[1])); c.closePath();
       c.moveTo(X(hd[0] + 0.12), Y(hd[1] - 0.04)); c.arc(X(hd[0]), Y(hd[1] - 0.04), 0.12*S, 0, TAU2); c.closePath();
       capsule(c, X(hd[0] + 0.05), Y(hd[1] - 0.02), 0.085*S, X(hd[3]), Y(hd[4]), 0.062*S); };
-    g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = 9; g.beginPath(); body(g); g.stroke(); g.globalCompositeOperation = 'source-over';
-    for(const [lw, a, ink] of [[16, 0.3, '255,40,64'], [5, 1, '255,105,105'], [2, 1, '255,232,220']]){ g.strokeStyle = col(ink, a); g.lineWidth = lw; g.beginPath(); body(g); g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = big ? 9 : 6; g.beginPath(); body(g); g.stroke(); g.globalCompositeOperation = 'source-over';
+    for(const [lw, a, ink] of [[16, 0.3, '255,40,64'], [5, 1, '255,105,105'], [2, 1, '255,232,220']]){ g.strokeStyle = col(ink, a); g.lineWidth = lw*(big ? 1 : 0.72); g.beginPath(); body(g); g.stroke(); }
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); body(g); g.fill(); g.globalCompositeOperation = 'source-over';
     g.fillStyle = 'rgba(70,2,16,0.62)'; g.fill(); g.save(); g.clip(); g.globalCompositeOperation = 'lighter';
-    { const N_ = redNebula(), sw_ = N_.sky.width/2, off = ((ft*0.02) % 1)*sw_, y0 = Math.max(0, Math.floor(Y(RIDER_BOX[3]) - 1)), y1 = Math.min(LIVE_PX, Math.ceil(Y(RIDER_BOX[2]) + 1)), h_ = y1 - y0;   // (only where it can be)
-      const lay = (c, al) => { if(al < 0.01) return; g.globalAlpha = al; g.drawImage(c, off, y0*c.height/LIVE_PX, sw_, h_*c.height/LIVE_PX, 0, y0, LIVE_PX, h_); g.globalAlpha = 1; }, tw = 0.4*Math.sin(ft*0.7);
+    { const N_ = redNebula(), sw_ = N_.sky.width/2, off = ((ft*0.02) % 1)*sw_, y0 = Math.max(0, Math.floor(Y(RIDER_BOX[3]))), h_ = Math.min(LIVE_PX, Math.ceil(Y(RIDER_BOX[2]) + 1)) - y0, x0p = Math.max(0, Math.floor(X(RIDER_BOX[0]))), w_ = Math.min(LIVE_PX, Math.ceil(X(RIDER_BOX[1]))) - x0p;   // (only where it can be: the foal's is small)   // (only where it can be)
+      const lay = (c, al) => { if(al < 0.01) return; g.globalAlpha = al; g.drawImage(c, off + x0p*sw_/LIVE_PX, y0*c.height/LIVE_PX, w_*sw_/LIVE_PX, h_*c.height/LIVE_PX, x0p, y0, w_, h_); g.globalAlpha = 1; }, tw = 0.4*Math.sin(ft*0.7);
       lay(N_.sky, 1); lay(tw > 0 ? N_.a : N_.b, Math.abs(tw)*2); lay(N_.stars, 0.55 - Math.abs(tw)); }   // (both sets of stars at once, and the one that is brightening on top)
     g.restore(); g.globalCompositeOperation = 'source-over';
     line(g, INK.emberEdge, 0.3, 2.5, c => { c.moveTo(X(rp[0] - 0.08), Y(rp[1] + 0.17)); c.quadraticCurveTo(X(ch[0]), Y(ch[1] + 0.17), X(wither[0] - 0.02), Y(wither[1] - 0.02)); });   // embers along its back
     for(const n of ['hindLow', 'foreLow']){ const b = B(n); dot(g, X(b[0]), Y(b[1]), 0.07*S, INK.emberEdge, 0.22); }   // its knees and hocks
     // its mane of fire: a soft glow along its crest, and tongues of flame streaming back from it
     g.globalCompositeOperation = 'lighter';
-    for(let k = 0; k < 5; k++){ const u = 0.1 + 0.2*k, p0 = at(u, 0.2 + 0.1*Math.sin(Math.PI*u)); dot(g, X(p0[0]), Y(p0[1]), 0.12*S, INK.flame, 0.16); }
-    for(let k = 0; k < 16; k++){ const u = 0.03 + 0.95*k/15, r0 = at(u, 0.15 + 0.1*Math.sin(Math.PI*u)), Ln = (0.22 + 0.2*Math.sin(Math.PI*(0.2 + 0.8*u)))*fl(k, 2.4)*(k % 2 ? 0.75 : 1);
-      flame(g, X(r0[0]), Y(r0[1]), X(r0[0] - dx*Ln*1.2 + px*Ln*0.6), Y(r0[1] - dy*Ln*1.2 + py*Ln*0.6 + 0.05), 0.03*S, Math.sin(ft*1.7 + k*1.3)*12, 0.5); }
+    for(let k = 0; k < (big ? 5 : 3); k++){ const u = big ? 0.1 + 0.2*k : 0.2 + 0.3*k, p0 = at(u, 0.2 + 0.1*Math.sin(Math.PI*u)); dot(g, X(p0[0]), Y(p0[1]), 0.12*S, INK.flame, 0.16); }
+    for(let k = 0, K = big ? 16 : 7; k < K; k++){ const u = 0.03 + 0.95*k/(K - 1), r0 = at(u, 0.15 + 0.1*Math.sin(Math.PI*u)), Ln = (0.22 + 0.2*Math.sin(Math.PI*(0.2 + 0.8*u)))*fl(k, 2.4)*(k % 2 ? 0.75 : 1);
+      flame(g, X(r0[0]), Y(r0[1]), X(r0[0] - dx*Ln*1.2 + px*Ln*0.6), Y(r0[1] - dy*Ln*1.2 + py*Ln*0.6 + 0.05), 0.03*S, Math.sin(ft*1.7 + k*1.3)*12*z, big ? 0.5 : 0.4); }
     // fire at its hooves, trailing back
     // (each hoof wrapped in flames licking up and back from it, a glow beneath it, brighter as it nears the strip)
     for(let i = 0; i < 4; i++){ const h = pose.hooves[i], a = (i < 2 ? 0.8 : 0.4)*(0.75 + 0.25*sstep(0.35, 0.05, h[1]));
       dot(g, X(h[0] - 0.03), Y(h[1] - 0.01), 0.16*S, INK.flame, a*0.45);
-      for(let j = 0; j < 4; j++){ const L = (0.3 + 0.09*j)*fl(i*4 + j, 2.2); flame(g, X(h[0] + 0.04 - 0.03*j), Y(h[1] - 0.02), X(h[0] - L*(0.6 + 0.15*j)), Y(h[1] + L*(0.85 - 0.2*j)), (0.055 - 0.008*j)*S, 7*Math.sin(ft*1.9 + i + j), a*(1 - 0.15*j)); }
-      dot(g, X(h[0]), Y(h[1]), 10, INK.flameHot, a*0.7); }
+      for(let j = 0; j < (big ? 4 : 2); j++){ const L = (0.3 + 0.09*j)*fl(i*4 + j, 2.2)*(big ? 1 : 0.8); flame(g, X(h[0] + 0.04 - 0.03*j), Y(h[1] - 0.02), X(h[0] - L*(0.6 + 0.15*j)), Y(h[1] + L*(0.85 - 0.2*j)), (0.055 - 0.008*j)*S, 7*Math.sin(ft*1.9 + i + j), a*(1 - 0.15*j)); }
+      dot(g, X(h[0]), Y(h[1]), 10*z, INK.flameHot, a*(big ? 0.7 : 0.5)); }
     g.globalCompositeOperation = 'source-over';
-    dot(g, X(hd[3] - 0.01), Y(hd[4] - 0.015), 5, INK.emberEdge, 0.6);   // its nostril
-    dot(g, X(pose.head[0]), Y(pose.head[1]), 10, INK.ember, 1); dot(g, X(pose.head[0]), Y(pose.head[1]), 4, INK.flameHot, 1);   // its eye, an ember
+    dot(g, X(hd[3] - 0.01), Y(hd[4] - 0.015), 5*z, INK.emberEdge, 0.6);   // its nostril
+    dot(g, X(pose.head[0]), Y(pose.head[1]), 10*z, INK.ember, 1); dot(g, X(pose.head[0]), Y(pose.head[1]), 4*z, INK.flameHot, 1);   // its eye, an ember
     // (no mist over it: its glass is clear)
   }
 
@@ -5983,6 +6034,29 @@ function create(THREE, doc, random){
     for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
     S.pos.needsUpdate = true; U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }
+  // the flame horse's road (built the first time it comes, and made ready while it is still faint)
+  let roadPic = null, roadReady = false;
+  function roadPicture(){
+    if(roadPic) return roadPic;
+    const RO = N.GHOST.RIDER.ROAD, B = RO.BOX;
+    const geo = new THREE.BufferGeometry(), pos = gDyn(new Float32Array(12), 3), uvs = gDyn(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+    geo.setAttribute('position', pos); geo.setAttribute('uv', uvs); geo.setIndex([0, 1, 2, 2, 1, 3]);
+    const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uScr: { value: new THREE.Vector2(1, 1) }, tNeb: { value: null }, uNeb: { value: 0 } },
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures, as the orca's sea)
+    roadPic = { pos: pos, mat: mat, mesh: mesh };
+    return roadPic;
+  }
+  function roadStep(base){
+    if(ghosts.active && ghosts.kind === 'rider' && !roadReady){ roadReady = true; const R_ = roadPicture(); R_.mat.uniforms.uO.value = 0; R_.mesh.visible = true; renderer.compile(scene, camera); R_.mesh.visible = false; }
+    const R = ghosts.rider, RO = N.GHOST.RIDER.ROAD, a = ghosts.active && ghosts.kind === 'rider' && R.on ? base*R.road*RO.LIGHT : 0;
+    if(!(a > 0.002)){ if(roadPic) roadPic.mesh.visible = false; return; }
+    const S = roadPicture(), B = RO.BOX, P = S.pos.array, U = S.mat.uniforms;
+    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; renderer.getDrawingBufferSize(U.uScr.value);
+    const nebHere = !!(neb.rt && neb.on > 0.01); U.uNeb.value = nebHere ? 1 : 0; U.tNeb.value = nebHere ? neb.rt.texture : null;
+    for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
+    S.pos.needsUpdate = true; U.uO.value = Math.min(1, a); S.mesh.visible = true;
+  }
   // ...and with it the sky deepens to purple, pink clouds at its edges (behind the tape and the cards), and bubbles rise all over
   // the screen, in front of everything, slowly (pink and gold, a shiny rim, a few large and most small; two hold a moon)
   let under = null;
@@ -6035,12 +6109,12 @@ function create(THREE, doc, random){
   function paintedStep(o, e){
     const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat' || ghosts.kind === 'whale'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.kind === 'whale' ? ghosts.whale : ghosts.rider;
     const base = on && R.on ? ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*ghosts.shown : 0, show = GS.OPACITY*base*R.a*2.8*(ghosts.kind === 'whale' ? N.GHOST.WHALE.GLASS_LIGHT : 1);   // (the painting is thin, so it is drawn the brighter)
-    seaStep(base, o); underStep(base);
+    seaStep(base, o); underStep(base); roadStep(base);
     if(!(show > 0.002)){ if(live) live.mesh.visible = false; return; }
     const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', clock = ghosts.still ? 2 : ghosts.t;
     // (it moves: painted thirty times a second; where it is moves every frame)
     if(L.at < 0 || L.of !== ghosts.kind || Math.abs(ghosts.t - L.at) >= 1/31){
-      if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else L.paint.rider(L.g, riderPose(R.gait), clock);
+      if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else L.paint.rider(L.g, riderPose(R.gait), clock, R.gait);
       L.tex.needsUpdate = true; L.at = ghosts.t; L.of = ghosts.kind;
     }
     const B = isBoat ? BOAT_BOX : isWhale ? WHALE_BOX : RIDER_BOX, v0 = 1 - (B[3] - B[2])/(B[1] - B[0]);
