@@ -142,6 +142,11 @@ BandEnergyDetector.SILENCE_LEVEL = 0.002;    // below this a frame is silence: s
 BandEnergyDetector.HIT_FLOOR_LEVEL = 0.01;   // a hit needs at least this much energy per bin
 BandEnergyDetector.ONSET_RISE = 1.25;        // onset mode: a hit must rise this far over the last 3 frames
 
+// The analysis runs at most this often, whatever the screen: the bands' history
+// (historyLength frames) and their onset test were tuned at 60 a second, and on
+// a 120 Hz screen the window was half as long and kicks were judged differently.
+const ANALYZE_MS = 1000 / 60;
+
 class AudioVisualizerAnalyzer {
   /**
    * @param {Object}   [options]
@@ -191,6 +196,7 @@ class AudioVisualizerAnalyzer {
 
     this._running = false;
     this._rafId = null;
+    this._due = 0;                       // when the next analysis is due (see ANALYZE_MS)
     this._boundFrame = this._analyzeFrame.bind(this);
   }
 
@@ -308,8 +314,13 @@ class AudioVisualizerAnalyzer {
   _analyzeFrame() {
     if (!this._running) return;
 
-    this.analyser.getByteFrequencyData(this.freqData);
     const now = performance.now();
+    // Paced as the studio's own loop is: one step of exactly one frame each time, a little
+    // slack for the screen's jitter, and after a stall a fresh start instead of a race.
+    if (now < this._due - Math.min(3, ANALYZE_MS * 0.18)) { this._rafId = requestAnimationFrame(this._boundFrame); return; }
+    this._due = (now - this._due > ANALYZE_MS) ? now + ANALYZE_MS : this._due + ANALYZE_MS;
+
+    this.analyser.getByteFrequencyData(this.freqData);
 
     const bassHit = this.bass.update(this.freqData, this._threshold, now);
     if (bassHit) this.onBassHit(bassHit);

@@ -454,7 +454,7 @@ const CSS = `
 // cur: the bubble in use (its questions, her answer, or her offer); old: ones fading away; mode: 'q', 'a', 'o' or ''.
 const Q = { el: null, cur: null, old: [], mode: '', deck: [] };
 const MOUSE = { x: 0, y: 0, on: false };                                        // where a mouse pointer last was (a finger does not rest)
-let raf = 0, tickAt = 0;
+let raf = 0, tickAt = 0, tickCard;   // tickCard: the now playing card's box, read once at the start of a tick
 function asking(){ return !!Q.mode; }
 function askUI(){
   if(Q.el) return;
@@ -544,7 +544,7 @@ function land(el){ el._t = ''; el.style.transform = ''; el._o = '1.000'; el.styl
 function place(b, dt){
   const vw = stage().w, vh = stage().h, gap = S.unit*1.2 + 12;
   let floor = vh - 10;
-  const card = nowCardBox();   // the studio's "now playing" card, small in the corner
+  const card = tickCard !== undefined ? tickCard : nowCardBox();   // the studio's "now playing" card, small in the corner (read once a tick, before the bubbles move: see tick)
   if(card && S.x - b.w/2 < card.right + 10) floor = Math.min(floor, card.top - 10);
   if(!b.sided){
     b.sided = true;
@@ -695,7 +695,7 @@ function closeAsk(hard){
 // Called with every frame of her: bubbles do not outlast her, and their own clock is kept running.
 function follow(){
   if(Q.mode && S.fade < 0.3) closeAsk();
-  wake();
+  if(Q.cur || Q.old.length) wake();   // (nothing of theirs out: no tick to ask for)
 }
 
 // --- The studio's "now playing" card -----------------------------------------------
@@ -721,6 +721,9 @@ function tick(now){
   raf = 0;
   const dt = Math.max(0, Math.min(0.25, (now - (tickAt || now))/1000));         // (real time, even where the screen draws slowly: a fade takes as long at 15 frames a second as at 120)
   tickAt = now;
+  // The card's box is read once, before any bubble is moved: read after a move, it
+  // made the browser lay the page out again, once for each bubble, every tick.
+  tickCard = (Q.cur || Q.old.length) ? nowCardBox() : null;
   if(Q.cur) bubbleStep(Q.cur, dt);
   for(let i = Q.old.length - 1; i >= 0; i--){
     const b = Q.old[i];
@@ -728,6 +731,7 @@ function tick(now){
     if(b.out >= b.outMs){ b.box.remove(); Q.old.splice(i, 1); }
   }
   if(Q.el && !Q.cur && !Q.old.length && !Q.el.hidden) Q.el.hidden = true;
+  tickCard = undefined;
   if(Q.cur || Q.old.length) raf = requestAnimationFrame(tick);
   else tickAt = 0;
 }
