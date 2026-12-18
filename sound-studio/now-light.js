@@ -5992,7 +5992,7 @@ function create(THREE, doc, random){
     const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: GHOST_LIVE_FS, uniforms: { tMap: { value: tex }, uOpacity: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND } },
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1.6; mesh.visible = false; scene.add(mesh);
-    live = { g: c.getContext('2d'), paint: ghostPainter(doc), tex: tex, pos: pos, uvs: uvs, mat: mat, mesh: mesh, at: -1, of: '' };
+    live = { g: c.getContext('2d'), paint: ghostPainter(doc), tex: tex, pos: pos, uvs: uvs, mat: mat, mesh: mesh, at: -1, tAt: -1, of: '' };
     return live;
   }
   // the ocean under the grandmother orca: its own picture, set under her (built the first time it comes)
@@ -6118,8 +6118,11 @@ function create(THREE, doc, random){
     seaStep(base, o); underStep(base); roadStep(base);
     if(!(show > 0.002)){ if(live) live.mesh.visible = false; return; }
     const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', clock = ghosts.still ? 2 : ghosts.t;
-    // (it moves: painted thirty times a second; where it is moves every frame)
-    if(L.at < 0 || L.of !== ghosts.kind || Math.abs(ghosts.t - L.at) >= 1/31){
+    // (it moves: painted thirty times a second; where it is moves every frame. The flame horse's gallop is painted
+    // every frame when the screen runs slower than about 55 a second (a warm phone): at 40-50 frames a second its
+    // thirty-a-second picture came only every other frame, 20-25 strides of its legs a second, and it looked to lag)
+    const fdt = L.tAt >= 0 ? Math.max(0, ghosts.t - L.tAt) : 0; L.tAt = ghosts.t;
+    if(L.at < 0 || L.of !== ghosts.kind || Math.abs(ghosts.t - L.at) >= 1/31 - (ghosts.kind === 'rider' ? 0.75*fdt : 0)){
       if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else L.paint.rider(L.g, riderPose(R.gait), clock, R.gait);
       L.tex.needsUpdate = true; L.at = ghosts.t; L.of = ghosts.kind;
     }

@@ -64,6 +64,7 @@ function releaseAll(){
 const TAPE_S = 0.9;                 // how long the tape takes to stop
 const TAPE_DELAY = TAPE_S/2;        // a speed falling evenly to nothing over TAPE_S leaves the sound this far behind
 const HALL_S = 4.2;                 // the hall's tail
+const ECHO_TAIL_S = 7;              // the echo's repeats (half as loud each, at most 0.56 s apart): under a thousandth by then
 let A = null;                       // { ctx, input, dest, built, ...nodes }
 let beatS = 0;                      // the song's beat, in seconds, when the studio knows it
 
@@ -84,14 +85,29 @@ function hallImpulse(c){
   for(let ch = 0; ch < 2; ch++){
     const d = buf.getChannelData(ch);
     let y = 0;
+    // exp(-t/τ) for the three curves, each one step on by one multiply instead
+    // of three Math.exp a sample (the same curves; the room took a phone a
+    // noticeable moment to make).
+    const m90 = Math.exp(-1/(sr*0.9)), m62 = Math.exp(-1/(sr*0.62)), m12 = Math.exp(-1/(sr*0.012));
+    let e90 = 1, e62 = 1, e12 = 1;
     for(let i = pre; i < n; i++){
-      const t = (i - pre)/sr;
-      const k = 0.08 + 0.72*Math.exp(-t/0.9);            // the one-pole's opening: bright at first, dull later
+      const k = 0.08 + 0.72*e90;                         // the one-pole's opening: bright at first, dull later
       y += ((Math.random()*2 - 1) - y)*k;
-      d[i] = y*Math.exp(-t/0.62)*(1 - Math.exp(-t/0.012));   // RT60 about four seconds, a soft start
+      d[i] = y*e62*(1 - e12);                            // RT60 about four seconds, a soft start
+      e90 *= m90; e62 *= m62; e12 *= m12;
     }
   }
   return buf;
+}
+// The room is made once, at a quiet moment after the pad is first opened or
+// an effect first used, not in the middle of a press. Hall asks for it at
+// once if it is still to come.
+function hallReady(){ if(A && !A.impulse) A.impulse = hallImpulse(A.ctx); return A ? A.impulse : null; }
+function hallSoon(){
+  if(!A || A.impulse || A.impulseAsked) return;
+  A.impulseAsked = true;
+  const later = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2000 }) : f => setTimeout(f, 120);
+  later(() => { try{ hallReady(); if(A && A.conv && !A.conv.buffer) A.conv.buffer = A.impulse; }catch(e){} });
 }
 function build(){
   if(!A || A.built) return !!A;
@@ -109,12 +125,15 @@ function build(){
   A.echoTone = c.createBiquadFilter(); A.echoTone.type = 'lowpass'; A.echoTone.frequency.value = 3200;
   A.echoFb = c.createGain(); A.echoFb.gain.value = 0.5;
   A.echoWet = c.createGain(); A.echoWet.gain.value = 0.85;
-  A.tapeGain.connect(A.echoSend); A.echoSend.connect(A.echoDelay); A.echoDelay.connect(A.echoTone);
-  A.echoTone.connect(A.echoFb); A.echoFb.connect(A.echoDelay); A.echoTone.connect(A.echoWet); A.echoWet.connect(out);
+  A.echoSend.connect(A.echoDelay); A.echoDelay.connect(A.echoTone);
+  A.echoTone.connect(A.echoFb); A.echoFb.connect(A.echoDelay); A.echoTone.connect(A.echoWet);
+  // Like the hall, the echo is only plugged in while it is heard (and for its
+  // repeats): its loop feeding itself was otherwise run for the rest of the visit.
+  A.echoLive = false; A.echoTimer = 0;
   // Hall: a send into the long room. The room is only plugged in while it is
   // heard (and for its tail), so a phone is not convolving silence all day.
   A.hallSend = c.createGain(); A.hallSend.gain.value = 0;
-  A.conv = c.createConvolver(); A.conv.buffer = hallImpulse(c);
+  A.conv = c.createConvolver(); if(A.impulse) A.conv.buffer = A.impulse; else hallSoon();
   A.hallWet = c.createGain(); A.hallWet.gain.value = 1.5;
   A.tapeGain.connect(A.hallSend); A.conv.connect(A.hallWet); A.hallWet.connect(out);
   A.hallLive = false; A.hallTimer = 0;
@@ -135,9 +154,12 @@ function soundOn(id){
       while(d > 0.56) d /= 2;
       while(d < 0.19) d *= 2;
       if(Math.abs(d - A.echoDelay.delayTime.value) > 0.01) A.echoDelay.delayTime.setTargetAtTime(d, t, 0.04);
+      clearTimeout(A.echoTimer);
+      if(!A.echoLive){ A.tapeGain.connect(A.echoSend); A.echoWet.connect(A.dest); A.echoLive = true; }
       A.echoSend.gain.cancelScheduledValues(t); A.echoSend.gain.setTargetAtTime(1, t, 0.03);
     }else if(id === 'hall'){
       clearTimeout(A.hallTimer);
+      if(!A.conv.buffer) A.conv.buffer = hallReady();   // (pressed before its quiet moment came)
       if(!A.hallLive){ A.hallSend.connect(A.conv); A.hallLive = true; }
       A.hallSend.gain.cancelScheduledValues(t); A.hallSend.gain.setTargetAtTime(1, t, 0.05);
     }else if(id === 'water'){
@@ -164,6 +186,8 @@ function soundOff(id){
   try{
     if(id === 'echo'){
       A.echoSend.gain.cancelScheduledValues(t); A.echoSend.gain.setTargetAtTime(0, t, 0.06);   // no more goes in; what is in there rings out
+      clearTimeout(A.echoTimer);
+      A.echoTimer = setTimeout(()=>{ if(holders.echo > 0 || !A.echoLive) return; try{ A.tapeGain.disconnect(A.echoSend); A.echoWet.disconnect(A.dest); }catch(e){} A.echoLive = false; }, ECHO_TAIL_S*1000);   // unplugged once its repeats have died away
     }else if(id === 'hall'){
       A.hallSend.gain.cancelScheduledValues(t); A.hallSend.gain.setTargetAtTime(0, t, 0.08);
       clearTimeout(A.hallTimer);
@@ -198,7 +222,13 @@ let buf = null, bctx = null, soft = null, sctx = null, hallBuf = null, hallOld =
 let ghosts = [], ghostAt = 0, ghostN = 0;
 let still = null, stillGray = null, wantStill = false, haveStill = false, drain = 0;
 let stars = null, glow = null, shaft = null, bubbles = null;
-let pulse = 0, shakeWant = 0, lastPaint = 0, wasBusy = false, hallOn = false;
+let pulse = 0, shakeWant = 0, lastPaint = 0, wasBusy = false, hallOn = false, idleAt = 0;
+const FREE_AFTER_MS = 30000;   // the picture's buffers (about 11 MB) are given back once no effect has been held this long; made again on the next
+function freeBuffers(){
+  for(const c of [buf, soft, hallBuf, hallOld, hallEdge, still, stillGray, glow, shaft].concat(ghosts)) if(c) c.width = c.height = 0;
+  buf = bctx = soft = sctx = hallBuf = hallOld = hallEdge = still = stillGray = glow = shaft = null;
+  ghosts = []; ghostN = 0;
+}
 
 function mk(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
 // How a ghost or a far room is laid over the picture: "lighten", which shows
@@ -263,7 +293,8 @@ function paint(ctx, W, H, now, info){
     if(v > 0) busy = true;
   }
   if(!busy){
-    if(wasBusy){ wasBusy = false; haveStill = false; ghostN = 0; pulse = 0; drain = 0; hallOn = false; }
+    if(wasBusy){ wasBusy = false; haveStill = false; ghostN = 0; pulse = 0; drain = 0; hallOn = false; idleAt = now; }
+    if(buf && now - idleAt > FREE_AFTER_MS) freeBuffers();
     shakeWant = 0;
     return 0;
   }
@@ -598,6 +629,7 @@ function toggle(on){
   if(!pad) return;
   const show = on === undefined ? pad.hidden : !!on;
   pad.hidden = !show;
+  if(show) hallSoon();   // (the room, made now at a quiet moment, so the first Hall is ready)
   if(opener){ opener.classList.toggle('on', show); opener.setAttribute('aria-expanded', show ? 'true' : 'false'); }
   if(!show) pad.querySelectorAll('button').forEach(b => { b._ptrs.forEach(()=> release(b.dataset.lfx)); b._ptrs.clear(); });
 }
