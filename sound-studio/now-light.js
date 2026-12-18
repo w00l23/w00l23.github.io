@@ -100,8 +100,8 @@
 // on fire as it runs (flames rising off its back and streaming behind it), a
 // mane of fire, burning hooves that leave burning hoofprints, and a flowing
 // tail of fire that streams on along the strip behind it, burning from flame
-// orange through red into rose smoke. Or, rarely, a sailboat
-// with full sails, sailing along the strip as if on water, letting little
+// orange through red into rose smoke. Or, rarely, a haunted ghost ship of
+// green glass, its sails ripped to rags that flow back like curtains, sailing along the strip as if on water, letting little
 // lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
 // with it, a great sky whale, a grandmother orca with her grandchild over her back, swimming slowly by, both of glass (a purple neon
 // edge, a galaxy and tiny gold stars drifting inside), leaving the sea behind it on the strip: swells of waves, bubbles rising,
@@ -467,7 +467,7 @@ const NOWLIGHT = {
         FLARE: 95, FLARE_LIFE: [0.8, 1.2], FLARE_SIZE: [0.15, 0.24], FLARE_LIGHT: 1.3, FLARE_RISE: [0.16, 0.3], FLARE_TO: 2.1,   // ← flames a second peeling off its body as it runs (each this long, this big, this bright, rising this fast), left behind it
       },
     },
-    BOAT: {               // the ghost sailboat: rare, it sails along the strip as if on water
+    BOAT: {               // the ghost ship (a pirate galleon, in teal ghost glass): rare, it sails along the strip as if on water
       FIRST_S: 30, GAP_S: 75, PATIENCE_S: 25,   // ← rare: the first this far into a song, then this long after the one before; it waits this long at the most for a quiet part
       SIZE: 1.02,         // the side of the square it is painted in, in film heights (the boat fills about three quarters of it)
       ACROSS: 0.47,       // its waterline: this far up the film from its middle, just behind its top edge
@@ -4117,7 +4117,7 @@ function createGhosts(base, dance, seed){
     for(let j = 0, n = Math.round(BN.SPRAY*share); j < n; j++){
       let x, y;
       if(j % 3 === 0){ x = -0.33 + 0.65*r(); y = 0.02 + 0.13*r(); }
-      else { const u = r(); y = 0.2 + 0.45*u; x = (r() - 0.5)*0.62*(1 - 0.8*u); }
+      else { const u = r(); y = 0.2 + 0.5*u; x = (r() - 0.5)*0.5*(1 - 0.35*u) + 0.04; }
       hold(i++, 0, x, y, (r() - 0.5)*0.05, 0.05 + 0.04*r(), 0, (0.4 - x)/0.8);
     }
     G.bound = i;
@@ -4779,17 +4779,17 @@ function ghostSheet(doc){
     for(let i = 0; i < 12; i++){ const half = 0.012 + 0.2*(1 - i/12), len = 0.55 + 0.4*(1 - i/12), gr = g.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, 'rgba(255,236,190,0.085)'); gr.addColorStop(1, 'rgba(255,236,190,0)');
       g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0.008); g.lineTo(len, half); g.lineTo(len, -half); g.lineTo(0, -0.008); g.closePath(); g.fill(); } });
   // the engine and a car
-  const INK = GHOST_INKS.moon, rnd = rng(7);
+  const INK = '255,208,128', rnd = rng(7);   // (its ghost glass: gold)
   const body = (name, shapes, lines) => cell(GHOST_CELL[name], () => {
     const own = doc.createElement('canvas'); own.width = own.height = S; const q = own.getContext('2d');
     const b = GHOST_BOX[name], X = x => (x - b[0])/(b[1] - b[0])*S, Y = y => S - (y - b[2])/(b[3] - b[2])*S;
     const trace = pts => { q.beginPath(); pts.forEach((pt, i) => i ? q.lineTo(X(pt[0]), Y(pt[1])) : q.moveTo(X(pt[0]), Y(pt[1]))); q.closePath(); };
     q.lineJoin = q.lineCap = 'round';
     for(const pts of shapes){ q.save(); trace(pts); q.clip();
-      q.fillStyle = 'rgba(140,165,225,0.075)'; q.fillRect(0, 0, S, S);
+      q.fillStyle = 'rgba(200,135,40,0.11)'; q.fillRect(0, 0, S, S);
       for(let i = 0; i < 70; i++){ const x = rnd()*S, y = rnd()*S, rad = 18 + rnd()*55, gr = q.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(' + INK + ',0.06)'); gr.addColorStop(1, 'rgba(' + INK + ',0)'); q.fillStyle = gr; q.fillRect(x - rad, y - rad, 2*rad, 2*rad); }
       trace(pts); q.strokeStyle = 'rgba(' + INK + ',0.17)'; q.lineWidth = 26; q.shadowColor = 'rgb(' + INK + ')'; q.shadowBlur = 24; q.stroke(); q.restore(); }   // (light gathers just inside the edge)
-    for(const pts of shapes){ q.save(); trace(pts); q.strokeStyle = 'rgba(' + INK + ',0.66)'; q.lineWidth = 4.5; q.shadowColor = 'rgb(160,190,255)'; q.shadowBlur = 16; q.stroke(); q.stroke(); q.restore(); }
+    for(const pts of shapes){ q.save(); trace(pts); q.strokeStyle = 'rgba(' + INK + ',0.66)'; q.lineWidth = 4.5; q.shadowColor = 'rgb(255,186,80)'; q.shadowBlur = 16; q.stroke(); q.stroke(); q.restore(); }
     for(const l of lines){ q.save(); q.beginPath(); q.moveTo(X(l[0]), Y(l[1])); q.lineTo(X(l[2]), Y(l[3])); q.strokeStyle = 'rgba(' + INK + ',0.42)'; q.lineWidth = 4; q.shadowColor = 'rgb(' + INK + ')'; q.shadowBlur = 8; q.stroke(); q.restore(); }
     // the edge is broken here and there, more toward its foot: mist, not a pane
     q.globalCompositeOperation = 'destination-out';
@@ -4889,26 +4889,6 @@ function ghostPainter(doc){
     gr.addColorStop(0, col(INK.emberEdge, a*0.5)); gr.addColorStop(0.3, col(INK.flame, a)); gr.addColorStop(0.65, col(INK.ember, a*0.75)); gr.addColorStop(1, col(INK.ember, 0));
     g.fillStyle = gr; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for(let j = 1; j <= n; j++) g.lineTo(L[j][0], L[j][1]); for(let j = n; j >= 0; j--) g.lineTo(R[j][0], R[j][1]); g.closePath(); g.fill();
   }
-  // (the red nebula in the flame horse's glass: painted once, a strip twice the picture's width that slides back through it; clouds of crimson,
-  // rose and flame-red gas, threads of it, a brighter band, and gold and white stars in two sets that twinkle in turn)
-  let horseNebula = null;
-  function redNebula(){
-    if(horseNebula) return horseNebula;
-    const GW = LIVE_PX*2, GH = LIVE_PX, mk = () => { const c = doc.createElement('canvas'); c.width = GW; c.height = GH; return c; }, hh = n => { const v = Math.sin(n*127.1 + 311.7)*43758.5453; return v - Math.floor(v); };
-    horseNebula = { sky: mk(), a: mk(), b: mk(), stars: mk() }; const q = horseNebula.sky.getContext('2d');
-    q.fillStyle = 'rgba(200,12,40,0.2)'; q.fillRect(0, 0, GW, GH);   // (the red glow of its glass)
-    for(let i = 0; i < 34; i++){ const half = i % 2 ? GW/2 : 0, x = (hh(i + 1.3)*GW/2 + half) % GW, y = GH*(0.15 + 0.7*hh(i + 2.2)), r_ = LIVE_PX*(0.05 + 0.06*hh(i + 3.1)), ink = ['255,24,48', '220,10,60', '255,90,40', '190,0,30', '255,50,90'][i % 5], a = 0.55 + 0.4*hh(i + 4.4);
-      for(const dx of [0, x < GW/2 ? GW/2 : -GW/2]) dot(q, x + dx, y, r_, ink, a); }   // (each cloud twice, half a strip apart, so the strip joins up where it wraps)
-    q.lineCap = 'round';
-    for(let j = 0; j < 16; j++){ const y0 = GH*(0.12 + 0.05*j); q.strokeStyle = col(j % 2 ? '255,120,140' : '255,80,60', 0.3); q.lineWidth = 1.2 + (j % 3)*0.7; q.beginPath();   // its threads of gas
-      for(let i = 0; i <= 96; i++){ const x = GW*i/96, u = i/96*TAU2*2, y = y0 + GH*(0.03*Math.sin(u*3 + j*1.7) + 0.016*Math.sin(u*7 + j)); i ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); }
-    q.strokeStyle = col('255,170,150', 0.12); q.lineWidth = GH*0.16; q.beginPath(); for(let i = 0; i <= 48; i++){ const x = GW*i/48, y = GH*(0.5 + 0.1*Math.sin(i/48*TAU2*2)); i ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke();   // a brighter band
-    [horseNebula.a, horseNebula.b].forEach((c, set) => { const z = c.getContext('2d');
-      for(let i = 0; i < 110; i++){ const x = GW*hh(i + set*80 + 0.7), y = GH*(0.06 + 0.88*hh(i + set*80 + 0.2)), r_ = 3 + 3*hh(i + set*80 + 0.1), gold = hh(i + set*80 + 0.9) < 0.6;
-        dot(z, x, y, r_*1.3, gold ? INK.lamp : '255,220,220', 1); z.fillStyle = col('255,246,226', 1); z.beginPath(); z.arc(x, y, 0.9 + 0.7*hh(i + set*80 + 0.5), 0, TAU2); z.fill(); }
-      horseNebula.stars.getContext('2d').drawImage(c, 0, 0); });
-    return horseNebula;
-  }
   // -- the flame horse: a shadow of a horse, an ember edge round its dark body; a mane of fire, a tail of fire streaming back
   // (the rest of its tail is left on the strip, as puffs: RIDER.FIRE), fire at its hooves, an ember for an eye. t: seconds
   // (its flames flicker slowly with it: under half a time a second)
@@ -4946,8 +4926,8 @@ function ghostPainter(doc){
         strand(g, pts, w, a); } }
     g.globalCompositeOperation = 'source-over';
     // its body: the barrel, legs and head, the neck full and arched (from the withers along its crest to the poll, down its throat), its cheek.
-    // It is glass with a red nebula in it, as the orca is glass with a galaxy: an intense red neon edge, and inside, clouds of crimson and rose
-    // gas and tiny gold stars drifting slowly back through it (its edges drawn, then all inside cleared and filled, so no line is left between limbs)
+    // It is red ghost glass, as the orca is glass: an intense red neon edge, and inside it a red glow (its edges drawn, then all inside
+    // cleared and filled, so no line is left between limbs)
     const body = c => { limbs(['rump', 'chest', 'neck', 'head', 'ear', 'hindUp', 'hindLow', 'hindFoot', 'foreUp', 'foreLow', 'foreFoot'])(c);
       c.moveTo(X(wither[0]), Y(wither[1])); c.quadraticCurveTo(X(crestC[0]), Y(crestC[1]), X(poll[0]), Y(poll[1])); c.lineTo(X(throat[0]), Y(throat[1])); c.quadraticCurveTo(X(underC[0]), Y(underC[1]), X(breast[0]), Y(breast[1])); c.closePath();
       c.moveTo(X(hd[0] + 0.12), Y(hd[1] - 0.04)); c.arc(X(hd[0]), Y(hd[1] - 0.04), 0.12*S, 0, TAU2); c.closePath();
@@ -4955,11 +4935,7 @@ function ghostPainter(doc){
     g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = big ? 9 : 6; g.beginPath(); body(g); g.stroke(); g.globalCompositeOperation = 'source-over';
     for(const [lw, a, ink] of [[16, 0.3, '255,40,64'], [5, 1, '255,105,105'], [2, 1, '255,232,220']]){ g.strokeStyle = col(ink, a); g.lineWidth = lw*(big ? 1 : 0.72); g.beginPath(); body(g); g.stroke(); }
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); body(g); g.fill(); g.globalCompositeOperation = 'source-over';
-    g.fillStyle = 'rgba(70,2,16,0.62)'; g.fill(); g.save(); g.clip(); g.globalCompositeOperation = 'lighter';
-    { const N_ = redNebula(), sw_ = N_.sky.width/2, off = ((ft*0.02) % 1)*sw_, y0 = Math.max(0, Math.floor(Y(RIDER_BOX[3]))), h_ = Math.min(LIVE_PX, Math.ceil(Y(RIDER_BOX[2]) + 1)) - y0, x0p = Math.max(0, Math.floor(X(RIDER_BOX[0]))), w_ = Math.min(LIVE_PX, Math.ceil(X(RIDER_BOX[1]))) - x0p;   // (only where it can be: the foal's is small)   // (only where it can be)
-      const lay = (c, al) => { if(al < 0.01) return; g.globalAlpha = al; g.drawImage(c, off + x0p*sw_/LIVE_PX, y0*c.height/LIVE_PX, w_*sw_/LIVE_PX, h_*c.height/LIVE_PX, x0p, y0, w_, h_); g.globalAlpha = 1; }, tw = 0.4*Math.sin(ft*0.7);
-      lay(N_.sky, 1); lay(tw > 0 ? N_.a : N_.b, Math.abs(tw)*2); lay(N_.stars, 0.55 - Math.abs(tw)); }   // (both sets of stars at once, and the one that is brightening on top)
-    g.restore(); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(70,2,16,0.55)'; g.fill(); g.globalCompositeOperation = 'lighter'; { const lg = g.createLinearGradient(0, Y(1.35), 0, Y(0)); lg.addColorStop(0, 'rgba(255,64,84,0.55)'); lg.addColorStop(0.5, 'rgba(235,32,60,0.34)'); lg.addColorStop(1, 'rgba(200,20,50,0.12)'); g.fillStyle = lg; g.fill(); } g.globalCompositeOperation = 'source-over';   // (dark red glass, lit red within)
     line(g, INK.emberEdge, 0.3, 2.5, c => { c.moveTo(X(rp[0] - 0.08), Y(rp[1] + 0.17)); c.quadraticCurveTo(X(ch[0]), Y(ch[1] + 0.17), X(wither[0] - 0.02), Y(wither[1] - 0.02)); });   // embers along its back
     for(const n of ['hindLow', 'foreLow']){ const b = B(n); dot(g, X(b[0]), Y(b[1]), 0.07*S, INK.emberEdge, 0.22); }   // its knees and hocks
     // its mane of fire: a soft glow along its crest, and tongues of flame streaming back from it
@@ -5041,27 +5017,50 @@ function ghostPainter(doc){
     // (no mist over her: glass is clear)
   }
 
-  // -- the ghost sailboat, full sails in no wind: in a square of LIVE_PX, facing right
+  // -- the ghost ship (haunted green, its sails rags flowing back): in a square of LIVE_PX, facing right
   const P = v => v*LIVE_PX;
   const smoke = (g, x, y, rad, a) => { g.globalAlpha = a; g.drawImage(puff, P(x - rad), P(y - rad), P(2*rad), P(2*rad)); g.globalAlpha = 1; };
   function boat(g, t){
     g.clearRect(0, 0, LIVE_PX, LIVE_PX); g.lineJoin = g.lineCap = 'round';
-    const full = 0.018*Math.sin(t*0.9), flap = 0.018*Math.sin(t*2.2);
+    const TEAL = '165,255,185', panes = [], pane = (shape, o) => { part(g, shape, TEAL, o); panes.push(shape); };   // (its ghost glass: a haunted green)
+    const full = 0.012*Math.sin(t*0.9), flap = 0.012*Math.sin(t*2.2), hh = n => { const v = Math.sin(n*127.1 + 311.7)*43758.5453; return v - Math.floor(v); };
     for(let i = 0; i < 7; i++){ const u = (t*0.11 + i/7) % 1; smoke(g, 0.3 - 0.24*u, 0.78 + 0.025*Math.sin(i*1.7 + t*0.5), 0.06 + 0.08*u, 0.75*Math.sin(Math.PI*u)); }
     for(let i = 0; i < 3; i++) line(g, INK.shade, 0.45 - 0.1*i, 3, c => { const y = 0.8 + 0.035*i; for(let k = 0; k <= 24; k++){ const x = 0.1 + 0.032*k - 0.03*i, yy = y + 0.01*Math.sin(k*0.9 - t*1.4 + i); k ? c.lineTo(P(x), P(yy)) : c.moveTo(P(x), P(yy)); } });
     g.save(); g.translate(P(0.5), P(0.7)); g.rotate(0.035*Math.sin(t*0.8)); g.translate(P(-0.5), P(-0.7));
-    line(g, INK.moon, 0.8, 5, c => { c.moveTo(P(0.48), P(0.66)); c.lineTo(P(0.48), P(0.09)); c.moveTo(P(0.77), P(0.645)); c.lineTo(P(0.9), P(0.6)); });
-    part(g, c => { c.moveTo(P(0.465), P(0.13)); c.bezierCurveTo(P(0.53 + full), P(0.28), P(0.55 + full), P(0.46), P(0.45), P(0.59)); c.quadraticCurveTo(P(0.3), P(0.55), P(0.15), P(0.585)); c.bezierCurveTo(P(0.29 + full), P(0.45), P(0.4 + full), P(0.29), P(0.465), P(0.13)); c.closePath(); }, INK.moon, { rim: 1, fill: 0.4, gap: 7 });
-    part(g, c => { c.moveTo(P(0.505), P(0.14)); c.bezierCurveTo(P(0.66 + full), P(0.27), P(0.8 + full), P(0.43), P(0.87), P(0.59)); c.quadraticCurveTo(P(0.72), P(0.54), P(0.545), P(0.6)); c.bezierCurveTo(P(0.62 + full), P(0.45), P(0.6 + full), P(0.29), P(0.505), P(0.14)); c.closePath(); }, INK.moon, { rim: 1, fill: 0.32, gap: 7 });
-    part(g, c => { c.moveTo(P(0.48), P(0.09)); c.quadraticCurveTo(P(0.4), P(0.075 + flap), P(0.33), P(0.11 + flap)); c.quadraticCurveTo(P(0.41), P(0.115), P(0.48), P(0.13)); c.closePath(); }, INK.violet, { rim: 1, fill: 0.55, w: 4 });
-    part(g, c => { c.moveTo(P(0.13), P(0.6)); c.quadraticCurveTo(P(0.2), P(0.64), P(0.28), P(0.655)); c.lineTo(P(0.84), P(0.635)); c.quadraticCurveTo(P(0.82), P(0.72), P(0.7), P(0.775)); c.quadraticCurveTo(P(0.47), P(0.8), P(0.26), P(0.76)); c.quadraticCurveTo(P(0.18), P(0.7), P(0.13), P(0.6)); c.closePath(); }, INK.moon, { rim: 1, fill: 0.34, gap: 8 });
-    line(g, INK.moon, 0.5, 3, c => { c.moveTo(P(0.21), P(0.69)); c.quadraticCurveTo(P(0.5), P(0.72), P(0.8), P(0.68)); });
-    line(g, INK.moon, 0.28, 1.6, c => { for(const v of [0.3, 0.45]){ c.moveTo(P(0.47), P(0.13 + v*0.46)); c.quadraticCurveTo(P(0.36 + full), P(0.2 + v*0.4), P(0.46 - v*0.42), P(0.13 + v*0.62)); }   // the seams of its sails
-      for(const v of [0.3, 0.5, 0.7]){ c.moveTo(P(0.51), P(0.14 + v*0.46)); c.quadraticCurveTo(P(0.6 + full + v*0.08), P(0.16 + v*0.4), P(0.52 + v*0.36), P(0.14 + v*0.52)); } });
-    for(const x of [0.34, 0.47, 0.6]) dot(g, P(x), P(0.725), 15, INK.lamp, 1);
-    dot(g, P(0.165), P(0.585), 40, INK.lamp, 0.55); dot(g, P(0.165), P(0.585), 10, INK.lamp, 1);
+    // A haunted ghost ship: a galleon, its stern castle high, three masts whose sails are ripped to long rags that hang like curtains
+    // and flow back in a wind no one feels; a torn jib, a black flag with a skull, a green lantern at its stern. All of it green ghost glass.
+    const masts = [[0.3, 0.5, 0.2], [0.5, 0.6, 0.05], [0.68, 0.6, 0.12]];   // (each: across, foot, top)
+    line(g, TEAL, 0.8, 4, c => { for(const m of masts){ c.moveTo(P(m[0]), P(m[1])); c.lineTo(P(m[0]), P(m[2])); } c.moveTo(P(0.86), P(0.56)); c.lineTo(P(0.98), P(0.47)); });   // masts and bowsprit
+    line(g, TEAL, 0.3, 1.4, c => { c.moveTo(P(0.5), P(0.06)); c.lineTo(P(0.97), P(0.475)); c.moveTo(P(0.5), P(0.06)); c.lineTo(P(0.14), P(0.48)); c.moveTo(P(0.68), P(0.13)); c.lineTo(P(0.9), P(0.53)); c.moveTo(P(0.3), P(0.21)); c.lineTo(P(0.13), P(0.49)); });   // rigging
+    const curtains = (cx, yt, yb, w, k) => c => {   // (a sail ripped to rags: strips hanging from its yard, each its own length, flowing back, slowest at the top)
+      const n = 5, sw = w/n, M = 7;
+      for(let j = 0; j < n; j++){
+        const x0 = cx - w/2 + sw*(j + 0.06 + 0.08*hh(j + k*3.3)), x1 = x0 + sw*(0.72 + 0.12*hh(j*2.1 + k)), len = (yb - yt)*(0.7 + 0.5*hh(j*1.7 + k*5.1)), ph = j*0.9 + k*1.7;
+        const at = v => -(0.008 + 0.05*v*v)*(1 + 0.35*Math.sin(t*1.1 + ph - v*2.4)) + 0.012*v*Math.sin(t*0.7 + ph*1.3);   // (how far back it has blown, this far down)
+        const nar = v => 1 - 0.45*v;
+        c.moveTo(P(x0), P(yt));
+        for(let m = 1; m <= M; m++){ const v = m/M; c.lineTo(P(x0 + at(v) + (x1 - x0)*(1 - nar(v))/2), P(yt + len*v)); }
+        c.lineTo(P((x0 + x1)/2 + at(1.08) - 0.004), P(yt + len*(1.06 + 0.06*hh(j + k))));   // its torn tip
+        for(let m = M; m >= 1; m--){ const v = m/M; c.lineTo(P(x1 + at(v) - (x1 - x0)*(1 - nar(v))/2), P(yt + len*v - 0.012*hh(m + j*7 + k))); }
+        c.lineTo(P(x1), P(yt)); c.closePath(); } };
+    const SAILS = [[0.5, 0.09, 0.3, 0.17], [0.5, 0.33, 0.56, 0.24], [0.68, 0.16, 0.34, 0.14], [0.68, 0.37, 0.56, 0.19], [0.3, 0.24, 0.45, 0.13]];   // (across, top, foot, width)
+    SAILS.forEach((q, k) => pane(curtains(q[0], q[1], q[2], q[3], k), { rim: 0.9, fill: 0.14, gap: 4, w: 3.5 }));
+    line(g, TEAL, 0.7, 3, c => { for(const q of SAILS){ c.moveTo(P(q[0] - q[3]/2 - 0.015), P(q[1])); c.lineTo(P(q[0] + q[3]/2 + 0.015), P(q[1])); } });   // their yards
+    pane(c => { c.moveTo(P(0.69), P(0.15)); c.quadraticCurveTo(P(0.85 + full), P(0.3), P(0.96), P(0.48)); c.lineTo(P(0.9), P(0.47 + 0.02*Math.sin(t*1.3))); c.lineTo(P(0.86), P(0.5)); c.lineTo(P(0.8), P(0.455 + 0.02*Math.sin(t*1.1 + 1))); c.lineTo(P(0.73), P(0.5)); c.quadraticCurveTo(P(0.74 + full), P(0.33), P(0.69), P(0.15)); c.closePath(); }, { rim: 0.9, fill: 0.12, gap: 5, w: 3.5 });   // its jib, torn
+    part(g, c => { c.moveTo(P(0.5), P(0.03)); c.quadraticCurveTo(P(0.445), P(0.02 + flap), P(0.39), P(0.035 + flap)); c.lineTo(P(0.39), P(0.085 + flap)); c.quadraticCurveTo(P(0.445), P(0.07 + flap), P(0.5), P(0.078)); c.closePath(); }, '40,60,50', { rim: 0.8, fill: 0.75, w: 3 });   // its black flag...
+    { const fx = P(0.443), fy = P(0.055 + flap*0.85), u = P(0.01); g.fillStyle = col('236,240,255', 0.85); g.strokeStyle = col('236,240,255', 0.8); g.lineWidth = u*0.45;   // ...a skull and crossed bones on it
+      g.beginPath(); g.moveTo(fx - u*1.5, fy - u*0.4); g.lineTo(fx + u*1.5, fy + u*1.6); g.moveTo(fx + u*1.5, fy - u*0.4); g.lineTo(fx - u*1.5, fy + u*1.6); g.stroke();
+      g.beginPath(); g.arc(fx, fy - u*0.5, u, 0, TAU2); g.fill(); g.fillRect(fx - u*0.55, fy + u*0.2, u*1.1, u*0.6);
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(fx - u*0.38, fy - u*0.55, u*0.28, 0, TAU2); g.arc(fx + u*0.38, fy - u*0.55, u*0.28, 0, TAU2); g.fill(); g.globalCompositeOperation = 'source-over'; }
+    pane(c => { c.moveTo(P(0.12), P(0.49)); c.lineTo(P(0.27), P(0.49)); c.lineTo(P(0.29), P(0.6)); c.quadraticCurveTo(P(0.55), P(0.61), P(0.8), P(0.6)); c.lineTo(P(0.88), P(0.55));
+      c.quadraticCurveTo(P(0.85), P(0.7), P(0.7), P(0.765)); c.quadraticCurveTo(P(0.45), P(0.795), P(0.24), P(0.765)); c.quadraticCurveTo(P(0.14), P(0.69), P(0.12), P(0.49)); c.closePath(); }, { rim: 1, fill: 0.15, gap: 8 });   // its hull, its stern castle high
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(70,255,140,0.36)'; g.beginPath(); for(const sh of panes) sh(g); g.fill(); g.restore();   // (teal light within its sails and hull)
+    line(g, TEAL, 0.5, 2.5, c => { c.moveTo(P(0.29), P(0.585)); c.lineTo(P(0.81), P(0.585)); c.moveTo(P(0.13), P(0.505)); c.lineTo(P(0.27), P(0.505)); c.moveTo(P(0.2), P(0.69)); c.quadraticCurveTo(P(0.5), P(0.725), P(0.83), P(0.655)); });   // its rails and a wale
+    g.strokeStyle = col(TEAL, 0.6); g.lineWidth = 2; for(const x of [0.37, 0.46, 0.55, 0.64, 0.73]) g.strokeRect(P(x) - 5, P(0.645) - 4, 10, 8);   // its gunports
+    const GL = '170,255,150'; for(const x of [0.165, 0.225]) dot(g, P(x), P(0.55), 10, GL, 0.9);   // its stern windows, lit
+    dot(g, P(0.115), P(0.465), 40, GL, 0.5); dot(g, P(0.115), P(0.465), 10, GL, 1);   // its stern lantern, green
     g.restore();
-    line(g, INK.lamp, 0.5, 2.5, c => { for(let k = 0; k < 4; k++){ const y = 0.81 + 0.022*k, w = 0.05 - 0.008*k, x = 0.17 + 0.012*Math.sin(t*1.1 + k*1.7); c.moveTo(P(x - w), P(y)); c.quadraticCurveTo(P(x), P(y + 0.008*Math.sin(t*1.3 + k)), P(x + w), P(y)); } });   // its lamp, in the water
+    line(g, '170,255,150', 0.5, 2.5, c => { for(let k = 0; k < 4; k++){ const y = 0.81 + 0.022*k, w = 0.05 - 0.008*k, x = 0.12 + 0.012*Math.sin(t*1.1 + k*1.7); c.moveTo(P(x - w), P(y)); c.quadraticCurveTo(P(x), P(y + 0.008*Math.sin(t*1.3 + k)), P(x + w), P(y)); } });   // its lamp, in the water
     misted(g, LIVE_PX);
   }
   return { rider: rider, boat: boat, whale: whale };
