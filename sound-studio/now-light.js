@@ -4850,6 +4850,26 @@ function ghostPainter(doc){
     gr.addColorStop(0, col(INK.emberEdge, a*0.5)); gr.addColorStop(0.3, col(INK.flame, a)); gr.addColorStop(0.65, col(INK.ember, a*0.75)); gr.addColorStop(1, col(INK.ember, 0));
     g.fillStyle = gr; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for(let j = 1; j <= n; j++) g.lineTo(L[j][0], L[j][1]); for(let j = n; j >= 0; j--) g.lineTo(R[j][0], R[j][1]); g.closePath(); g.fill();
   }
+  // (the red nebula in the flame horse's glass: painted once, a strip twice the picture's width that slides back through it; clouds of crimson,
+  // rose and flame-red gas, threads of it, a brighter band, and gold and white stars in two sets that twinkle in turn)
+  let horseNebula = null;
+  function redNebula(){
+    if(horseNebula) return horseNebula;
+    const GW = LIVE_PX*2, GH = LIVE_PX, mk = () => { const c = doc.createElement('canvas'); c.width = GW; c.height = GH; return c; }, hh = n => { const v = Math.sin(n*127.1 + 311.7)*43758.5453; return v - Math.floor(v); };
+    horseNebula = { sky: mk(), a: mk(), b: mk(), stars: mk() }; const q = horseNebula.sky.getContext('2d');
+    q.fillStyle = 'rgba(200,12,40,0.2)'; q.fillRect(0, 0, GW, GH);   // (the red glow of its glass)
+    for(let i = 0; i < 34; i++){ const half = i % 2 ? GW/2 : 0, x = (hh(i + 1.3)*GW/2 + half) % GW, y = GH*(0.15 + 0.7*hh(i + 2.2)), r_ = LIVE_PX*(0.05 + 0.06*hh(i + 3.1)), ink = ['255,24,48', '220,10,60', '255,90,40', '190,0,30', '255,50,90'][i % 5], a = 0.55 + 0.4*hh(i + 4.4);
+      for(const dx of [0, x < GW/2 ? GW/2 : -GW/2]) dot(q, x + dx, y, r_, ink, a); }   // (each cloud twice, half a strip apart, so the strip joins up where it wraps)
+    q.lineCap = 'round';
+    for(let j = 0; j < 16; j++){ const y0 = GH*(0.12 + 0.05*j); q.strokeStyle = col(j % 2 ? '255,120,140' : '255,80,60', 0.3); q.lineWidth = 1.2 + (j % 3)*0.7; q.beginPath();   // its threads of gas
+      for(let i = 0; i <= 96; i++){ const x = GW*i/96, u = i/96*TAU2*2, y = y0 + GH*(0.03*Math.sin(u*3 + j*1.7) + 0.016*Math.sin(u*7 + j)); i ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); }
+    q.strokeStyle = col('255,170,150', 0.12); q.lineWidth = GH*0.16; q.beginPath(); for(let i = 0; i <= 48; i++){ const x = GW*i/48, y = GH*(0.5 + 0.1*Math.sin(i/48*TAU2*2)); i ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke();   // a brighter band
+    [horseNebula.a, horseNebula.b].forEach((c, set) => { const z = c.getContext('2d');
+      for(let i = 0; i < 110; i++){ const x = GW*hh(i + set*80 + 0.7), y = GH*(0.06 + 0.88*hh(i + set*80 + 0.2)), r_ = 3 + 3*hh(i + set*80 + 0.1), gold = hh(i + set*80 + 0.9) < 0.6;
+        dot(z, x, y, r_*1.3, gold ? INK.lamp : '255,220,220', 1); z.fillStyle = col('255,246,226', 1); z.beginPath(); z.arc(x, y, 0.9 + 0.7*hh(i + set*80 + 0.5), 0, TAU2); z.fill(); }
+      horseNebula.stars.getContext('2d').drawImage(c, 0, 0); });
+    return horseNebula;
+  }
   // -- the flame horse: a shadow of a horse, an ember edge round its dark body; a mane of fire, a tail of fire streaming back
   // (the rest of its tail is left on the strip, as puffs: RIDER.FIRE), fire at its hooves, an ember for an eye. t: seconds
   // (its flames flicker slowly with it: under half a time a second)
@@ -4874,11 +4894,21 @@ function ghostPainter(doc){
         const pts = []; for(let j = 0; j <= 18; j++){ const sj = j/18, q = along(sj); pts.push([X(q[0]), Y(q[1] + f*0.22*sj + 0.05*sj*Math.sin(ft*1.3 - sj*4 + k*0.9))]); }
         strand(g, pts, w, a); } }
     g.globalCompositeOperation = 'source-over';
-    // its body: the barrel, legs and head, the neck full and arched (from the withers along its crest to the poll, down its throat), its cheek
-    part(g, c => { limbs(['rump', 'chest', 'neck', 'head', 'ear', 'hindUp', 'hindLow', 'hindFoot', 'foreUp', 'foreLow', 'foreFoot'])(c);
+    // its body: the barrel, legs and head, the neck full and arched (from the withers along its crest to the poll, down its throat), its cheek.
+    // It is glass with a red nebula in it, as the orca is glass with a galaxy: an intense red neon edge, and inside, clouds of crimson and rose
+    // gas and tiny gold stars drifting slowly back through it (its edges drawn, then all inside cleared and filled, so no line is left between limbs)
+    const body = c => { limbs(['rump', 'chest', 'neck', 'head', 'ear', 'hindUp', 'hindLow', 'hindFoot', 'foreUp', 'foreLow', 'foreFoot'])(c);
       c.moveTo(X(wither[0]), Y(wither[1])); c.quadraticCurveTo(X(crestC[0]), Y(crestC[1]), X(poll[0]), Y(poll[1])); c.lineTo(X(throat[0]), Y(throat[1])); c.quadraticCurveTo(X(underC[0]), Y(underC[1]), X(breast[0]), Y(breast[1])); c.closePath();
       c.moveTo(X(hd[0] + 0.12), Y(hd[1] - 0.04)); c.arc(X(hd[0]), Y(hd[1] - 0.04), 0.12*S, 0, TAU2); c.closePath();
-      capsule(c, X(hd[0] + 0.05), Y(hd[1] - 0.02), 0.085*S, X(hd[3]), Y(hd[4]), 0.062*S); }, INK.emberEdge, { rim: 1, fill: 0.15, gap: 9, limbs: true });
+      capsule(c, X(hd[0] + 0.05), Y(hd[1] - 0.02), 0.085*S, X(hd[3]), Y(hd[4]), 0.062*S); };
+    g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = 9; g.beginPath(); body(g); g.stroke(); g.globalCompositeOperation = 'source-over';
+    for(const [lw, a, ink] of [[16, 0.3, '255,40,64'], [5, 1, '255,105,105'], [2, 1, '255,232,220']]){ g.strokeStyle = col(ink, a); g.lineWidth = lw; g.beginPath(); body(g); g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); body(g); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(70,2,16,0.62)'; g.fill(); g.save(); g.clip(); g.globalCompositeOperation = 'lighter';
+    { const N_ = redNebula(), sw_ = N_.sky.width/2, off = ((ft*0.02) % 1)*sw_, y0 = Math.max(0, Math.floor(Y(RIDER_BOX[3]) - 1)), y1 = Math.min(LIVE_PX, Math.ceil(Y(RIDER_BOX[2]) + 1)), h_ = y1 - y0;   // (only where it can be)
+      const lay = (c, al) => { if(al < 0.01) return; g.globalAlpha = al; g.drawImage(c, off, y0*c.height/LIVE_PX, sw_, h_*c.height/LIVE_PX, 0, y0, LIVE_PX, h_); g.globalAlpha = 1; }, tw = 0.4*Math.sin(ft*0.7);
+      lay(N_.sky, 1); lay(tw > 0 ? N_.a : N_.b, Math.abs(tw)*2); lay(N_.stars, 0.55 - Math.abs(tw)); }   // (both sets of stars at once, and the one that is brightening on top)
+    g.restore(); g.globalCompositeOperation = 'source-over';
     line(g, INK.emberEdge, 0.3, 2.5, c => { c.moveTo(X(rp[0] - 0.08), Y(rp[1] + 0.17)); c.quadraticCurveTo(X(ch[0]), Y(ch[1] + 0.17), X(wither[0] - 0.02), Y(wither[1] - 0.02)); });   // embers along its back
     for(const n of ['hindLow', 'foreLow']){ const b = B(n); dot(g, X(b[0]), Y(b[1]), 0.07*S, INK.emberEdge, 0.22); }   // its knees and hocks
     // its mane of fire: a soft glow along its crest, and tongues of flame streaming back from it
@@ -4895,7 +4925,7 @@ function ghostPainter(doc){
     g.globalCompositeOperation = 'source-over';
     dot(g, X(hd[3] - 0.01), Y(hd[4] - 0.015), 5, INK.emberEdge, 0.6);   // its nostril
     dot(g, X(pose.head[0]), Y(pose.head[1]), 10, INK.ember, 1); dot(g, X(pose.head[0]), Y(pose.head[1]), 4, INK.flameHot, 1);   // its eye, an ember
-    misted(g, Math.ceil((RIDER_BOX[3] - RIDER_BOX[2])*S));
+    // (no mist over it: its glass is clear)
   }
 
   // -- the sky whale, a grandmother orca: a great slow ghost, swimming right; her flukes sweep and her paddle fin rolls. Her eye
