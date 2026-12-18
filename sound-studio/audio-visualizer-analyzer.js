@@ -256,9 +256,15 @@ class AudioVisualizerAnalyzer {
     return this.timeData;
   }
 
-  /** Resume the AudioContext — browsers start it suspended until a user gesture. */
+  /**
+   * Resume the AudioContext — browsers start it suspended until a user gesture.
+   * Any state but running or closed is resumed: on an iPhone a phone call or
+   * Siri leaves the context 'interrupted' (Safari's own state), and only
+   * checking for 'suspended' left the studio silent until a reload.
+   */
   resume() {
-    if (this.audioContext.state === 'suspended') return this.audioContext.resume();
+    const state = this.audioContext.state;
+    if (state !== 'running' && state !== 'closed') return this.audioContext.resume();
     return Promise.resolve();
   }
 
