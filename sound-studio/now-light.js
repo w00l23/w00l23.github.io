@@ -103,9 +103,10 @@
 // orange through red into rose smoke. Or, rarely, a sailboat
 // with full sails, sailing along the strip as if on water, letting little
 // lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
-// with it, a great sky whale, a grandmother orca, swimming slowly by, made of water (light rippling through
+// with it, a great sky whale, a grandmother orca with her grandchild over her back, swimming slowly by, made of water (light rippling through
 // it), leaving the sea behind it on the strip: swells of waves, bubbles rising,
-// a breathing spout and drips. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
+// a breathing spout and drips; and for a moment the tape under her turns to sea (cards floating in it) and the whole
+// screen goes under water, bubbles rising everywhere, each mirroring the Nebula. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
 // calls it the rider) or the train (turn about) comes at a big moment
 // of the song (a loud part or a solo beginning), never sooner than twenty
 // seconds after the last (a moment that falls sooner is kept in mind while its
@@ -488,6 +489,11 @@ const NOWLIGHT = {
       CARRY: 0.15, RISE: 0.08, GOLD: 0.15,
       BODY: 0.95,         // how bright the painting of it is
       SPRAY: 110,         // specks it breaks into
+      CALF: { SIZE: 0.4, AT: [0.33, 0.36], STROKE: 1.35 },   // ← her grandchild: this big (of her), swimming close over her back just behind her fin (in her picture), its flukes beating this much quicker than hers
+      // For a moment the strip under her turns into the ocean: deep water, its shimmering surface just under her belly, slow rays
+      // of light, drifting specks, a little school of fish and swaying kelp, soft at its edges. It blooms in, stays and fades (no flash).
+      UNDER: { BUBBLES: 150, SMALL: 90, SIZE: [4, 38], RISE: [0.05, 0.13], LIGHT: 0.75, TINT: 0.2, MIRROR: 0.22, MIRROR_LIGHT: 0.7 },   // ← with the ocean, the whole screen goes under water as your ocean world: this many bubbles (SMALL on a phone), this big (pixels), rising this fast (screens a second), this bright; and a blue tint this strong. Each bubble mirrors a slice of the Nebula (this much of the screen across, this bright) and a few stars: ocean and space at once
+      SEA: { AT: 2.5, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-1.35, 1.15, -0.8, 0.12], PX: [512, 320], FPS: 15 },   // ← seconds after she comes, over how long, how bright; BOX: its place in her units (across, then up from just under her belly)
       SWIM: 0.9,          // its flukes sweep and its fin rolls: radians a second (about one stroke in seven seconds)
       // The water whale: made of water (light rippling slowly inside it), and it leaves the sea behind it on the strip:
       // ocean waves (rows of puffs along swells that keep their place as it swims on), bubbles rising, a breathing spout, drips
@@ -3972,10 +3978,10 @@ function createGhosts(base, dance, seed){
               active: false, kind: '', still: false, phase: '', bass: 0, beatAt: -1e9, plume: 0, t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
               rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
               boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
-              whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 } };
+              whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, sea: 0 } };
   const RD = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
-  const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, waves: 0, spout: 0, drips: 0, size: 1 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
+  const WH = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, waves: 0, spout: 0, drips: 0, size: 1, age: 0 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
   const lx = f32(), ly = f32(), lz = f32(), a0 = f32(), s0 = f32(), wob = f32(), order = f32(), vx = f32(), vy = f32(), vz = f32(), dx = f32(), dy = f32(), dz = f32(), age = f32(), life = f32(), fin = f32(), g0 = f32(), g1 = f32();
@@ -4004,7 +4010,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -4114,7 +4120,7 @@ function createGhosts(base, dance, seed){
     WH.size = short ? S_.SIZE : 1;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: WN.RUN_S, TO: S_.TO } : WN;
     const len = 0.9*base.filmH*WN.SIZE*WH.size/base.pitch;
-    WH.on = true; WH.phase = 'run'; WH.bt = 0; WH.wake = 0; WH.waves = 0; WH.spout = 0; WH.drips = 0;
+    WH.on = true; WH.phase = 'run'; WH.bt = 0; WH.wake = 0; WH.waves = 0; WH.spout = 0; WH.drips = 0; WH.age = 0;
     course(WH, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how);
     // the specks it will break into, unseen till then: over its body, thickest where it is deepest
     let i = 0;
@@ -4447,6 +4453,9 @@ function createGhosts(base, dance, seed){
     const P = G.whale; P.on = true;
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
     P.k = k; P.a = lit*WN.BODY*(G.still || WH.phase === 'run' ? 1 : 1 - sstep(0, WN.BREAK_S, WH.bt));
+    // the ocean under her, for a moment
+    WH.age += dt; const SE = WN.SEA, s0_ = SE.AT, s1_ = s0_ + SE.IN + SE.HOLD;
+    P.sea = G.show*sstep(s0_, s0_ + SE.IN, WH.age)*(1 - sstep(s1_, s1_ + SE.OUT, WH.age))*(G.still || WH.phase === 'run' ? 1 : 1 - sstep(0, WN.BREAK_S, WH.bt));
   }
   // -- dust: every puff that has been let go
   function dust(dt){
@@ -4873,7 +4882,55 @@ function ghostPainter(doc){
     // moonlight along its back, and a few stars caught on it
     line(g, INK.moon, 0.45, 2.5, c => { mv(c, 0.28, 0.48); qd(c, 0.6, 0.38, 0.88, 0.425); });
     for(const [x, y] of [[0.36, 0.5], [0.5, 0.45], [0.62, 0.42], [0.56, 0.53], [0.7, 0.47], [0.44, 0.55]]){ const q = W(x, y); dot(g, q[0], q[1], 4.5, INK.lamp, 0.8); }
+    // her grandchild, close over her back just behind her fin, as calves ride in the slipstream: a small orca, its flukes beating a little quicker,
+    // drifting a little ahead and back of its place
+    { const CA = NOWLIGHT.GHOST.WHALE.CALF, cx = CA.AT[0] + 0.015*Math.sin(t*0.23), cy = CA.AT[1] + 0.008*Math.sin(t*0.37 + 1), z_ = CA.SIZE, fc = 0.035*Math.sin(t*sw*CA.STROKE + 0.8), fn = 0.04*Math.sin(t*sw*CA.STROKE + 2);
+      const C = (x, y) => W(cx + (x - 0.55)*z_, cy + (y - 0.5)*z_), cm = (c, x, y) => { const q = C(x, y); c.moveTo(q[0], q[1]); }, cq = (c, x1, y1, x, y) => { const a = C(x1, y1), b = C(x, y); c.quadraticCurveTo(a[0], a[1], b[0], b[1]); };
+      part(g, c => { cm(c, 0.21, 0.498); cq(c, 0.11, 0.468 + fc, 0.005, 0.452 + fc*1.15); cq(c, 0.05, 0.492 + fc, 0.068, 0.512 + fc); cq(c, 0.05, 0.535 + fc, 0.008, 0.578 + fc*1.15); cq(c, 0.11, 0.556 + fc, 0.21, 0.53); c.closePath(); }, INK.water, { rim: 0.85, fill: 0.24, gap: 5, w: 3.5 });
+      part(g, c => { cm(c, 0.12, 0.515); cq(c, 0.32, 0.45, 0.52, 0.4); cq(c, 0.72, 0.36, 0.88, 0.41); cq(c, 0.985, 0.445, 0.97, 0.505); cq(c, 0.955, 0.57, 0.82, 0.59); cq(c, 0.6, 0.635, 0.38, 0.59); cq(c, 0.24, 0.548, 0.12, 0.515); c.closePath(); }, INK.water, { rim: 0.95, fill: 0.26, gap: 6, w: 3.5 });
+      part(g, c => { cm(c, 0.95, 0.54); cq(c, 0.88, 0.592, 0.72, 0.6); cq(c, 0.52, 0.612, 0.36, 0.545); cq(c, 0.55, 0.57, 0.95, 0.54); c.closePath(); }, INK.moon, { rim: 0.6, fill: 0.42, w: 2.5 });   // its white belly
+      part(g, c => { cm(c, 0.71, 0.47); cq(c, 0.76, 0.432, 0.83, 0.452); cq(c, 0.8, 0.48, 0.71, 0.47); c.closePath(); }, INK.moon, { rim: 0.7, fill: 0.55, w: 2 });   // its eye patch
+      part(g, c => { cm(c, 0.63, 0.39); cq(c, 0.6, 0.34, 0.55, 0.325); cq(c, 0.565, 0.36, 0.545, 0.4); c.closePath(); }, INK.water, { rim: 0.9, fill: 0.3, w: 3 });   // its little fin, still soft
+      part(g, c => { cm(c, 0.77, 0.588); cq(c, 0.75, 0.65 + fn, 0.7, 0.675 + fn*1.3); cq(c, 0.66, 0.675 + fn*1.3, 0.68, 0.62 + fn*0.6); cq(c, 0.7, 0.596, 0.735, 0.59); c.closePath(); }, INK.waterDeep, { rim: 0.9, fill: 0.3, w: 3 });
+      line(g, INK.aqua, 0.45, 1.5, c => { cm(c, 0.3, 0.47); cq(c, 0.6, 0.37, 0.88, 0.425); });
+      { const q = C(0.855, 0.49); dot(g, q[0], q[1], 3, INK.moon, 0.9); } }
     misted(g, Math.ceil((WHALE_BOX[3] - WHALE_BOX[2])*LIVE_PX));
+  }
+
+  // -- the ocean under the grandmother orca, for a moment: w x h, its top just under her belly (her middle at SEA_MID across it).
+  // Deep water, its surface shimmering, slow rays of light, drifting specks, a little school of fish and kelp swaying; its sides and its
+  // depths fade out softly. Everything in it moves slowly: nothing flickers.
+  let seaMask = null;
+  function sea(g, t){
+    const w = g.canvas.width, h = g.canvas.height, q = rng(43);
+    if(!seaMask){ seaMask = doc.createElement('canvas'); seaMask.width = w; seaMask.height = h; const m = seaMask.getContext('2d');
+      const a = m.createLinearGradient(0, 0, w, 0); a.addColorStop(0, 'rgba(0,0,0,0)'); a.addColorStop(0.24, '#000'); a.addColorStop(0.8, '#000'); a.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = a; m.fillRect(0, 0, w, h);
+      const b = m.createLinearGradient(0, 0, 0, h); b.addColorStop(0, '#000'); b.addColorStop(0.55, '#000'); b.addColorStop(1, 'rgba(0,0,0,0)'); m.globalCompositeOperation = 'destination-in'; m.fillStyle = b; m.fillRect(0, 0, w, h); }
+    g.clearRect(0, 0, w, h);
+    const surf = x => 0.035*h + 3.5*Math.sin(x*0.028 + t*0.7) + 2*Math.sin(x*0.061 - t*0.5);
+    const water = g.createLinearGradient(0, 0, 0, h); water.addColorStop(0, 'rgba(90,205,245,0.72)'); water.addColorStop(0.3, 'rgba(36,120,215,0.74)'); water.addColorStop(1, 'rgba(10,34,105,0.8)');
+    g.fillStyle = water; g.beginPath(); g.moveTo(0, h); for(let x = 0; x <= w; x += 8) g.lineTo(x, surf(x)); g.lineTo(w, h); g.closePath(); g.fill();
+    g.globalCompositeOperation = 'lighter';
+    for(let i = 0; i < 6; i++){ const x = w*(0.12 + 0.15*i) + 10*Math.sin(t*0.22 + i*1.9), top = 7 + 5*((i*3) % 4), sl = -0.18*h, bot = 26 + 10*(i % 3);   // rays of light, slanting down and fading
+      const gr = g.createLinearGradient(0, 0, 0, 0.85*h); gr.addColorStop(0, 'rgba(170,235,255,' + (0.24 + 0.05*Math.sin(t*0.3 + i)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(170,235,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x - top, surf(x)); g.lineTo(x + top, surf(x)); g.lineTo(x + sl + bot, 0.85*h); g.lineTo(x + sl - bot, 0.85*h); g.closePath(); g.fill(); }
+    g.lineCap = 'round';
+    for(let k = 0; k < 7; k++){ const y0 = 0.07*h + k*0.045*h; g.strokeStyle = 'rgba(150,230,255,' + (0.13 - 0.013*k).toFixed(3) + ')'; g.lineWidth = 2; g.beginPath();   // light rippling under the surface
+      for(let x = 0; x <= w; x += 10){ const y = y0 + 5*Math.sin(x*0.045 + t*0.8 + k*1.7) + 3*Math.sin(x*0.11 - t*0.55 + k); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(170,245,255,0.22)'; g.lineWidth = 7; g.beginPath(); for(let x = 0; x <= w; x += 6) x ? g.lineTo(x, surf(x)) : g.moveTo(x, surf(x)); g.stroke();   // its surface, catching the light
+    g.strokeStyle = 'rgba(200,250,255,0.75)'; g.lineWidth = 2; g.stroke();
+    for(let i = 0; i < 55; i++){ const x = (q()*w + t*(3 + 4*q())) % w, y = (q()*h + t*(4 + 5*q())) % h, a = 0.35 + 0.4*q();   // specks drifting slowly down
+      g.fillStyle = 'rgba(190,235,255,' + a.toFixed(2) + ')'; g.beginPath(); g.arc(x, y, 0.8 + 1.4*q(), 0, TAU2); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    { const gx = w*(0.28 + 0.06*Math.sin(t*0.11)), gy = h*(0.5 + 0.04*Math.sin(t*0.17));   // a little school of fish, swimming along with her
+      for(let i = 0; i < 16; i++){ const fx = gx + (q() - 0.5)*110 + 6*Math.sin(t*0.6 + i), fy = gy + (q() - 0.5)*46 + 3*Math.sin(t*0.5 + i*2.1), sz = 4 + 3*q(), wag = 0.25*Math.sin(t*2.4 + i);
+        g.fillStyle = 'rgba(175,235,255,0.8)'; g.beginPath(); g.ellipse(fx, fy, sz*1.6, sz*0.55, 0, 0, TAU2); g.fill();
+        g.beginPath(); g.moveTo(fx - sz*1.3, fy); g.lineTo(fx - sz*2.4, fy - sz*(0.7 + wag)); g.lineTo(fx - sz*2.4, fy + sz*(0.7 - wag)); g.closePath(); g.fill(); } }
+    for(let i = 0; i < 9; i++){ const x = w*(0.1 + 0.095*i) + 16*q(), top = h*(0.68 + 0.14*q()), ph = i*1.3 + q()*2;   // kelp at the bottom, low and swaying: wavy fronds, not stems
+      const at = u => [x + 9*Math.sin(u*5 + t*0.45 + ph)*u + 6*Math.sin(t*0.3 + ph)*u*u, h - (h - top)*u];
+      g.strokeStyle = 'rgba(50,175,150,0.55)'; g.lineWidth = 3; g.beginPath(); for(let j = 0; j <= 12; j++){ const p_ = at(j/12); j ? g.lineTo(p_[0], p_[1]) : g.moveTo(p_[0], p_[1]); } g.stroke();
+      g.fillStyle = 'rgba(70,195,165,0.5)'; for(let j = 1; j < 6; j++){ const u = j/6, p_ = at(u), sd = j % 2 ? 1 : -1; g.beginPath(); g.ellipse(p_[0] + sd*5, p_[1], 7, 2.6, sd*0.6 + 0.2*Math.sin(t*0.5 + j + ph), 0, TAU2); g.fill(); } }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(seaMask, 0, 0); g.globalCompositeOperation = 'source-over';
   }
 
   // -- the ghost sailboat, full sails in no wind: in a square of LIVE_PX, facing right
@@ -4899,7 +4956,7 @@ function ghostPainter(doc){
     line(g, INK.lamp, 0.5, 2.5, c => { for(let k = 0; k < 4; k++){ const y = 0.81 + 0.022*k, w = 0.05 - 0.008*k, x = 0.17 + 0.012*Math.sin(t*1.1 + k*1.7); c.moveTo(P(x - w), P(y)); c.quadraticCurveTo(P(x), P(y + 0.008*Math.sin(t*1.3 + k)), P(x + w), P(y)); } });   // its lamp, in the water
     misted(g, LIVE_PX);
   }
-  return { rider: rider, boat: boat, whale: whale };
+  return { rider: rider, boat: boat, whale: whale, sea: sea };
 }
 
 // ---- Stardust: the strip as sparkle dots (the parts that need no browser) ----
@@ -5824,11 +5881,82 @@ function create(THREE, doc, random){
     live = { g: c.getContext('2d'), paint: ghostPainter(doc), tex: tex, pos: pos, uvs: uvs, mat: mat, mesh: mesh, at: -1, of: '' };
     return live;
   }
+  // the ocean under the grandmother orca: its own picture, set under her (built the first time it comes)
+  let seaPic = null;
+  function seaPicture(){
+    if(seaPic) return seaPic;
+    const SE = N.GHOST.WHALE.SEA, c = doc.createElement('canvas'); c.width = SE.PX[0]; c.height = SE.PX[1];
+    const tex = new THREE.CanvasTexture(c); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+    const geo = new THREE.BufferGeometry(), pos = gDyn(new Float32Array(12), 3), uvs = gDyn(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+    geo.setAttribute('position', pos); geo.setAttribute('uv', uvs); geo.setIndex([0, 1, 2, 2, 1, 3]);
+    const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: GHOST_LIVE_FS, uniforms: { tMap: { value: tex }, uOpacity: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND } },
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures: the tape under her turns to sea, and its pictures float in it)
+    seaPic = { g: c.getContext('2d'), tex: tex, pos: pos, mat: mat, mesh: mesh, at: -1 };
+    return seaPic;
+  }
+  // (the ocean and the bubbles are built, and their shaders made ready, as soon as she comes, while she is still faint: the
+  // moment itself then blooms in with no hitch)
+  let seaReady = false;
+  function seaWarm(){
+    if(seaReady) return; seaReady = true;
+    const S = seaPicture(), W = underWater(); livePicture().paint.sea(S.g, 0); S.tex.needsUpdate = true;
+    S.mat.uniforms.uOpacity.value = 0; W.mat.uniforms.uA.value = 0; W.tmat.uniforms.uA.value = 0;
+    S.mesh.visible = W.pts.visible = W.tint.visible = true; renderer.compile(scene, camera); S.mesh.visible = W.pts.visible = W.tint.visible = false;
+  }
+  function seaStep(base){
+    if(ghosts.active && ghosts.kind === 'whale') seaWarm();
+    const R = ghosts.whale, a = ghosts.active && ghosts.kind === 'whale' && R.on ? base*R.sea*N.GHOST.WHALE.SEA.LIGHT : 0;
+    if(!(a > 0.002)){ if(seaPic) seaPic.mesh.visible = false; return; }
+    const S = seaPicture(), SE = N.GHOST.WHALE.SEA, B = SE.BOX, P = S.pos.array, clock = ghosts.still ? 2 : ghosts.t;
+    if(S.at < 0 || Math.abs(ghosts.t - S.at) >= 1/SE.FPS){ livePicture().paint.sea(S.g, clock); S.tex.needsUpdate = true; S.at = ghosts.t; }
+    for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
+    S.pos.needsUpdate = true; S.mat.uniforms.uOpacity.value = Math.min(1, a); S.mesh.visible = true;
+  }
+  // ...and with it the whole screen goes under water: a soft blue over everything, and bubbles rising all over it, in front of
+  // everything, slowly (pale cyan dots with a brighter rim, a few large and most small, as in the ocean world)
+  let under = null;
+  function underWater(){
+    if(under) return under;
+    const U = N.GHOST.WHALE.UNDER, count = small ? U.SMALL : U.BUBBLES, q = rng(57), pos = new Float32Array(count*3), ph = new Float32Array(count*2);
+    for(let i = 0; i < count; i++){ const b = q(); pos[i*3] = q()*2.2 - 1.1; pos[i*3 + 1] = q()*2.4 - 1.2; pos[i*3 + 2] = U.SIZE[0] + (U.SIZE[1] - U.SIZE[0])*b*b*b; ph[i*2] = q()*6.283; ph[i*2 + 1] = U.RISE[0] + (U.RISE[1] - U.RISE[0])*q(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('ph', new THREE.BufferAttribute(ph, 2));
+    // (a bubble is a little round mirror: inside it, the Nebula's picture turned about and bent as a ball bends it, and a few stars; round it its soft cyan rim)
+    const mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 0 }, uPx: { value: 1 }, tNeb: { value: null }, uNeb: { value: 0 }, uSpan: { value: U.MIRROR }, uMirror: { value: U.MIRROR_LIGHT } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute vec2 ph; uniform float uT, uPx; varying float vS, vId; varying vec2 vC;\nvoid main(){ float y = mod(position.y + 1.2 + uT*ph.y*2.0, 2.4) - 1.2; float x = position.x + 0.012*sin(uT*0.7 + ph.x) + 0.006*sin(uT*1.3 + ph.x*2.0);\n  vS = position.z; vId = ph.x; vC = vec2(x, y)*0.5 + 0.5; gl_PointSize = position.z*uPx; gl_Position = vec4(x, y, 0.0, 1.0); }',
+      fragmentShader: ['precision mediump float; uniform float uA, uNeb, uSpan, uMirror; uniform sampler2D tNeb; varying float vS, vId; varying vec2 vC;',
+        'float star(vec2 p, vec2 at, float s){ return 1.0 - smoothstep(0.0, s, length(p - at)); }',
+        'void main(){ vec2 d = gl_PointCoord - 0.5; d.y = -d.y; float r = length(d)*2.0; if(r > 1.0) discard;',
+        '  vec2 m = vec2(-d.x, -d.y)*2.0*uSpan*(1.0 + 0.9*r*r);',   // (turned about, as a ball mirrors what is behind you, and bent most at its edge)
+        '  vec3 space = uNeb > 0.5 ? texture2D(tNeb, clamp(vC + m, 0.0, 1.0)).rgb*1.6 : mix(vec3(0.55, 0.12, 0.45), vec3(0.2, 0.1, 0.5), 0.5 + 0.5*m.y/uSpan);',
+        '  vec2 h = vec2(fract(vId*1.71), fract(vId*2.93)) - 0.5, h2 = vec2(fract(vId*3.37), fract(vId*0.77)) - 0.5, h3 = vec2(fract(vId*5.13), fract(vId*4.21)) - 0.5;',
+        '  float st = star(d, h*0.6, 0.05) + 0.8*star(d, h2*0.55, 0.04) + 0.6*star(d, h3*0.5, 0.035);',
+        '  float inside = (1.0 - smoothstep(0.75, 0.95, r))*uMirror;',
+        '  float rim = (0.22 + 0.78*smoothstep(0.55, 0.92, r))*(1.0 - smoothstep(0.92, 1.0, r)), shine = 0.7*(1.0 - smoothstep(0.0, 0.22, length(d - vec2(-0.16, 0.16))*2.0));',
+        '  vec3 c = space*inside + vec3(1.0, 0.92, 0.97)*st*inside + vec3(0.82, 0.96, 1.0)*(rim*0.8 + shine);',
+        '  gl_FragColor = vec4(c*uA, 1.0); }'].join('\n') });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 6; pts.visible = false; scene.add(pts);
+    const tmat = new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'precision mediump float; uniform float uA; varying vec2 vP;\nvoid main(){ float top = 0.5 + 0.5*vP.y; vec3 c = mix(vec3(0.02, 0.1, 0.24), vec3(0.08, 0.32, 0.5), top); float a = uA*(0.75 + 0.25*top); gl_FragColor = vec4(c*a, a); }' });
+    const tint = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), tmat); tint.frustumCulled = false; tint.renderOrder = 5.9; tint.visible = false; scene.add(tint);
+    under = { pts: pts, mat: mat, tint: tint, tmat: tmat };
+    return under;
+  }
+  function underStep(base){
+    const R = ghosts.whale, a = ghosts.active && ghosts.kind === 'whale' && R.on ? base*R.sea : 0;
+    if(!(a > 0.002)){ if(under){ under.pts.visible = false; under.tint.visible = false; } return; }
+    const W = underWater(), U = N.GHOST.WHALE.UNDER;
+    W.mat.uniforms.uT.value = ghosts.still ? 0 : ghosts.t; W.mat.uniforms.uA.value = Math.min(1, a*U.LIGHT/0.6); W.mat.uniforms.uPx.value = renderer.getPixelRatio();
+    const nebHere = !!(neb.rt && neb.on > 0.01); W.mat.uniforms.uNeb.value = nebHere ? 1 : 0; W.mat.uniforms.tNeb.value = nebHere ? neb.rt.texture : null;   // (its bubbles mirror the Nebula while it is there; else a soft slice of violet space)
+    W.tmat.uniforms.uA.value = Math.min(1, a/0.6)*U.TINT; W.pts.visible = W.tint.visible = true;
+  }
   const bclock = boatClock();   // (the sailboat and the whale, in turn)
   // once a frame, after the eye has been placed: the painting of the sentinel or the boat, where it has got to
   function paintedStep(o, e){
     const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat' || ghosts.kind === 'whale'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.kind === 'whale' ? ghosts.whale : ghosts.rider;
-    const show = on && R.on ? GS.OPACITY*ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*R.a*ghosts.shown*2.8 : 0;   // (the painting is thin, so it is drawn the brighter)
+    const base = on && R.on ? ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*ghosts.shown : 0, show = GS.OPACITY*base*R.a*2.8;   // (the painting is thin, so it is drawn the brighter)
+    seaStep(base); underStep(base);
     if(!(show > 0.002)){ if(live) live.mesh.visible = false; return; }
     const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', clock = ghosts.still ? 2 : ghosts.t;
     // (it moves: painted thirty times a second; where it is moves every frame)
