@@ -13,8 +13,8 @@
 // on a cord now and then, and stardust that listens for a held, bent note.
 // Three styles are this one room, told apart by what hangs behind the cords:
 // Curtains (the dark), Backdrop (a picture of your own) and Nebula (a painted
-// sky). The picture and the sky are the page's; so are the water under the
-// cords and the mood effects over them.
+// sky). The picture and the sky are the page's; so are the mood effects over
+// the cords. The water under them is the room's (the page keeps its switch).
 //
 // This file is the whole room: it reads nothing of the page's. The page makes
 // one as it opens (Curtains.create(document, tools, first)): other things lean
@@ -35,7 +35,7 @@
 //   nebulaHues, phone, smokePhoneThin   settings of the page's
 //   picture   { light(), on(), lean(), showing(room), …_TRIM }   the Backdrop's picture: how bright, how present; the cords thin out over it
 //   words     { on(), top(), bottom(), shown(), CLEAR_PX, singing() }   the lyrics: no cord hangs into them, the drops dim behind them
-//   water     { on(), TOP }    the water under the cords: a drop lands on it
+//   water     { on(), quality(), used() }   the water under the cords: whether it is on (a drop lands on it), how thin to cut it when frames run long, and a word back that the room's pictures are in use
 //   haze      { trim(), step(dt), CHROMA }   the room's haze budget (the fog shares it)
 //   fx        { glowClock(now), paintBehind(now) }   the mood effects: Nostalgic slows the lights, Disco's beams go behind the cords
 //   ears()                     the page's analyser (the note tracker reads its spectrum in decibels)
@@ -46,12 +46,13 @@
 // What it gives back:
 //   frame(ctx, now, f)         lays the room out if it must, listens and draws
 //   cordLight(ctx, alpha, w, h)   the lit tips' light on the wall behind them (the page lays it right after the picture)
-//   drips(ctx, part)           the drops' landings, for the water to paint on its surface
+//   drips(ctx, part)           the drops' landings alone (the water lays them on its surface itself)
+//   water(ctx, now, f)         the water under the cords, with their reflection: laid by the page right after the frame, when its switch is on
 //   glow(ctx, now, f, voice, treble, useTheme)   the field of lights alone (Waves)
 //   fresh(), clearFar(), newSong(), woke(t)   lay the cords out again; let the far curtain go (the layout makes it again); a new song; back from a hidden tab
 //   hsl(offset, sat, light), rgb(…), HUE_CEIL, mood   its colour story, for what is lit by the room (the water, the fog, the lyrics' glow), and Mood Mode's hand on it
 //   touch(cx, half, at), stir(x, y, now)   a lyric line began over these cords; the pointer passed through the smoke
-//   smoke { COUNT, shapes(), now(n), bakeIdle() }, free(gone)   its smoke shapes (the fog's too); its tinted copies given back
+//   smoke { COUNT, shapes(), now(n), bakeIdle() }, free(gone)   its smoke shapes (the fog's too); its tinted copies and the water's copy given back
 //   stardust { panelToggle(on), panelOpen(), reset(), standout(binHz) }   the note tracker and its readout
 //   state(), inside()          what it holds, for a check
 (function(root){
@@ -69,7 +70,7 @@ function create(doc, tools, first){
   const mood = first.mood || (() => 0.5), room = first.room || (() => ''), coverLean = first.coverLean || none;
   const picture = Object.assign({ light: none, on: none, lean: none, showing: no, CORDLIGHT_TRIM: 0, BRIGHT_FEWER: 0, BRIGHT_THIN: 0, FLOOR_TRIM: 0 }, first.picture);
   const words = Object.assign({ on: no, top: () => Infinity, bottom: () => -Infinity, shown: none, CLEAR_PX: 60, singing: no }, first.words);
-  const water = Object.assign({ on: no, TOP: 0.82 }, first.water);
+  const water = Object.assign({ on: no, quality: () => 1, used: () => {} }, first.water);
   const haze = Object.assign({ trim: () => 1, step: () => {}, CHROMA: 1 }, first.haze);
   const fx = Object.assign({ glowClock: now => now, paintBehind: () => {} }, first.fx);
   const ears = first.ears || (() => null), screenPace = first.pace || (() => ({ fps: 0, scale: 1 }));
@@ -77,7 +78,7 @@ function create(doc, tools, first){
   // The page's settings it goes by, as they stood when this was made (they are constants there).
   const NEBULA_QUIET_HUE = (first.nebulaHues || [262, 312])[0], NEBULA_FULL_HUE = (first.nebulaHues || [262, 312])[1];
   const BG_CORDLIGHT_TRIM = picture.CORDLIGHT_TRIM, BG_BRIGHT_FEWER = picture.BRIGHT_FEWER, BG_BRIGHT_THIN = picture.BRIGHT_THIN, BG_FLOOR_TRIM = picture.FLOOR_TRIM;
-  const LYRIC_CLEAR_PX = words.CLEAR_PX, WATER_TOP = water.TOP, HAZE_CHROMA = haze.CHROMA;
+  const LYRIC_CLEAR_PX = words.CLEAR_PX, HAZE_CHROMA = haze.CHROMA;
   const SMALL_SCREEN = !!first.phone, SMOKE_PHONE_THIN = first.smokePhoneThin === undefined ? 1 : first.smokePhoneThin;
   const FOCAL = 420;   // the room's depth lens: a cord at depth z is drawn FOCAL/(FOCAL + z) as large
   // The canvas, and the frame as it was last handed over: kept under the names this code has always read
@@ -2536,6 +2537,80 @@ function create(doc, tools, first){
     ctx.drawImage(img, x - r, y - r, r*2, r*2);
   }
 
+  // --- Water: a floor of still water under the cords -------------------------
+  // The bottom of the room is water. What hangs above its edge is reflected
+  // into it upside down, dimmer, and a slow ripple sways the reflection, more
+  // the deeper it goes; a hair of light marks the edge. The reflection is
+  // taken from the frame itself each time (the band above the edge, copied
+  // once into a small canvas, then laid in thin slices with each slice's own
+  // sway), so the cords, their tips, the drips, the smoke and a Backdrop's
+  // picture all reflect, in recordings too. Anything that hangs into the water
+  // shows faintly through it, as if it went under. Ripples run in seconds; a
+  // reduced-motion setting leaves the water still. On all three kinds of
+  // Curtains; W, or the 💧 switch, turns it off (the switch is the page's: it
+  // lays the water, or not, right after the room's frame).
+  const WATER_TOP = 0.82;        // the water's edge, as a share of the height
+  const WATER_REACH = 2.2;       // how much of the room reflects: this many times the water's depth, squeezed into it (a far water plane foreshortens)
+  const WATER_ALPHA = 0.92;      // how much the water covers what hangs into it
+  const WATER_DARK = 0.16;       // the reflection's darkness at the edge (deeper toward the bottom) — a glossy black floor, not a muddy one
+  const WATER_CHROMA = 0.4;      // how far the reflection's chroma is pushed toward full (a 'saturation' blend, one fill)
+  const WATER_EDGE = 0.5;        // the light along the water's edge, in the room's own colour
+  const WATER_RIPPLE = 6;        // CSS px of sway at the bottom edge, none at the water's edge
+  const WATER_SLICE = SMALL_SCREEN ? 3 : 2;   // CSS px per slice of reflection (a phone's water in fewer, slightly taller strips)
+  const waterSrc = doc.createElement('canvas');
+  function drawWater(now){
+    const w = viewW, h = viewH, top = Math.round(h*WATER_TOP), depth = h - top;
+    const reach = Math.min(WATER_REACH, top/depth);   // never above the top of the frame
+    if(depth < 4 || reach < 0.5) return;
+    water.used();   // (a word to the page: the room's pictures are in use, the water's copy among them)
+    const S = fr.scale, t = now/1000;
+    // the band above the edge, WATER_REACH times as tall as the water, copied once
+    const sw = Math.round(w*S), sh = Math.round(depth*reach*S);
+    if(waterSrc.width !== sw || waterSrc.height !== sh){ waterSrc.width = sw; waterSrc.height = sh; }
+    const wc = waterSrc.getContext('2d');
+    wc.globalCompositeOperation = 'copy';
+    wc.drawImage(ctx.canvas, 0, Math.round((top - depth*reach)*S), sw, sh, 0, 0, sw, sh);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    const amp = reduceMotion ? 0 : WATER_RIPPLE;
+    // Thinner strips when frames run long (the page's fxQuality, see moodFx): the ripple
+    // is drawn in fewer, taller slices rather than the room slowing down.
+    const slice = WATER_SLICE*(water.quality() < 0.8 ? 1.5 : 1);
+    const sliceS = Math.max(1, slice*reach*S);                 // each slice squeezes this much of the room into it
+    for(let y = 0; y < depth; y += slice){
+      const d = y/depth;                                        // 0 at the edge … 1 at the bottom
+      const srcY = sh - (y + slice)*reach*S;                    // mirrored: the row just above the edge reflects first
+      if(srcY < 0) break;
+      const dx = amp*d*(Math.sin(y*0.21 + t*1.3) + 0.6*Math.sin(y*0.07 - t*0.8));
+      ctx.globalAlpha = WATER_ALPHA*(1 - 0.15*d);
+      ctx.drawImage(waterSrc, 0, srcY, sw, sliceS, dx, top + y, w, slice);
+    }
+    // the gloss: the reflection's colour pushed toward full chroma (a grey
+    // stays grey; the cords' colours go all the way), so the floor reads as
+    // black glass holding neon, not a dim copy of the room
+    ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = WATER_CHROMA;
+    ctx.fillStyle = 'rgb(255,0,0)'; ctx.fillRect(0, top, w, depth);
+    // the depth: the water's own colour — the room's hue, deep and saturated —
+    // a hint at the edge, near-black at the bottom
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    const [dr, dg, db] = curtainRgb(0, 1, 0.06);
+    const g = ctx.createLinearGradient(0, top, 0, h);
+    g.addColorStop(0, 'rgba(' + dr + ',' + dg + ',' + db + ',' + WATER_DARK + ')');
+    g.addColorStop(1, 'rgba(' + dr + ',' + dg + ',' + db + ',' + Math.min(1, WATER_DARK + 0.6).toFixed(2) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, top, w, depth);
+    // the edge: a line of the room's light where it meets its reflection, with
+    // a soft glow of the same colour either side of it
+    ctx.globalCompositeOperation = 'lighter';
+    const [r, gg, b] = curtainRgb(0, 1, 0.6);
+    ctx.fillStyle = 'rgba(' + r + ',' + gg + ',' + b + ',' + (WATER_EDGE*0.22).toFixed(3) + ')';
+    ctx.fillRect(0, top - 4, w, 8);
+    ctx.fillStyle = 'rgba(' + r + ',' + gg + ',' + b + ',' + WATER_EDGE + ')';
+    ctx.fillRect(0, top - 1, w, 2);
+    // the drops' landings — flash, ring, pool — on the surface
+    drawCurtainDrips('floor');
+    ctx.restore();
+  }
+
   return {
     frame(c, now, f){
       taken(c, f); fr = f;
@@ -2545,6 +2620,7 @@ function create(doc, tools, first){
     },
     cordLight(c, alpha, w, h){ ctx = c; viewW = w; viewH = h; paintCordLight(alpha); },
     drips(c, part){ ctx = c; drawCurtainDrips(part); },
+    water(c, now, f){ taken(c, f); fr = f; drawWater(now); fr = null; },   // the water under the cords, laid over what the frame has just drawn
     glow(c, now, f, voice, treble, useTheme){
       taken(c, f);
       if(!curtainGlow.length) buildCurtainGlowField();
@@ -2559,7 +2635,7 @@ function create(doc, tools, first){
     touch(cx, half, at){ curtainTouched(cx, half, at); },
     stir(x, y, now){ smokeStirred(x, y, now); },
     smoke: { COUNT: SMOKE_SHAPES, shapes(){ return smokeShapes; }, now(n){ smokeShapesNow(n); }, bakeIdle(){ bakeSmokeShapesIdle(); } },
-    free(gone){ smokeTints.forEach(gone); smokeTints.clear(); },   // its tinted smoke, given back with the room's other pictures
+    free(gone){ smokeTints.forEach(gone); smokeTints.clear(); gone(waterSrc); },   // its tinted smoke and the water's copy of the frame, given back with the room's other pictures
     stardust: { panelToggle(on){ sdPanelToggle(on); }, panelOpen(){ return !!(sdPanel.el && !sdPanel.el.hidden); }, reset(){ stardustReset(); }, standout(binHz){ return sdStandout(binHz); } },
     state(){ return { strands: curtainStrands ? curtainStrands.length : 0, w: curtainW || 0, smoke: curtainSmoke.length, shapes: smokeShapes.length, tints: smokeTints.size,
                       drips: curtainDrips.length, pools: curtainPools.length, blooms: curtainBlooms.length, stars: curtainStars.length, dust: curtainDust.length,
@@ -2568,7 +2644,8 @@ function create(doc, tools, first){
                       move: bulbMove, touchAt: curtainTouch.at, stir: smokeStir ? smokeStir.at : 0, solo: sd.solo, level: sd.level, reduce: reduceMotion }; },
     inside(){ return { get strands(){ return curtainStrands; }, get smoke(){ return curtainSmoke; }, get far(){ return curtainFar; }, get glow(){ return curtainGlow; },
                        get stars(){ return curtainStars; }, get dust(){ return curtainDust; }, get blooms(){ return curtainBlooms; },
-                       drips: curtainDrips, pools: curtainPools, tips: cordTips, touch: curtainTouch, sd, cmood, smokeTints, STARDUST }; },   // (for a check: read, not changed)
+                       drips: curtainDrips, pools: curtainPools, tips: cordTips, touch: curtainTouch, sd, cmood, smokeTints, STARDUST,
+                       water: { src: waterSrc, TOP: WATER_TOP, REACH: WATER_REACH, ALPHA: WATER_ALPHA, DARK: WATER_DARK, CHROMA: WATER_CHROMA, EDGE: WATER_EDGE, RIPPLE: WATER_RIPPLE, SLICE: WATER_SLICE } }; },   // (for a check: read, not changed)
   };
 }
 
