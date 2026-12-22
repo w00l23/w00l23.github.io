@@ -1271,7 +1271,7 @@ const ALIVE = {
       // the wheel: its rim and spokes turn, its cars ride round upright, its legs stand in front
       const t = WHEEL_TURN*sstep(0, 1, m.w);
       if(a <= 0.01){ thing(g, c, -(c.near || 0), 0, 0, WHEEL[0], WHEEL[1]); return; }   // (still: the wheel as the picture has it)
-      const doc = typeof document !== 'undefined' ? document : null;
+      const doc = m.doc || (typeof document !== 'undefined' ? document : null);   // (the scene's own, so its layers are kept where the card is painted)
       if(c.fg && doc && c.bg){
         const P = wheelParts(doc, c), b = c.box;
         g.save(); g.translate(c.near || 0, 0);

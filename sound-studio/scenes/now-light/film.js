@@ -190,7 +190,7 @@ function createFilm(rig){
   // A frame's picture, painted at how alive it is just now (0: still). The
   // moment's other numbers are the light's.
   const moments = createMoments();
-  const life = { a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1, voice: 0, rings: moments.state.rings, drop: -1, beats: 0, beatAge: 9 };
+  const life = { doc: doc, a: 0, w: 0, pulse: 0, bloom: 0, strings: light.state.strings, quiet: 1, voice: 0, rings: moments.state.rings, drop: -1, beats: 0, beatAge: 9 };
   const beat = { n: 0, k: 0, at: -9 };                      // the last sparkle
   const silk = { on: 0, ph: [0, 0, 0, 0], d: [0, 0, 0], lv: [0, 0, 0, 0] };   // Silk Water: how far the switch has eased in
   // the song's words (wordsLayout): whether they are shown, the line last handed over, and the one being written
@@ -297,12 +297,13 @@ function createFilm(rig){
         img.onerror = () => { got(name, false); next(); };
         img.onload = () => {
           if(rig.lost()) return;
-          let c = null;
+          let c = null, first = null;                    // first: the picture as the graphics chip shrinks it. On a small screen c is a plain copy of it, dot for dot
           try{
             const r = coverRect(img.naturalWidth, img.naturalHeight);
-            c = doc.createElement('canvas'); c.width = Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
+            first = c = doc.createElement('canvas', true); c.width = Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
             const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
             g.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+            if(small){ c = doc.createElement('canvas'); c.width = first.width; c.height = first.height; c.getContext('2d').drawImage(first, 0, 0); }
           }catch(e){ c = null; }
           img.onload = img.onerror = null; img.src = '';   // the big picture is let go: the small copy is what the frame draws
           if(!c) got(name, false);
@@ -313,12 +314,13 @@ function createFilm(rig){
             let sparks = [];                               // its own small lights, for the beats to sparkle
             try{
               const E = N.PHOTO_EDGE, sc = doc.createElement('canvas'); sc.width = sc.height = E;
-              const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(c, 0, 0, E, E);
+              const sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(first, 0, 0, E, E);   // (first: shrunk another way, its lights come out at other places)
               const d = sg.getImageData(0, 0, E, E).data, lum = new Float32Array(E*E);
               for(let k = 0; k < E*E; k++) lum[k] = 0.299*d[k*4] + 0.587*d[k*4 + 1] + 0.114*d[k*4 + 2];
               sparks = brightSpots(lum, E, E, N.POP.SPOTS).map(p => ({ x: p[0]*400/E, y: p[1]*300/E }))
                 .filter(p => !cut || !insideBox(alive.cut.box, p));   // (not on a thing that moves: the sparkle would be left behind)
             }catch(e){ sparks = []; }
+            if(first !== c) first.width = first.height = 0;
             if(alive && alive.glow){ try{ cut = Object.assign(cut || {}, { glow: glowOut(doc, c, alive.glow) }); }catch(e){} }   // its own lights, lifted out (without that they stay as painted)
             got(name, { c: c, cut: cut, sparks: sparks });
           }
