@@ -3,7 +3,7 @@
 (function(root, node){
 'use strict';
 const parts = node ? require('./settings.js') : root.NowLightParts;   // (settings.js, read before this one, begins the list)
-const { NOWLIGHT, STRIP_M, rng, crAt, sstep, clamp01, deerPainter, createForest, createDeerWalk, DEER_BOX } = parts;
+const { NOWLIGHT, STRIP_M, rng, crAt, sstep, clamp01, deerPainter, createForest, createDeerWalk, DEER_BOX, createCrowSide } = parts;
 
 // ---- The ghost side (no browser needed) -------------------------------------------
 // Apparitions just behind the film: part sharp lines, part smoke. A ghost is
@@ -158,7 +158,7 @@ function ghostClock(){
     C.since += Math.max(0, dt || 0);
     if(C.since < N.GAP_S[0] || o.busy) return null;
     if(!(C.lead || (C.train && !o.quiet) || C.since >= N.GAP_S[1])) return null;          // (a loud part's ghost waits out a quiet dip in it; a solo's does not)
-    C.since = 0; C.last = C.last === 'rider' ? 'train' : C.last === 'train' ? 'deer' : 'rider'; C.count++; C.train = C.lead = false;
+    C.since = 0; C.last = C.last === 'rider' ? 'crows' : C.last === 'crows' ? 'train' : C.last === 'train' ? 'deer' : 'rider'; C.count++; C.train = C.lead = false;
     return C.last;
   }
   return { state: C, step: step };
@@ -1475,18 +1475,30 @@ function createGhostSide(rig){
   }
   const depthNow = () => N.GHOST.DEPTH[ghosts.kind] || N.GHOST.DEPTH.whale;
   const swung = () => ghosts.active && ghosts.kind === 'rider' && ghosts.rider.on ? ghosts.rider.front : 0;
-  function ghostStart(kind, reduce, look){ const v = inView(); ghost.same = 1; return ghosts.start(kind, { c: cam.c, left: v[0], right: v[1], reduce: !!reduce, look: look }); }
+  // the crows are a ghost of their own kind (crows.js): several small things on the tape's top edge, not one along the strip
+  const crows = createCrowSide(rig);
+  let lastFlock = false;
+  const taken = () => ghosts.active || crows.flock.state.active || cam.c < 0;
+  function ghostStart(kind, reduce, look){ const v = inView(); ghost.same = 1; if(kind === 'crows') return crows.start({ reduce: !!reduce }); return ghosts.start(kind, { c: cam.c, left: v[0], right: v[1], reduce: !!reduce, look: look }); }
   function step(dt, o, e, reduce){
     const GS = N.GHOST, D = dance.state, to = o.ghost ? 1 : 0;
     if(ghost.on !== to){ ghost.on += (to - ghost.on)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(to - ghost.on) < 0.004) ghost.on = to; }
-    const kind = gclock.step(dt, { on: !!o.ghost, playing: !!o.playing, warm: o.warm, ending: e, loud: D.loud, quiet: D.quietT > 0.5, solo: D.soloT >= N.DANCE.SOLO_HOLD_S, busy: ghosts.active || cam.c < 0 });
+    const kind = gclock.step(dt, { on: !!o.ghost, playing: !!o.playing, warm: o.warm, ending: e, loud: D.loud, quiet: D.quietT > 0.5, solo: D.soloT >= N.DANCE.SOLO_HOLD_S, busy: taken() });
     if(kind) ghostStart(kind, reduce);
-    const sail = bclock.step(dt, { on: !!o.ghost, playing: !!o.playing, warm: o.warm, ending: e, loud: D.loud, busy: ghosts.active || cam.c < 0 });
+    const sail = bclock.step(dt, { on: !!o.ghost, playing: !!o.playing, warm: o.warm, ending: e, loud: D.loud, busy: taken() });
     if(sail) ghostStart(sail, reduce);
     if(ghosts.active){
       ghosts.step(dt, cam.c, o.bass);
       const same = ghosts.still === reduce ? 1 : 0;        // (Reduce Motion switched on, or off, while one is there: that one fades away)
       if(ghost.same !== same){ ghost.same += (same - ghost.same)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(same - ghost.same) < 0.004) ghost.same = same; }
+    }
+    // ...and the song's last flock, which comes in its ending and is gone into the tape before the end
+    if(e <= 0.001) lastFlock = false;
+    else if(!lastFlock && o.ghost && o.playing && e >= GS.CROWS.LAST_AT && e < 0.5 && !taken()){ lastFlock = true; crows.start({ reduce: reduce, last: true }); }
+    const C = crows.flock.state;
+    if(C.active){
+      if(C.still !== reduce) crows.clear();
+      else crows.step(dt, { level: o.bass, leaving: !C.last && e > GS.END[0], opacity: ghost.on });
     }
     ghost.opacity = ghosts.active ? GS.OPACITY*ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e)) : 0;
     const DP = depthNow(), near = swung(), lit = ghost.opacity*DP.LIGHT;
@@ -1501,7 +1513,7 @@ function createGhostSide(rig){
       gPuffMat.uniforms.uScale.value = canvas.height/(2*Math.tan(camera.fov*Math.PI/360));
     }
   }
-  return { ghosts: ghosts, clock: gclock, boatClock: bclock, ghost: ghost, start: ghostStart, step: step, paintedStep: paintedStep };
+  return { crows: crows, ghosts: ghosts, clock: gclock, boatClock: bclock, ghost: ghost, start: ghostStart, step: step, paintedStep: paintedStep };
 }
 
 Object.assign(parts, { GHOST_CELL, ghostCell, GHOST_TRAIN, GHOST_RIDER, RIDER_BONES, GALLOP, gallopAt, riderPose, ghostClock, boatClock, createGhosts, createGhostSide, ghostPainter, LIVE_PX });

@@ -222,6 +222,7 @@
 //   settings.js     the numbers to turn (NOWLIGHT), the light, the strip's shape and dance
 //   cards.js        every picture on the film, drawn: scenes, stories, guests, neon lines, the words
 //   film.js         the film and its frames in 3D, the pictures' arrival, your photos
+//   crows.js        the ghost crows that perch on the tape (ghosts.js gives them their turns)
 //   deer.js         the stag and his fawn, and the forest under them (ghosts.js gives them their turns)
 //   ghosts.js       the train, the flame horse, the sailboat and the orca, behind the film
 //   stardust.js     the sparkle dots and the Glow Trail
@@ -235,7 +236,7 @@
 // Silk Water, the strip's dance) is checked by: node tools/now_light_check.js
 (function(root, node){
 'use strict';
-if(node) for(const part of ['settings', 'cards', 'film', 'deer', 'ghosts', 'stardust', 'nebula', 'lyric-stars']) require('./' + part + '.js');
+if(node) for(const part of ['settings', 'cards', 'film', 'crows', 'deer', 'ghosts', 'stardust', 'nebula', 'lyric-stars']) require('./' + part + '.js');
 const parts = node ? require('./settings.js') : root.NowLightParts;
 const { NOWLIGHT, createLight, createDealer, SCENES, stripBase, createDance, rng, STAR_VS, STAR_FS, createTrail, createGhostSide, createFilm, createNebula,
         createDust, createLyricStars, createFinale, lightOnStrip, clamp01, endingOrder, sstep, overLight } = parts;
@@ -504,10 +505,10 @@ function create(THREE, doc, random){
     lost = true;
   }
   film.pictures();
-  return { frame: frame, kick: function(ratio){ light.kick(ratio); ghostSide.ghosts.beat(); }, setPhotos: film.setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
+  return { frame: frame, kick: function(ratio){ light.kick(ratio); ghostSide.ghosts.beat(); ghostSide.crows.beat(); }, setPhotos: film.setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
            dotsAt: () => dust.dust.dial.at(), dotsBack: i => dust.dust.dial.back(i),   // Stardust's dial: the step it is on, and given back to one (createDial)
            debug: { frames: film.frames, deal: film.deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: film.silk, renderer: renderer,
-                    ghosts: ghostSide.ghosts, ghostClock: ghostSide.clock, ghost: ghostSide.ghost, boatClock: ghostSide.boatClock, ghostStart: ghostSide.start, inView: inView,
+                    crows: ghostSide.crows, ghosts: ghostSide.ghosts, ghostClock: ghostSide.clock, ghost: ghostSide.ghost, boatClock: ghostSide.boatClock, ghostStart: ghostSide.start, inView: inView,
                     dust: dust.dust, neb: nebula.neb, sky: nebula.sky, lower: nebula.lower, trail: trail.trail, stars: lyricStars.stars } };
 }
 
