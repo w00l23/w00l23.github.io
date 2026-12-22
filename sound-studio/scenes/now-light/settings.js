@@ -66,6 +66,9 @@ const NOWLIGHT = {
   // beats: a sparkle on one of the light's card's own small lights
   POP: { GAP_S: 0.55, LIFE_S: 1.8, SPOTS: 10 },
   // what a card may take from the song besides the glow (createMoments): the voice, the beats' rings, a big drop
+  // The lantern bridge's boat (boatUnderBridge, in cards.js): when it comes and when it is lost in the mist, in shares of the light's way over
+  // the card; AWAY: how far off it gets; GREET: how much brighter the bridge's lanterns are as it goes under
+  BRIDGE: { BOAT: [0.03, 0.97], AWAY: 2.7, GREET: 0.5 },
   // The stone arch's door (archDoor, in cards.js), in shares of the light's way over the card: when its runes light, one band after another; when
   // the curtain of light comes, and the world behind it; when the small orca swims by; and when it shuts. RUNE: how bright the runes are with
   // nobody singing; LIGHT: the curtain; LONG: the orca, in the card's own units (it is 400 wide)

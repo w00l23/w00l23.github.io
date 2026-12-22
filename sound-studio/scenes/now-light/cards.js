@@ -829,6 +829,69 @@ function openDome(g, ph, m, pic){
   twinkles(g, DOME.WAKE, ph, 0.9*beam, 0.9);
 }
 const PATH_LANTERNS = [[104, 250, 1, 0], [215, 220, 0.52, 0.37], [290, 199, 0.4, 0.71]];   // x, y, size, and where in its flicker each is
+// The boat that goes under the lantern bridge: a small wooden rowing boat seen from behind, a lantern on a post at its bow. Painted once
+// (in its own units: x from its middle, y up from its waterline, BOAT_BOX), then only drawn, smaller and smaller as it goes.
+let rowBoat = null; const BOAT_BOX = [-28, -58, 28, 8];
+function paintRowBoat(doc, pic){
+  if(rowBoat) return rowBoat;
+  const b = BOAT_BOX, k = 5, c = doc.createElement('canvas'); c.width = (b[2] - b[0])*k; c.height = (b[3] - b[1])*k; const g = c.getContext('2d'); g.scale(k, k); g.translate(-b[0], -b[1]); g.lineJoin = g.lineCap = 'round';
+  const INK = 'rgba(20,14,26,0.9)', trace = pts => { g.beginPath(); g.moveTo(pts[0], pts[1]); for(let i = 2; i < pts.length; i += 4) g.quadraticCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3]); };
+  const grad = (x0, y0, x1, y1, ...q) => { const gr = g.createLinearGradient(x0, y0, x1, y1); q.forEach((v, i) => gr.addColorStop(i/(q.length - 1), v)); return gr; };
+  // a piece of it: its colour, the grain of the bridge's own timbers over that (cut from the picture: the long beam under the rail), a thin dark edge
+  const wood = (pts, fill, lw, grain) => { trace(pts); g.closePath(); g.fillStyle = fill; g.fill(); g.save(); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = grain; const s = pic.width/400, sy = pic.height/300;
+    for(let q = -40; q < 8; q += 7) g.drawImage(pic, 184*s, 160.5*sy, 34*s, 5*sy, -26, q, 52, 7.2); g.restore(); if(lw){ trace(pts); g.closePath(); g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); } };
+  // its hull outside, its two sides swelling from the stern; the night's blue on it (all of the hull is drawn tall, and set lower and wider)
+  g.save(); g.scale(1.16, 0.7);
+  wood([-10.5, -9, -18, -13, -17, -21, -16, -8, -9, 2.4, 0, 4.4, 9, 2.4, 16, -8, 17, -21, 18, -13, 10.5, -9, 0, -7, -10.5, -9], grad(-17, 0, 17, 0, 'rgb(40,34,50)', 'rgb(66,52,56)', 'rgb(48,38,50)'), 0.6, 0.8);
+  // inside it: dark near us, warm toward the bow, where the lantern is
+  const rim = [-10.5, -9, -19, -15, -16.4, -25, -11.6, -35, -2, -40.5, 8.6, -35, 16.4, -25, 19, -15, 10.5, -9, 0, -7.4, -10.5, -9]; wood(rim, grad(0, -40, 0, -9, 'rgb(122,78,48)', 'rgb(58,40,40)', 'rgb(34,26,36)', 'rgb(24,18,32)'), 0.6, 0.6);
+  g.save(); trace(rim); g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(18,12,22,0.55)'; g.lineWidth = 0.4; for(let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(i*4, -8); g.quadraticCurveTo(i*5, -25, -2 + i*0.5, -40); g.stroke(); }   // its boards
+  for(const [y, h, a, z] of [[-24, 3, 'rgb(128,92,64)', 'rgb(84,60,50)']]){ g.fillStyle = 'rgba(12,8,18,0.6)'; g.fillRect(-22, y + h, 44, 2.2); g.fillStyle = grad(0, y, 0, y + h, a, z); g.fillRect(-22, y, 44, h); }   // its seat, and the dark under it
+  softLight(g, 3, -36, 18, '255,170,84', 0.4);
+  g.restore();
+  // its edge, lit from the bow; then its stern board, in the dark, with its planks
+  const edge = () => { g.beginPath(); g.moveTo(rim[0], rim[1]); for(let i = 2; i < rim.length - 4; i += 4) g.quadraticCurveTo(rim[i], rim[i + 1], rim[i + 2], rim[i + 3]); };
+  edge(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke(); edge(); g.strokeStyle = grad(0, -40, 0, -9, 'rgb(244,184,112)', 'rgb(206,152,100)', 'rgb(160,122,96)', 'rgb(132,108,104)'); g.lineWidth = 1.7; g.stroke();
+  wood([-10.5, -9.4, 0, -7.6, 10.5, -9.4, 10.5, -3, 7.8, 2, 0, 3.8, -7.8, 2, -10.5, -3, -10.5, -9.4], grad(0, -10, 0, 4, 'rgb(92,74,66)', 'rgb(56,44,52)', 'rgb(36,30,44)'), 0.6, 0.9);
+  g.strokeStyle = 'rgba(18,12,22,0.6)'; g.lineWidth = 0.45; for(const y of [-5, -1.4]){ g.beginPath(); g.moveTo(-9.8 - y*0.15, y); g.quadraticCurveTo(0, y + 1.7, 9.8 + y*0.15, y); g.stroke(); }
+  g.strokeStyle = 'rgba(176,158,170,0.5)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-10, -9); g.quadraticCurveTo(0, -7.2, 10, -9); g.stroke();   // (the moonlight along its top)
+  g.restore(); g.save(); g.translate(0, 10.5);
+  // the post at its bow, and the lantern that hangs from it, as the bridge's own
+  const post = () => { g.beginPath(); g.moveTo(-2, -39); g.quadraticCurveTo(-2.8, -50, -1.8, -58); g.quadraticCurveTo(-0.8, -62.4, 3, -61.6); g.quadraticCurveTo(4.6, -61.2, 4.6, -59.4); g.stroke(); };
+  g.strokeStyle = INK; g.lineWidth = 1.9; post(); g.strokeStyle = grad(-3, 0, 4, 0, 'rgb(74,54,48)', 'rgb(168,118,72)'); g.lineWidth = 1; post();
+  lighter(g); softLight(g, 4.6, -53, 13, '255,164,76', 0.5); plain(g);
+  g.beginPath(); g.moveTo(1.2, -56.4); g.lineTo(4.6, -59.6); g.lineTo(8, -56.4); g.closePath(); g.fillStyle = 'rgb(62,44,40)'; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.5; g.stroke();
+  g.fillStyle = grad(0, -56.4, 0, -49.4, 'rgb(255,196,104)', 'rgb(255,238,186)', 'rgb(255,168,76)'); g.fillRect(2.2, -56.4, 4.8, 7); g.strokeStyle = 'rgb(62,42,36)'; g.lineWidth = 0.7; g.strokeRect(2.2, -56.4, 4.8, 7); g.lineWidth = 0.35; g.beginPath(); g.moveTo(4.6, -56.4); g.lineTo(4.6, -49.4); g.stroke();
+  g.fillStyle = 'rgb(62,44,40)'; g.fillRect(1.6, -49.6, 6, 1.1);
+  g.restore();
+  return rowBoat = c;
+}
+// It comes in from the near side, goes slowly away under the bridge, and is lost in the mist far behind it (u 0..1 of its way): where it is
+// and how large. Under the arch it is lower than the arch at every step, so nothing of the bridge is ever in front of it.
+function rowBoatAt(u){
+  const B = NOWLIGHT.BRIDGE, d = Math.exp(-B.AWAY*u*(0.7 + 0.3*u)), y = 172 + 196*d;
+  return { x: 207 + 60*d, y: y, k: Math.min(1.25, (y - 172)/80), under: sstep(238, 224, y)*(1 - sstep(204, 194, y)) };
+}
+// Draws it, its light on the water and the ripples behind it; back comes how far it is under the arch, 0..1 (the bridge's lanterns greet it).
+function boatUnderBridge(g, ph, m, pic){
+  const B = NOWLIGHT.BRIDGE, u = (m.w - B.BOAT[0])/(B.BOAT[1] - B.BOAT[0]), a = m.a*sstep(0, 0.05, u)*(1 - sstep(0.84, 1, u));
+  if(a <= 0.004 || !m.doc) return 0;
+  const P = rowBoatAt(u), k = P.k, b = BOAT_BOX, x = P.x + 0.8*k*Math.sin(TAU*(ph + 0.2)), y = P.y + 0.7*k*Math.sin(TAU*2*ph), boat = paintRowBoat(m.doc, pic), w = (b[2] - b[0])*k, h = (b[3] - b[1])*k;
+  // its wake: soft rings opening behind it (toward us); its own shape in the water, faint; its lantern's light there
+  g.save(); g.lineCap = 'round'; for(let j = 0; j < 4; j++){ const q = frac(j/4 + 2*ph), r = (13 + 26*q)*k, al = 0.26*a*Math.sin(Math.PI*q); if(al < 0.01) continue; g.strokeStyle = 'rgba(206,204,255,' + al.toFixed(3) + ')'; g.lineWidth = 0.4 + 0.5*k; g.beginPath(); g.ellipse(x + 3*q*k, y + (1 + 13*q)*k, r, 0.3*r, 0, 0.12*Math.PI, 0.88*Math.PI); g.stroke(); } g.restore();
+  g.save(); g.translate(x, y + 2*k); g.scale(1, 0.26); softLight(g, 0, 0, 25*k, '8,6,26', 0.75*a); g.restore();
+  g.save(); g.globalAlpha = 0.16*a; g.translate(x + 0.8*k*Math.sin(TAU*(2*ph + 0.3)), y + 3*k); g.scale(1, -0.62); g.drawImage(boat, b[0]*k, b[1]*k, w, h); g.restore();
+  lighter(g); for(let j = 0; j < 4; j++){ g.save(); g.translate(x + (4 + 1.6*Math.sin(TAU*(2*ph + j*0.31)))*k, y + (9 + 8*j)*k); g.scale(1, 0.34); softLight(g, 0, 0, (13 - 1.6*j)*k, '255,176,88', a*(0.5 - 0.09*j)); g.restore(); } plain(g);
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(0.022*Math.sin(TAU*(ph + 0.1))); g.drawImage(boat, b[0]*k, b[1]*k, w, h); g.restore();
+  // its lantern, breathing; and its light on the bridge's timbers as it goes under
+  lighter(g); const f = 0.86 + 0.14*Math.sin(TAU*(3*ph + 0.4))*Math.sin(TAU*(2*ph)), lx = x + 4.6*k, ly = y - 42.5*k;
+  softLight(g, lx, ly, 10*k + 2, '255,206,120', 0.42*a*f); softLight(g, lx, ly, 40*k + 5, '255,140,60', 0.34*a*f);
+  if(P.under > 0.01){ g.save(); g.translate(lx, 173); g.scale(1, 0.34); softLight(g, 0, 0, 58, '255,164,84', 0.5*a*P.under*f); g.restore(); }
+  for(let j = 0; j < 3; j++){ const q = frac(ph + j/3); softLight(g, lx + (9*Math.sin(TAU*(ph + j*0.37)))*k, ly - (4 + 16*q)*k, 0.8 + 1.1*k, '255,226,150', 0.8*a*Math.sin(Math.PI*q)); }   // a few fireflies come along with it
+  plain(g);
+  return a*P.under;
+}
 const BRIDGE_LANTERNS = [[91.5, 147.5, 1], [119.5, 147.5, 1.1], [276, 149, 0.7], [307.6, 148.5, 0.95]], BRIDGE_MIRROR = [[91.5, 270, 0.9], [119.5, 282, 1], [306.5, 256, 0.8]];
 const BRIDGE_WATER = [158, 206, 262, 241], BRIDGE_DEEP = [84, 241, 322, 296];   // the water under its arch, and the water before it, where its reflection lies
 
@@ -1360,11 +1423,13 @@ const ALIVE = {
     shoot(g, 236, 30, 148, 96, (m.w - 0.45)/0.16, a, 60);
     twinkles(g, [[219, 19], [147, 112], [216, 108], [269, 115], [380, 85]], ph, 0.7*a, 0.7);
   } },
-  // a bridge with lanterns: they swell with the bass, all together, and so do their lights on the water; the bridge's reflection ripples
+  // a bridge with lanterns: they swell with the bass, all together, and so do their lights on the water; the bridge's reflection ripples;
+  // and a small boat with a lantern goes slowly under it (boatUnderBridge)
   '27-lantern-bridge': { paint: function(g, ph, m, c, pic){
-    const a = m.a, p = m.pulse, e = 0.35 + 0.65*p;
+    const a = m.a, p = m.pulse;
     waterRows(g, pic, BRIDGE_DEEP, ph, 1.5*a); waterRows(g, pic, BRIDGE_WATER, ph, a);
     ripples(g, 238, 229, 1, ph, a, 3, 8, 52, 0.2); ripples(g, 156, 224, 1, ph + 0.5, 0.6*a, 2, 5, 26, 0.2);
+    const e = Math.min(1.2, 0.35 + 0.65*p + NOWLIGHT.BRIDGE.GREET*boatUnderBridge(g, ph, m, pic));   // (they greet the boat as it goes under)
     lighter(g);
     for(const q of BRIDGE_LANTERNS){ softLight(g, q[0], q[1], (12 + 6*p)*q[2], '255,180,80', 0.34*a*e); softLight(g, q[0], q[1], (34 + 10*p)*q[2], '255,130,50', 0.24*a*e); }
     BRIDGE_MIRROR.forEach((q, j) => { g.save(); g.translate(q[0] + 0.8*Math.sin(TAU*(2*ph + j*0.3)), q[1]); g.scale(1, 1.3); softLight(g, 0, 0, 18*q[2], '255,150,60', a*(0.14 + 0.3*p)); g.restore(); });
@@ -2394,5 +2459,5 @@ function pictureOrder(film, at){
 
 Object.assign(parts, { STILL, paintPhoto, fitPhoto, wordsLayout, wordIn, paintWords, wordsMoving, chaseStep, ALIVE, MORE, traceAt, goldAt, smartLines, moveAt, storyFrom,
                        STILL_PART, paintCard, deepen, cutOut, glowOut, insideBox, LINES, strokePoints, neonDraw, brightSpots, sparkle, popLevel, PAINTED, PICTURES,
-                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder });
+                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder, rowBoatAt, BOAT_BOX });
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);
