@@ -215,6 +215,28 @@ const NOWLIGHT = {
       rider: { SIZE: 1.2,  PACE: 1,    LIGHT: 1.25, FOG: 0,    SOFT: 0,   SWAY: -0.2 },   // ← near
     },
     SWAY_MAX: 0.07,       // the most a ghost is moved off the strip by parallax, in film heights
+    CROWS: {              // the ghost crows (crows.js): they take turns with the flame horse, the train and the stag, after the horse
+      VISIT_S: 28,        // ← how long a visit lasts...
+      LEAVE_S: 8,         // ...of which in the last of these they take off, one by one
+      COUNT: 7, SMALL: 5,            // ← how many sit on the tape at once (a small screen: the second)
+      PERCH: 0.52,        // ← a sitting crow's size, in tape heights (about 0.8 of this from breast to tail)
+      SIZE: 0.66,         // ← a flying one's wings, tip to tip, in tape heights
+      FLAP: [1.2, 1.9],   // wing beats a second
+      ARRIVE_S: [2.0, 2.8], FIRST_S: 0.3, GAP_S: 0.6, MOST_GAP_S: 1.0,   // each takes this long to fly in; they set out on the beat, never sooner than GAP_S after the last, and by MOST_GAP_S without one
+      LAND: [0.14, 0.92], // they land between these shares of the screen's width
+      EDGE: 0.05,         // one carried this near the screen's side takes off early...
+      REFILL_S: 5,        // ...and another comes in its place, unless they are all leaving within this long
+      ACT_GAP_S: [1.2, 3.6], ACTS_AT_ONCE: 3,   // a sitting crow does something this often; never more than this many at once
+      ACT_S: { hop: 0.42, fluff: 1.2, shift: 0.7, tilt: 1.4, caw: 0.9 },
+      LOOK_GAP_S: [4, 10], LOOK_S: [1.6, 2.8], TURN_S: 0.14, LOOKS_AT_ONCE: 2,   // ← and looks at you this often, for this long
+      FACE_S: 0.8,        // ← a face takes this long to form once a crow is down
+      CROUCH_S: 0.65, OFF_S: [2.0, 2.8], LEAVE_GAP_S: [0.7, 1.1], HURRY_GAP_S: 0.25,   // taking off; a song ending under them sends them HURRY_GAP_S apart
+      STILL_IN_S: 3, STILL_OUT_S: 4,   // Reduce Motion: they fade in on the tape and, at the visit's end, away
+      OPACITY: 0.95,      // ← how much of them shows
+      FOG: 0.8, SOFT: 2.2,           // how far a far one goes toward the haze, and how soft its edges are
+      PUFFS: 110, TRAIL_S: 0.2, SMOKE: 0.3, SMOKE_S: [0.7, 1.3], FEATHER_S: [2.2, 3.4],   // smoke behind a flying one, a feather or two as it takes off
+      LAST_AT: 0.16, LAST_S: 17,     // the song's last flock: this far into the ending (the other ghosts are gone by then), for this long
+    },
     TRAIN: {
       SIZE: 0.9,          // the engine's length, in film heights
       ACROSS: 0.43,       // its rails: this far up the film from its middle (0.5: its top edge), behind the sprocket holes
