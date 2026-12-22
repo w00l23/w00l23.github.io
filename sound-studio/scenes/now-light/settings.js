@@ -299,6 +299,25 @@ const NOWLIGHT = {
         AQUA: -0.03, DEEP: -1.4,    // its colour (see GHOST_FS: below 0 is water): born aqua, fading to deep sea blue
       },
     },
+    DEER: {               // the stag and his fawn (deer.js): they take turns with the flame horse and the train, never with the whale
+      SIZE: 0.52,         // his height at the withers, in film heights
+      ACROSS: 0.46, BACK: 0.45,   // where his hooves fall, and how far behind the strip he is: as the horse's
+      RUN_S: 24, PACE: [0.2, 0.3], TO: 0.6,         // he walks slowly (frames a second), to this far toward the right edge of the view
+      SHORT: { SIZE: 0.85, PACE: 0.17, TO: 0.37 },  // an upright phone: smaller, and slower
+      WALK_S: 7.6,        // he walks for about this long...
+      LISTEN: { AT: 4.4, IN: 0.9, HOLD: 2.2, OUT: 1, EYE: [0.12, 0.3] },   // ← ...and this far in he stops, lifts his head, listens this long, and walks on (EYE: frames a second; where the eye is going by faster than this he cannot stand still)
+      IN_S: 1.8, BREAK_S: 1.6, DUST_S: [2.4, 3.3],
+      CARRY: 0.2, RISE: 0.1, GOLD: 0.1,
+      BODY: 0.95,         // how bright the painting of him is...
+      GLASS_LIGHT: 1.35,  // ← ...and he is glass, lit from within: this much brighter than the train
+      SPRAY: 120, PUFF: [0.12, 0.24], DUST_LIGHT: 0.32,   // the puffs he breaks into: how many, how big (his units), how bright
+      WALK: { REACH: 0.22, DOWN: 0.64, LIFT: 0.12, LONGER: 0.35, QUICK: [0.7, 1.4] },   // ← his stride: half of what a hoof covers while it is down, how much of the stride it is down for, how high it lifts; and longer steps when he must go quicker (his units a second)
+      FAWN: { SIZE: 0.5, AT: -1.32 },   // ← his fawn: this big (of him), this far behind his middle
+      MOTES: { RATE: 9, SIZE: [0.03, 0.05], LIGHT: 1.1, LIFE: [2.4, 3.3], RISE: [0.04, 0.09], GOLD: 0.7 },   // small lights a second, rising off the ground he has walked
+      // For a moment the strip under him is a forest floor (FOREST_FS). It blooms in, stays and fades (no flash), as the sea does.
+      FOREST: { AT: 1.4, IN: 1.8, HOLD: 5, OUT: 2.4, LIGHT: 1.7, BOX: [-8, 6, -2.4, 0.66] },   // ← seconds after he comes, over how long, how bright; BOX: its place in his units
+      FIREFLIES: { COUNT: 54, SMALL: 34, SIZE: [10, 34], RISE: [0.012, 0.035], GLOW_HZ: [0.1, 0.24], LIGHT: 2.1, TINT: 0.3 },   // ← over the whole screen: how many (SMALL on a phone), how big (pixels, with their glow), how fast they rise (screens a second), how slowly each glows and dims; TINT: how much of the Nebula's colour they take
+    },
   },
   // Silk Water (a switch: the page says o.silk; off without it)
   SILK: {

@@ -3,7 +3,7 @@
 (function(root, node){
 'use strict';
 const parts = node ? require('./settings.js') : root.NowLightParts;   // (settings.js, read before this one, begins the list)
-const { NOWLIGHT, rng, crAt, sstep, clamp01 } = parts;
+const { NOWLIGHT, rng, crAt, sstep, clamp01, deerPainter, createForest, createDeerWalk, DEER_BOX } = parts;
 
 // ---- The ghost side (no browser needed) -------------------------------------------
 // Apparitions just behind the film: part sharp lines, part smoke. A ghost is
@@ -158,7 +158,7 @@ function ghostClock(){
     C.since += Math.max(0, dt || 0);
     if(C.since < N.GAP_S[0] || o.busy) return null;
     if(!(C.lead || (C.train && !o.quiet) || C.since >= N.GAP_S[1])) return null;          // (a loud part's ghost waits out a quiet dip in it; a solo's does not)
-    C.since = 0; C.last = C.last === 'rider' ? 'train' : 'rider'; C.count++; C.train = C.lead = false;
+    C.since = 0; C.last = C.last === 'rider' ? 'train' : C.last === 'train' ? 'deer' : 'rider'; C.count++; C.train = C.lead = false;
     return C.last;
   }
   return { state: C, step: step };
@@ -230,7 +230,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.road = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.road = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; DE.clear(); }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -354,6 +354,7 @@ function createGhosts(base, dance, seed){
     if(G.kind === 'rider') return beginRider(o, share);
     if(G.kind === 'boat') return beginBoat(o, share);
     if(G.kind === 'whale') return beginWhale(o, share);
+    if(G.kind === 'deer') return DE.begin(o, share);
     G.cars = o.right - o.left < T.SHORT_VIEW ? T.SHORT_CARS : R.cars.length;      // (an upright phone sees few frames: a shorter train)
     const back = trainBack(), run = o.c + T.TO*(o.right - o.c) - (o.left - 0.3);          // how far it runs, when it has the room
     let i = 0;
@@ -682,6 +683,8 @@ function createGhosts(base, dance, seed){
     WH.age += dt; const SE = WN.SEA, s0_ = SE.AT, s1_ = s0_ + SE.IN + SE.HOLD;
     P.sea = G.show*sstep(s0_, s0_ + SE.IN, WH.age)*(1 - sstep(s1_, s1_ + SE.OUT, WH.age))*(G.still || WH.phase === 'run' ? 1 : 1 - sstep(0, WN.BREAK_S, WH.bt));
   }
+  // -- the stag and his fawn (deer.js)
+  const DE = createDeerWalk({ G: G, base: base, r: r, frameAt: frameAt, showing: showing, appear: appear, hold: hold, free: free, slot: slot, lastU: lastU, a0: a0, s0: s0, lz: lz, order: order });
   // -- dust: every puff that has been let go
   function dust(dt){
     const drag = Math.exp(-dt/N.DRAG_S); let live = 0;
@@ -703,7 +706,7 @@ function createGhosts(base, dance, seed){
     o = o || {}; clear();
     const c = o.c === undefined ? base.n/2 : o.c, view = { c: c, left: o.left === undefined ? c - 3 : o.left, right: o.right === undefined ? c + 3 : o.right };
     if(view.right - view.left < 2){ view.left = c - 2; view.right = c + 2; }
-    G.kind = kind === 'boat' || kind === 'rider' || kind === 'whale' ? kind : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
+    G.kind = kind === 'boat' || kind === 'rider' || kind === 'whale' || kind === 'deer' ? kind : 'train'; G.still = !!o.reduce; G.phase = 'run'; G.t = 0; G.bt = 0; G.show = 0; G.active = true; G.events++; G.c = c;
     begin(view, G.still ? N.STILL.SHARE : 1);
     step(0, c);
     return G;
@@ -714,10 +717,10 @@ function createGhosts(base, dance, seed){
     if(c !== undefined && c < G.c - N.LEFT){ clear(); G.active = false; return G; }   // the eye has gone back to the strip's beginning (a cut, in the dark): the ghost is left far behind, out of view, and is over
     let along = c === undefined || G.still ? 0 : c - G.c; if(c !== undefined) G.c = c;
     if(!(along > 0 && along < 0.1)) along = 0;               // how far the eye has gone along the strip since (not its leap back to the strip's beginning; and a ghost never goes back)
-    if(G.kind === 'rider') rider(dt, along); else if(G.kind === 'boat') boat(dt, along); else if(G.kind === 'whale') whale(dt, along); else train(dt, along);
+    if(G.kind === 'rider') rider(dt, along); else if(G.kind === 'boat') boat(dt, along); else if(G.kind === 'whale') whale(dt, along); else if(G.kind === 'deer') DE.step(dt, along); else train(dt, along);
     if(!G.active) return G;
     dust(dt);
-    if(!G.still && G.live === 0 && (!TR.on || TR.phase === 'break') && (!RD.on || (RD.phase === 'break' && RD.bt >= RN.BREAK_S)) && (!BT.on || (BT.phase === 'break' && BT.bt >= BN.BREAK_S)) && (!WH.on || (WH.phase === 'break' && WH.bt >= WN.BREAK_S))){ clear(); G.active = false; }
+    if(!G.still && G.live === 0 && (!TR.on || TR.phase === 'break') && (!RD.on || (RD.phase === 'break' && RD.bt >= RN.BREAK_S)) && (!BT.on || (BT.phase === 'break' && BT.bt >= BN.BREAK_S)) && (!WH.on || (WH.phase === 'break' && WH.bt >= WN.BREAK_S)) && DE.over()){ clear(); G.active = false; }
     return G;
   }
   return Object.assign(G, { start: start, step: step, beat: beat, frameAt: frameAt, reveal: reveal, partOf: i => part[i] });
@@ -1131,7 +1134,8 @@ function ghostPainter(doc){
     line(g, '170,255,150', 0.5, 2.5, c => { for(let k = 0; k < 4; k++){ const y = 0.81 + 0.022*k, w = 0.05 - 0.008*k, x = 0.12 + 0.012*Math.sin(t*1.1 + k*1.7); c.moveTo(P(x - w), P(y)); c.quadraticCurveTo(P(x), P(y + 0.008*Math.sin(t*1.3 + k)), P(x + w), P(y)); } });   // its lamp, in the water
     misted(g, LIVE_PX);
   }
-  return { rider: rider, boat: boat, whale: whale };
+  let deer_ = null; const deer = (g, R, t, fresh) => { if(!deer_) deer_ = deerPainter(doc, { dot: dot, line: line, capsule: capsule, misted: misted, col: col }); return deer_.deer(g, R, t, fresh); };   // (the stag's: deer.js)
+  return { rider: rider, boat: boat, whale: whale, deer: deer };
 }
 
 
@@ -1288,23 +1292,25 @@ function createGhostSide(rig){
     const nebHere = !!(rig.neb.rt && rig.neb.on > 0.01); W.mat.uniforms.uNeb.value = nebHere ? 1 : 0; W.mat.uniforms.tNeb.value = nebHere ? rig.neb.rt.texture : null;   // (its bubbles mirror the Nebula while it is there; else a soft slice of violet space)
     W.tmat.uniforms.uA.value = Math.min(1, a/0.6)*U.TINT; W.tmat.uniforms.uT.value = W.mat.uniforms.uT.value; W.pts.visible = W.tint.visible = true;
   }
+  const forest = createForest(rig, ghosts);   // (the stag's: deer.js)
   const bclock = boatClock();   // (the sailboat and the whale, in turn)
   // once a frame, after the eye has been placed: the painting of the sentinel or the boat, where it has got to
   function paintedStep(o, e){
-    const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat' || ghosts.kind === 'whale'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.kind === 'whale' ? ghosts.whale : ghosts.rider;
-    const base = on && R.on ? ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*ghosts.shown : 0, show = GS.OPACITY*base*R.a*2.8*(ghosts.kind === 'whale' ? N.GHOST.WHALE.GLASS_LIGHT : 1);   // (the painting is thin, so it is drawn the brighter)
-    seaStep(base, o); underStep(base); roadStep(base);
+    const GS = N.GHOST, on = ghosts.active && (ghosts.kind === 'rider' || ghosts.kind === 'boat' || ghosts.kind === 'whale' || ghosts.kind === 'deer'), R = ghosts.kind === 'boat' ? ghosts.boat : ghosts.kind === 'whale' ? ghosts.whale : ghosts.kind === 'deer' ? ghosts.deer : ghosts.rider;
+    const base = on && R.on ? ghost.on*ghost.same*(1 - sstep(GS.END[0], GS.END[1], e))*ghosts.shown : 0, show = GS.OPACITY*base*R.a*2.8*(ghosts.kind === 'whale' ? N.GHOST.WHALE.GLASS_LIGHT : ghosts.kind === 'deer' ? N.GHOST.DEER.GLASS_LIGHT : 1);   // (the painting is thin, so it is drawn the brighter)
+    seaStep(base, o); underStep(base); roadStep(base); forest.step(base);
     if(!(show > 0.002)){ if(live) live.mesh.visible = false; return; }
-    const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', clock = ghosts.still ? 2 : ghosts.t;
+    const L = livePicture(), P = L.pos.array, T = L.uvs.array, isBoat = ghosts.kind === 'boat', isWhale = ghosts.kind === 'whale', isDeer = ghosts.kind === 'deer', clock = ghosts.still ? 2 : ghosts.t;
     // (it moves: painted thirty times a second; where it is moves every frame. The flame horse's gallop is painted
     // every frame when the screen runs slower than about 55 a second (a warm phone): at 40-50 frames a second its
     // thirty-a-second picture came only every other frame, 20-25 strides of its legs a second, and it looked to lag)
     const fdt = L.tAt >= 0 ? Math.max(0, ghosts.t - L.tAt) : 0; L.tAt = ghosts.t;
     if(L.at < 0 || L.of !== ghosts.kind || Math.abs(ghosts.t - L.at) >= 1/31 - (ghosts.kind === 'rider' ? 0.75*fdt : 0)){
-      if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else L.paint.rider(L.g, riderPose(R.gait), clock, R.gait);
-      L.tex.needsUpdate = true; L.at = ghosts.t; L.of = ghosts.kind;
+      if(isBoat) L.paint.boat(L.g, clock); else if(isWhale) L.paint.whale(L.g, clock); else if(!isDeer) L.paint.rider(L.g, riderPose(R.gait), clock, R.gait);
+      if(!isDeer || L.paint.deer(L.g, R, clock, L.of !== 'deer')) L.tex.needsUpdate = true;   // (the stag stands still for a while: the same picture is not handed over again)
+      L.at = ghosts.t; L.of = ghosts.kind;
     }
-    const B = isBoat ? BOAT_BOX : isWhale ? WHALE_BOX : RIDER_BOX, v0 = 1 - (B[3] - B[2])/(B[1] - B[0]);
+    const B = isBoat ? BOAT_BOX : isWhale ? WHALE_BOX : isDeer ? DEER_BOX : RIDER_BOX, v0 = 1 - (B[3] - B[2])/(B[1] - B[0]);
     for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; T[c*2] = c & 1; T[c*2 + 1] = c & 2 ? 1 : v0; }
     L.pos.needsUpdate = L.uvs.needsUpdate = true;
     L.mat.uniforms.uOpacity.value = Math.min(1, show); L.mesh.visible = true;
