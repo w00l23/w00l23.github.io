@@ -512,8 +512,8 @@ function createGhosts(base, dance, seed){
       if(RD.phase === 'break') RD.bt += dt;
     }
     G.head = RD.head; G.to = RD.to; G.pace = RD.pace; G.phase = RD.phase; G.bt = RD.bt; G.U = RD.head;
-    // once in its run, being near, it swings round in front of the tape: its hooves come down over the film's face, and go back up
-    const FT = RN.FRONT, was = G.rider.front, want = G.still || RD.phase !== 'run' || RD.fell ? 0 : sstep(0, RD.pace*FT.IN, RD.head - RD.head0)*sstep(0, RD.pace*FT.OUT, G.c - 0.5 - RD.head);
+    // it runs on the tape all the way; (FRONT.ON: once in its run it would swing round in front, its hooves over the film's face, and go back up)
+    const FT = RN.FRONT, was = G.rider.front, want = !FT.ON || G.still || RD.phase !== 'run' || RD.fell ? 0 : sstep(0, RD.pace*FT.IN, RD.head - RD.head0)*sstep(0, RD.pace*FT.OUT, G.c - 0.5 - RD.head);
     const near = was + Math.max(-FT.RATE*dt, Math.min(FT.RATE*dt, want - was)); if(was > 0.5 && near < was) RD.fell = true;   // (only once)
     const f = frameAt(RD.head - H.front*perFrame, RN.ACROSS + (FT.ACROSS - RN.ACROSS)*near, FR); for(let c = 0; c < 3; c++) f.o[c] -= f.z[c]*RN.BACK;
     const shown = showing(dt, f.lean), lit = G.show*shown, speed = G.still ? 0 : (RD.pace + (dt > 0 ? along/dt : 0))*base.pitch;
@@ -576,7 +576,7 @@ function createGhosts(base, dance, seed){
     P.run = (RD.head - RD.head0)*base.pitch;   // (how far it has run along the strip: the road keeps its place on the strip, so it flows back under it)
     P.u = RD.head - H.front*perFrame; P.unit = perFrame;   // (where the road is laid from: its own place on the strip)
     RD.age += dt; const RO = RN.ROAD, r0_ = RO.AT, r1_ = r0_ + RO.IN + RO.HOLD;
-    P.road = G.show*sstep(r0_, r0_ + RO.IN, RD.age)*(1 - sstep(r1_, r1_ + RO.OUT, RD.age))*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, RD.bt));   // (as it breaks up, its road fades slowly)
+    P.road = (G.still ? G.show : 1)*sstep(r0_, r0_ + RO.IN, RD.age)*(1 - sstep(r1_, r1_ + RO.OUT, RD.age))*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, RD.bt));   // (as it breaks up, its road fades slowly)
     const deep = G.still ? 0 : sstep(RO.BASS_AT[0], RO.BASS_AT[1], G.bass);
     P.bass += (deep - P.bass)*(1 - Math.exp(-dt/RO.BASS_S[deep > P.bass ? 0 : 1]));   // (the road's glow goes after the bass, soon up and slowly down: it swells, never flickers)
   }
@@ -876,10 +876,11 @@ const ROAD_VS = [
   '  vec3 p = cr(p0, pb, pc, p3, f) + a*across - normalize(cross(crd(p0, pb, pc, p3, f), a))*uBack;',
   '  gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }'].join('\n');
 // Its lava, in the horse's own units (X, Y: its hooves at 0), its patterns held to the strip (x), so it stays where it lies
-// as the horse runs on: a molten lip that wobbles, dark crust with glowing seams, hot spots that drift, embers rising, and
+// as the horse runs on, from where it came onto the tape (uFrom) to just under its hooves, never ahead of them: a molten
+// lip that wobbles, dark crust with glowing seams, hot spots that drift, embers rising, and
 // its hoofprints cooling behind it. All of it is slow. No edge is a line: the noise bends every one, and colour and cover
 // fade by the same mask, to nothing before the ribbon ends. (tNoise: roadNoise's tile, one lump to a unit at p/32)
-const ROAD_FS = ['precision highp float; uniform float uT, uRun, uO, uDim, uBass; uniform vec4 uBox; uniform sampler2D tNoise; varying vec2 vUv;',
+const ROAD_FS = ['precision highp float; uniform float uT, uRun, uFrom, uO, uDim, uBass; uniform vec4 uBox; uniform sampler2D tNoise; varying vec2 vUv;',
   'float hsh(float n){ return fract(sin(n)*43758.5453); }',
   'float na(vec2 p){ return texture2D(tNoise, p/32.0).r; }',
   'float nb(vec2 p){ return texture2D(tNoise, p/32.0).g; }',
@@ -909,7 +910,7 @@ const ROAD_FS = ['precision highp float; uniform float uT, uRun, uO, uDim, uBass
   '  vec3 col = mix(vec3(1.0, 0.3, 0.1)*haze*0.38, c, lava); float a = mix(haze*0.18, mix(0.86, 0.6, smoothstep(0.4, 2.4, d)), lava);',
   '  float n1 = na(vec2(x*0.7, Y*0.9 + uT*0.05) + 40.0) - 0.5, n2 = nb(vec2(x*1.9, Y*2.1 - uT*0.03) + 50.0) - 0.5;',   // (its edges: bent by noise, long and soft)
   '  float deep = smoothstep(3.35, 0.9, d + 1.4*n1 + 0.6*n2), Xw = X + 2.6*n1 + 1.2*n2;',
-  '  float mask = deep*smoothstep(-10.5, -3.5, Xw)*smoothstep(5.6, 1.6, Xw)',
+  '  float mask = deep*smoothstep(-10.5, -3.5, Xw)*smoothstep(1.15, 0.15, X + 0.7*n2 + 0.3*n1)*smoothstep(uFrom - 0.45, uFrom + 0.45, x + 0.9*n1 + 0.7*n2)',
   '    *smoothstep(0.0, 0.08, vUv.x)*smoothstep(1.0, 0.92, vUv.x)*smoothstep(0.0, 0.2, vUv.y)*smoothstep(1.0, 0.95, vUv.y);',   // (and nothing at all at the ribbon's own edges)
   '  col *= mask; a *= mask;',
   '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
@@ -1371,7 +1372,7 @@ function createGhostSide(rig){
     for(let k = 0; k <= steps; k++){ at.set([k/steps, 0, 0, k/steps, 1, 0], k*6); if(k < steps){ const v = k*2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3)); geo.setIndex(idx);
     const noise = new THREE.DataTexture(roadNoise(), 256, 256, THREE.RGBAFormat); noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = noise.minFilter = THREE.LinearFilter; noise.needsUpdate = true;
-    const mat = new THREE.ShaderMaterial({ vertexShader: ROAD_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uBass: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, tNoise: { value: noise },
+    const mat = new THREE.ShaderMaterial({ vertexShader: ROAD_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uFrom: { value: 0 }, uO: { value: 0 }, uBass: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, tNoise: { value: noise },
       uP: rig.strip.uP, uA: rig.strip.uA, uSpan: rig.strip.uSpan, uAt: { value: new THREE.Vector3() }, uUnit: { value: RD_.SIZE }, uBack: { value: N.GHOST.BEHIND + RD_.BACK } },
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures, as the orca's sea)
@@ -1383,7 +1384,7 @@ function createGhostSide(rig){
     const R = ghosts.rider, RO = N.GHOST.RIDER.ROAD, a = ghosts.active && ghosts.kind === 'rider' && R.on ? base*R.road*RO.LIGHT : 0;
     if(!(a > 0.002)){ if(roadPic) roadPic.mesh.visible = false; return; }
     const S = roadPicture(), U = S.mat.uniforms;
-    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; U.uBass.value = R.bass*RO.BASS;
+    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; U.uFrom.value = ghosts.still ? RO.STILL_FROM : RO.FROM; U.uBass.value = R.bass*RO.BASS;
     U.uAt.value.set(R.u, R.unit, N.GHOST.RIDER.ACROSS); U.uUnit.value = R.k/rig.base.filmH;
     U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }

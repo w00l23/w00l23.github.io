@@ -281,14 +281,14 @@ const NOWLIGHT = {
       LIGHT: 0.95,        // ← how bright the smoke round him is, against RIDER_BONES...
       WISP: 0.3,          // ...and how much of that shows while he is whole (he is painted: horse, cape and man)
       BODY: 1,            // how bright the painting of him is
-      // Once, being near, it swings round in front of the tape and goes back, all before it reaches the light's card (it never goes
+      // It runs along the top of the tape all the way. With ON it would also, once, swing round in front of the tape and go back, all before it reaches the light's card (it never goes
       // over that one): ACROSS: its hooves come down to here; IN: it swings down over this many seconds of its run; OUT: it starts back
       // this many seconds short of the card; RATE: the most of the way it swings in a second; GROW: this much bigger down there; SEE: how much
       // of it shows there (see-through); DIM: how much of the picture behind it is held back.
-      FRONT: { ACROSS: -0.42, IN: 1, OUT: 1.1, RATE: 1.2, GROW: 0.1, SEE: 0.6, DIM: 0.25 },
+      FRONT: { ON: false, ACROSS: -0.42, IN: 1, OUT: 1.1, RATE: 1.2, GROW: 0.1, SEE: 0.6, DIM: 0.25 },
       HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
-      ROAD: { AT: 1, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -3.6, 0.5], STEPS: 96,   // ← for a moment the tape under it becomes its road: slow lava laid
-        BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
+      ROAD: { AT: 0, IN: 1.35, HOLD: 5.65, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -3.6, 0.5], STEPS: 96,   // ← for a moment the tape under it becomes its road: slow lava laid
+        FROM: -0.7, STILL_FROM: -6, BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
       // and this much more glow in its seams and hot spots at a full bass (up over the first of BASS_S, down over the second)
       FOAL: { SIZE: 0.56, AT: [0.38, -0.04], STRIDE: 1.3 },   // ← its foal, of the same red glass, running beside it: this big (of it), where (its units), strides a second
       // The flame horse: no rider now. A shadow of a horse (its body dark, an ember edge), a mane of fire, and a long tail of fire
@@ -360,6 +360,7 @@ const NOWLIGHT = {
       ACROSS: 0.46, BACK: 0.45,   // where his hooves fall, and how far behind the strip he is: as the horse's
       RUN_S: 24, PACE: [0.2, 0.3], TO: 0.6,         // he walks slowly (frames a second), to this far toward the right edge of the view
       SHORT: { SIZE: 0.85, PACE: 0.17, TO: 0.37 },  // an upright phone: smaller, and slower
+      NEAR: 2.5,          // ← the view's right edge is never counted farther than this from the light's card (frames): so he stops 1.5 past it at the most
       WALK_S: 7.6,        // he walks for about this long...
       LISTEN: { AT: 4.4, IN: 0.9, HOLD: 2.2, OUT: 1, EYE: [0.12, 0.3] },   // ← ...and this far in he stops, lifts his head, listens this long, and walks on (EYE: frames a second; where the eye is going by faster than this he cannot stand still)
       IN_S: 1.8, BREAK_S: 1.6, DUST_S: [2.4, 3.3],
