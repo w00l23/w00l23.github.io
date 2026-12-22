@@ -708,6 +708,72 @@ function piece(g, c, b, dx, dy, z, al){
 function boxOf(P, pad){ const x = P.map(p => p[0]), y = P.map(p => p[1]); return [Math.min.apply(null, x) - pad, Math.min.apply(null, y) - pad, Math.max.apply(null, x) + pad, Math.max.apply(null, y) + pad]; }
 const DOCK_BOAT = [[-23.6, -7.6], [-10, -2], [0, -20.8], [10, -2], [23.6, -7.6], [13.4, 9.6], [-13.4, 9.6]].map(p => [312 + 1.12*p[0], 231 + 1.12*p[1]]);
 const RUNES = [[135, 106, 7, 13], [143, 92, 8, 10], [157, 76, 10, 9], [176, 66, 9, 7], [200, 62, 10, 11], [224, 66, 9, 7], [238, 74, 10, 9], [257, 92, 8, 10], [265, 107, 7, 12]];
+// The stone arch's door. ARCH_BANDS: its runes from the foot of the pillars up, a band at a time; ARCH_OPEN: the opening's edge, from its
+// left foot up, over and down; ARCH_VINE: the vine that hangs in it, which stays in front of what is seen through it.
+const ARCH_BANDS = [222, 200, 180, 160, 130, 99, 84, 69, 46];
+const ARCH_OPEN = [[151.2, 219], [150.8, 173.6], [150.8, 138.5], [154.2, 134], [154.2, 128.6], [152.2, 122.2], [154.6, 110], [161.8, 98.4], [168.6, 93], [175.4, 86.8], [189.7, 82.2], [211, 82.4], [224.6, 86.2], [230, 90.2], [238.8, 97.8], [245, 109.4], [247.8, 122.2], [245.8, 128.4], [245.8, 134], [248.8, 138.5], [248.8, 219]];
+const ARCH_VINE = [[217, 82], [221, 82], [223, 88], [227, 93.5], [232, 95.5], [239, 95], [241.5, 98], [240, 103], [235, 104.6], [233, 105.4], [233.4, 113.5], [231.8, 114], [230.6, 105.4], [226, 101], [224.4, 97], [220.6, 95.4], [219, 90]];
+// The world behind the door, painted once: a night of violet and blue, a galaxy across it, many stars, a rose light where it meets the
+// water; it thins to nothing there, so the pond is still the picture's.
+let archWorld = null; const WORLD_BOX = [149, 80, 251, 178];
+function archSky(doc){
+  if(archWorld) return archWorld;
+  const b = WORLD_BOX, k = 3, c = doc.createElement('canvas'); c.width = (b[2] - b[0])*k; c.height = (b[3] - b[1])*k; const g = c.getContext('2d'); g.scale(k, k); g.translate(-b[0], -b[1]);
+  const hh = n => frac(Math.sin(n*127.1 + 311.7)*43758.5453);
+  const gr = g.createLinearGradient(0, b[1], 0, b[3]); gr.addColorStop(0, 'rgb(18,14,58)'); gr.addColorStop(0.45, 'rgb(46,30,112)'); gr.addColorStop(0.75, 'rgb(128,72,168)'); gr.addColorStop(0.9, 'rgb(236,150,196)'); gr.addColorStop(1, 'rgb(255,206,190)'); g.fillStyle = gr; g.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+  lighter(g);
+  for(let i = 0; i < 40; i++){ const u = i/39, x = 146 + 108*u + 9*(hh(i) - 0.5), y = 136 - 46*u + 16*(hh(i + 60) - 0.5); softLight(g, x, y, 6 + 8*hh(i + 9), ['190,110,255', '110,140,255', '255,130,215'][i % 3], 0.17); }   // the galaxy
+  for(let i = 0; i < 120; i++){ const x = b[0] + (b[2] - b[0])*hh(i + 0.3), y = b[1] + 74*Math.pow(hh(i + 200.7), 1.2), z = hh(i + 91); softLight(g, x, y, 0.45 + 0.65*z*z, z > 0.7 ? '255,236,214' : '226,228,255', 0.5 + 0.5*z); }
+  g.globalCompositeOperation = 'destination-out'; const low = g.createLinearGradient(0, 158, 0, b[3]); low.addColorStop(0, 'rgba(0,0,0,0)'); low.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = low; g.fillRect(b[0], 158, b[2] - b[0], b[3] - 158);
+  return archWorld = c;
+}
+// The orca who swims by behind the door, very far away: the grandmother orca herself and her grandchild, of the same glass, painted by her own
+// painter (whale, in ghosts.js) into ARCH_SWIM small pictures of one passage, each when it is first wanted and never more than one a frame;
+// then only those are drawn. (Her painter, and its large canvas, are let go once they are all made.)
+const ARCH_SWIM = 24, SWIM_PX = 144; let archSwim = null;
+function farOrca(g, doc, u, x, y, long, a){
+  if(!archSwim) archSwim = { pics: [], made: 0, c: null, paint: null };
+  const Q = archSwim, make = i => {
+    if(Q.pics[i] || !parts.ghostPainter) return !!Q.pics[i];
+    if(!Q.paint){ Q.paint = parts.ghostPainter(doc); Q.c = doc.createElement('canvas'); Q.c.width = Q.c.height = parts.LIVE_PX; }
+    Q.paint.whale(Q.c.getContext('2d'), 20 + 5*i/(ARCH_SWIM - 1), null);
+    const c = doc.createElement('canvas'); c.width = c.height = SWIM_PX; const z = c.getContext('2d'); z.imageSmoothingEnabled = true; z.imageSmoothingQuality = 'high'; z.drawImage(Q.c, 0, 0, SWIM_PX, SWIM_PX);
+    Q.pics[i] = c; if(++Q.made === ARCH_SWIM) Q.paint = Q.c = null;
+    return true; };
+  const f = clamp01(u)*(ARCH_SWIM - 1), i = Math.min(ARCH_SWIM - 2, Math.floor(f)), had = Q.made;
+  if(!make(i)) return; if(Q.made === had) for(let k = 0; k < ARCH_SWIM; k++) if(!Q.pics[k]){ make(k); break; }
+  if(a <= 0.01) return;
+  const put = (c, al) => { if(c && al > 0.01){ g.globalAlpha = al; g.drawImage(c, x - long/2, y - long*0.36, long, long); } }, q = f - i;
+  g.save(); put(Q.pics[i], a); if(Q.pics[i + 1]) put(Q.pics[i + 1], a*q); g.restore();
+}
+function archDoor(g, ph, m, pic, shut){
+  const A = NOWLIGHT.ARCH, a = m.a, v = m.voice || 0, door = a*shut*sstep(A.CURTAIN[0], A.CURTAIN[1], m.w)*(0.8 + 0.2*v); if(door <= 0.004) return;
+  const there = shut*a*sstep(A.WORLD[0], A.WORLD[1], m.w), b = WORLD_BOX, outline = () => { g.beginPath(); ARCH_OPEN.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
+  g.save(); outline(); g.clip();
+  if(there > 0.004 && m.doc){
+    g.globalAlpha = 0.94*there; g.drawImage(archSky(m.doc), b[0], b[1], b[2] - b[0], b[3] - b[1]); g.globalAlpha = 1;
+    // she swims by, once, very far away, her grandchild over her back; and a trace of them in the pond
+    const u = (m.w - A.ORCA[0])/(A.ORCA[1] - A.ORCA[0]);
+    if(u <= 0) farOrca(g, m.doc, 0, 0, 0, 1, 0);   // (her pictures, made one a frame before she comes)
+    else if(u < 1){ const x = 166 + 66*u, y = 134 - 7*Math.sin(Math.PI*u), al = there*sstep(0, 0.2, u)*(1 - sstep(0.8, 1, u));
+      lighter(g); softLight(g, x, y, 0.7*A.LONG, '170,130,255', 0.3*al); plain(g);
+      farOrca(g, m.doc, u, x, y, A.LONG, al);
+      g.save(); g.translate(x + 0.6*Math.sin(TAU*(2*ph)), 336 - y); g.scale(1, 0.24); lighter(g); softLight(g, 0, 0, 0.6*A.LONG, '190,140,255', 0.34*al); plain(g); g.restore(); }
+    // (the vine hangs in front)
+    g.save(); g.beginPath(); ARCH_VINE.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.clip(); g.globalAlpha = there; g.drawImage(pic, 215*pic.width/400, 80*pic.height/300, 28*pic.width/400, 36*pic.height/300, 215, 80, 28, 36); g.restore();
+  }
+  // the curtain: soft folds of light, drifting; full as the door opens, then thin enough to see through
+  lighter(g); const k = door*(1 - 0.72*there);
+  for(let j = 0; j < 5; j++){ const x = 158 + 21*j + 5*Math.sin(TAU*(ph + j*0.23)), w = 18 + 4*Math.sin(TAU*(ph + j*0.41));
+    g.save(); g.translate(x, 138); g.scale(1, 78/w); softLight(g, 0, 0, w, j % 2 ? '176,150,255' : '150,200,255', A.LIGHT*k*(0.3 + 0.09*Math.sin(TAU*(2*ph + j*0.37)))); g.restore(); }
+  for(const [w, al] of [[7, 0.1], [3, 0.2]]){ const gr = g.createLinearGradient(0, 150, 0, 216); gr.addColorStop(0, 'rgba(206,190,255,' + (al*door).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(206,190,255,0)');   // (light along the stone's edge)
+    g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); ARCH_OPEN.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  g.restore();
+  // ...and it falls on the steps before it
+  g.save(); g.translate(200, 249); g.scale(1, 0.22); softLight(g, 0, 0, 62, '190,165,255', 0.4*door); g.restore();
+  for(let j = 0; j < 5; j++){ const u = frac(ph + j/5), x = 168 + 64*frac(j*0.618) + 5*Math.sin(TAU*(ph + j*0.3)); softLight(g, x, 232 - 74*u, 1.8 + 0.7*Math.sin(j*2.1), '236,226,255', 0.75*door*Math.sin(Math.PI*u)); }   // specks of it, rising
+  plain(g);
+}
 const ARCH_POND = [152, 174, 248, 239];                   // the pond, as seen between its pillars
 const POND_LANTERNS = [[[98, 232], [103, 227], [111, 225.3], [119, 227], [124.5, 232], [121.5, 255], [118, 259], [112, 261], [103, 259.5], [100.5, 255]],
                        [[165.6, 208], [170, 205], [176, 204], [181, 205.3], [184.8, 209], [182.2, 226], [176, 229.2], [169.8, 227.6], [168, 225]],
@@ -1231,21 +1297,27 @@ const ALIVE = {
       softLight(g, x, 228 + y, 15, '255,190,90', a*(0.2 + 0.14*breathe));
       plain(g);
     } },
-  // a stone arch before a pond: its runes glow as the voice sings, and the pond seen through it ripples
+  // a stone arch before a pond: its runes glow as the voice sings, and the pond seen through it ripples; and once in its story they light
+  // one after another, from the foot of the pillars to the top, and the arch is a door into another world (archDoor)
   '24-stone-arch': {
     glow: { box: [120, 46, 280, 222], draw: function(g){ for(const q of RUNES){ g.beginPath(); g.ellipse(q[0], q[1], q[2], q[3], 0, 0, TAU); g.fill(); } g.fillRect(124, 139, 13.5, 80); g.fillRect(262, 139, 13, 80); } },
     paint: function(g, ph, m, c, pic){
-      const a = m.a, v = m.voice || 0;
+      const a = m.a, v = m.voice || 0, A = NOWLIGHT.ARCH, shut = 1 - sstep(A.SHUT[0], A.SHUT[1], m.w);
       waterRows(g, pic, ARCH_POND, ph, 1.1*a);
       g.save(); g.beginPath(); g.rect(ARCH_POND[0], ARCH_POND[1], ARCH_POND[2] - ARCH_POND[0], ARCH_POND[3] - ARCH_POND[1]); g.clip();   // (a box, not the pond's exact shape: that costs a phone twice as much)
       ripples(g, 231, 224, 1, ph, a, 3, 5, 46, 0.22); ripples(g, 190, 208, 1, ph + 0.4, 0.7*a, 2, 3, 30, 0.2);
       lighter(g); waterLight(g, 232, 203, 5, 3.2, 4, ph, 0.7*a, 0); plain(g);
       g.restore();
+      archDoor(g, ph, m, pic, shut);
       lighter(g);
       if(c.glow && a > 0.01){ const b = c.glow.box, w = b[2] - b[0], h = b[3] - b[1];
         g.save();
-        g.globalAlpha = 0.75*a*(0.06 + 0.94*v); g.drawImage(c.glow.sharp, b[0], b[1], w, h);   // the runes themselves...
-        g.globalAlpha = 0.42*a*v; g.drawImage(c.glow.soft, b[0], b[1], w, h);                  // ...and their halo
+        // the runes themselves, and their halo: by the voice, and each band of them, once its turn has come, by the door
+        const kx = c.glow.sharp.width/w, ky = c.glow.sharp.height/h, qx = c.glow.soft.width/w, qy = c.glow.soft.height/h, n = ARCH_BANDS.length - 1;
+        const lit = i => A.RUNE*shut*sstep(0, 1, ((m.w - A.RUNES[0])/(A.RUNES[1] - A.RUNES[0])*(n + 1.5) - i)/2.5), one = lit(0) === lit(n - 1);
+        for(let i = 0; i < (one ? 1 : n); i++){ const y1 = one ? b[3] : ARCH_BANDS[i], y0 = one ? b[1] : ARCH_BANDS[i + 1], l = lit(i), sharp = v + (1 - v)*l, dy = y0 - b[1], dh = y1 - y0;
+          g.globalAlpha = 0.75*a*(0.06 + 0.94*sharp); g.drawImage(c.glow.sharp, 0, dy*ky, w*kx, dh*ky, b[0], y0, w, dh);
+          g.globalAlpha = 0.42*a*sharp; g.drawImage(c.glow.soft, 0, dy*qy, w*qx, dh*qy, b[0], y0, w, dh); }
         g.restore(); }
       softLight(g, 131, 178, 50, '255,180,90', 0.26*a*v); softLight(g, 269, 178, 50, '255,180,90', 0.26*a*v);   // ...and warm the stone round them
       plain(g);
