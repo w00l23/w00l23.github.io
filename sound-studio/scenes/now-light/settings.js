@@ -286,15 +286,15 @@ const NOWLIGHT = {
       UNDER: { BUBBLES: 110, SMALL: 70, SIZE: [4, 34], RISE: [0.04, 0.1], LIGHT: 0.75, TINT: 0.42, MIRROR: 0.22, MIRROR_LIGHT: 0.7, GOLD: 0.45, MOONS: [[-0.62, 0.42, 64], [0.7, 0.55, 44]], MOON_RISE: 0.012 },   // ← with the ocean, the whole screen goes under water as your ocean world: this many bubbles (SMALL on a phone), this big (pixels), rising this fast (screens a second), this bright; and the sky deepened to purple this much. Each bubble, pink or gold (this many gold), mirrors a slice of the Nebula (this much of the screen across, this bright) and a few stars: ocean and space at once. MOONS: bubbles holding a moon (where, how big), rising this slowly
       SEA: { AT: 2.5, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-2.4, 1.9, -1.7, 0.3], FLOAT: 0.035, SONG: 1, SONG_S: 1.5, MOON_PATH: 1 },   // ← seconds after she comes, over how long, how bright; BOX: its place in her units (across, then up from just under her belly)
       SWIM: 0.9,          // its flukes sweep and its fin rolls: radians a second (about one stroke in seven seconds)
-      // The water whale: made of water (light rippling slowly inside it), and it leaves the sea behind it on the strip:
-      // ocean waves (rows of puffs along swells that keep their place as it swims on), bubbles rising, a breathing spout, drips
+      // One slow breath, once, while she is over her sea: she rises (this far, in her lengths) over UP seconds, stays, sinks back over DOWN;
+      // near the top a soft mist leaves her for OUT seconds. AFTER seconds later her grandchild does the same, smaller.
+      BREATH: { AT: 3.6, UP: 2, STAY: 0.8, DOWN: 2.6, RISE: 0.05, OUT: 1.8, MIST: 64, SIZE: [0.08, 0.15], LIGHT: 0.3, GO: [0.2, 0.7], WITH: 0.75, LIFE: [1.8, 2.8], CALF: { AFTER: 1.6, RISE: 0.035, MIST: 0.9 } },   // ← MIST: specks a second at its most; SIZE, LIGHT, GO, LIFE: each one's size, light, how fast it rises, how long it is there; WITH: carried along with her this much
+      // The water whale: it leaves the sea behind it on the strip: smooth ribbons of water that keep their place as it swims on (WAKE_FS),
+      // bubbles rising, drips
       WATER: {
-        WAVES: 3, WAVE_RATE: 56,    // ← rows of waves, and puffs a second in each
-        WAVE_LEN: 0.42, WAVE_AMP: 0.045, WAVE_GAP: 0.065, WAVE_Y: 0.07,   // ...a swell this long (in its lengths along the strip), this high, the rows this far apart (of its length)
-        WAVE_SIZE: [0.035, 0.05], WAVE_LIGHT: 0.6, WAVE_LIFE: [3.4, 4.4],   // ...each puff: this big, this bright, gone in this long
-        FOAM: 0.75,                 // ...the top row is foam: paler, brighter on the crests
+        WAVE_LEN: 0.42, WAVE_AMP: 0.036, WAVE_GAP: 0.06, WAVE_Y: 0.05,   // ← three ribbons, one behind another: a swell this long (in its lengths along the strip), this high, the ribbons this far apart, the first this high up
+        RIBBON: { BOX: [-1.75, -0.36, -0.12, 0.34], LIGHT: 1.5 },        // ...their place behind it (in its lengths: across, then up), how bright
         BUBBLES: 7, BUBBLE_SIZE: [0.03, 0.055], BUBBLE_RISE: [0.06, 0.11], BUBBLE_LIFE: [3, 4.2],   // ← bubbles a second, left behind it, rising slowly
-        SPOUT: 30, SPOUT_RISE: [0.26, 0.4], SPOUT_LIFE: [1.3, 1.8], SPOUT_BREATH: 0.6,   // a fan of mist from its blowhole, breathing (radians a second)
         DRIPS: 10,                  // drops a second, falling from its belly and fin
         AQUA: -0.03, DEEP: -1.4,    // its colour (see GHOST_FS: below 0 is water): born aqua, fading to deep sea blue
       },
