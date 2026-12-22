@@ -980,6 +980,75 @@ function chaseStep(beats, age){ return (beats || 0) - 1 + sstep(0, 1, (age === u
 // The wheel's turn: a point of it at (x, y), turned by t about its middle.
 function wheelAt(x, y, t){ const dx = x - WHEEL[0], dy = y - WHEEL[1], c = Math.cos(t), s = Math.sin(t); return [WHEEL[0] + dx*c - dy*s, WHEEL[1] + dx*s + dy*c]; }
 // The wheel's layers, made once from its cut: the rim and spokes without the cars, each car alone, and the legs (they stand in front and do not turn).
+// The whale moon bay. In the picture the tail stands out of the water; under the light it slips slowly under, the bay is quiet, the whale comes
+// up to breathe in the moonlight, and the tail rises where it was: at the beginning and the end of its story the card is its picture, just as it is.
+const BAY_TAIL = [[187.4, 180.9], [190, 183.7], [193, 185.1], [198, 186.5], [203, 187.6], [208, 188.9], [213, 190.7], [216.5, 192.1], [219.2, 194.2], [222, 192.7], [226, 190.9], [231, 189.2], [237, 188], [243, 187.4], [249, 186.7], [253, 185], [256.3, 182.9],
+  [256.5, 185], [255.3, 188], [253, 191.6], [250, 194.6], [245, 198.1], [240, 200.5], [235, 202.2], [230, 204], [226, 205.5], [223, 207.7], [221, 210.7], [220.3, 214], [220.3, 218], [221.4, 222], [223.1, 226], [224.6, 229], [214, 230.8], [203.4, 229],
+  [205.4, 224], [207.9, 218], [209.4, 213], [210.2, 210], [209.9, 207.6], [208, 205.4], [204, 203.4], [199, 201.4], [194.5, 198.2], [190.5, 194.7], [187.9, 190.6], [186.5, 186]];
+const BAY_DROPS = [[184.6, 180], [189, 181], [193, 183], [219, 192], [250, 184.4], [256.6, 181], [258.6, 184], [257, 200], [258.4, 219], [262, 224], [260, 230], [250, 232.6], [227, 233], [226, 250], [221, 262], [207, 262], [202, 250], [201, 233], [186, 232.6], [178.5, 229], [180, 222.5], [183.4, 218], [184, 200]];   // ...and all that comes off it: its drops, the foam at its foot, its shape in the water
+const BAY_LINE = 228.6, BAY_LANTERNS = [[72.8, 179, 0.7], [52.6, 215.6, 1], [380, 177.8, 0.65], [352.2, 196, 0.85]], BAY_BREATH = [276.5, 213];
+const BAY_STARS = [[131, 33], [196, 32], [156, 74], [259, 59], [105, 65], [296, 47], [164, 118], [236, 128], [318, 5], [140, 100]];
+// how wide the tail is (from x, to x) at its own height y
+function bayWide(y){ let a = 1e9, b = -1e9; for(let i = 0; i < BAY_TAIL.length; i++){ const p = BAY_TAIL[i], q = BAY_TAIL[(i + 1) % BAY_TAIL.length]; if((p[1] <= y) !== (q[1] <= y)){ const x = p[0] + (q[0] - p[0])*(y - p[1])/(q[1] - p[1]); a = Math.min(a, x); b = Math.max(b, x); } } return b > a ? [a, b] : null; }
+// how far down the tail is (0 where the picture has it, 1 under) with the light w of the way over
+function bayDown(w){ const Q = NOWLIGHT.WHALEBAY, ease = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; return ease((w - Q.SINK[0])/(Q.SINK[1] - Q.SINK[0])) - ease((w - Q.RISE[0])/(Q.RISE[1] - Q.RISE[0])); }
+function bayTail(doc, c){                                  // the tail alone, cut out along its edge
+  if(c.tail) return c.tail;
+  const k = c.fg.width/(c.box[2] - c.box[0]), ky = c.fg.height/(c.box[3] - c.box[1]), t = doc.createElement('canvas'); t.width = c.fg.width; t.height = c.fg.height;
+  const g = t.getContext('2d'); g.save(); g.setTransform(k, 0, 0, ky, -c.box[0]*k, -c.box[1]*ky); g.beginPath(); poly(g, BAY_TAIL); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c.fg, 0, 0); g.restore();
+  return c.tail = t;
+}
+// The water behind it: where the tail and its drops were, the card has only a soft fill; the picture's own water, from the open bay to the left, is
+// laid over that once, its edges soft (from: how far to the left each piece of it is taken); and
+// beside the moon's path, the path's own other side, turned round (from: null; low: how much lower
+// it is taken, clear of the rocks there).
+function bayWater(doc, back, bg){
+  const W = back.width, H = back.height, s = W/400, sy = H/300;
+  for(const [box, from, al, in_, out, low] of [[[174, 183.4, 246, 236], 58, 0.95, 0.14, 0.76], [[222, 183.4, 265, 235], 98, 0.95, 0.34, 0.84], [[242, 183.4, 267, 206], null, 1, 0.7, 0.86, 23], [[236, 200.5, 267, 236], null, 1, 0.6, 0.86, 0], [[194, 226, 236, 268], 52, 0.95, 0.16, 0.84]]){
+    const t = doc.createElement('canvas'), w = box[2] - box[0], h = box[3] - box[1]; t.width = Math.ceil(w*s); t.height = Math.ceil(h*sy); const g = t.getContext('2d');
+    if(from === null){ g.save(); g.translate(t.width, 0); g.scale(-1, 1); g.drawImage(back, (553 - box[2])*s, (box[1] + low)*sy, w*s, h*sy, 0, 0, t.width, t.height); g.restore(); }
+    else g.drawImage(back, (box[0] - from)*s, box[1]*sy, w*s, h*sy, 0, 0, t.width, t.height);
+    g.globalCompositeOperation = 'destination-in'; let gr = g.createLinearGradient(0, 0, t.width, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(in_, 'rgba(0,0,0,1)'); gr.addColorStop(out, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, t.width, t.height);
+    gr = g.createLinearGradient(0, 0, 0, t.height); gr.addColorStop(0, 'rgba(0,0,0,' + (box[1] < 200 ? 1 : 0) + ')'); gr.addColorStop(0.14, 'rgba(0,0,0,1)'); gr.addColorStop(0.84, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, t.width, t.height);
+    bg.save(); bg.setTransform(1, 0, 0, 1, 0, 0); bg.globalAlpha = al; bg.globalCompositeOperation = 'source-over'; bg.drawImage(t, box[0]*s, box[1]*sy); bg.restore(); t.width = t.height = 0;
+  }
+}
+function whaleBay(g, ph, m, c){
+  const Q = NOWLIGHT.WHALEBAY, a = m.a, w = m.w, gone = a*sstep(Q.STILL[0], Q.STILL[1], w)*(1 - sstep(Q.BACK[0], Q.BACK[1], w)), doc = m.doc || (typeof document !== 'undefined' ? document : null);
+  if(gone <= 0.004 || !doc || !c.fg){ thing(g, c, 0, 0, 0, 214, 229); return; }
+  const b = c.box, bw = b[2] - b[0], bh = b[3] - b[1], T = bayTail(doc, c), down = bayDown(w), dy = 53*down, L = BAY_LINE, lean = 0.05*down, rise = w > 0.5;
+  // what comes off the tail, as the picture has it, thinning out (the tail itself stands where it is meanwhile)
+  if(gone < 0.996) thing(g, c, 0, 0, 0, 214, 229, 1 - gone);
+  const up = bayWide(L - dy), mid = up ? (up[0] + up[1])/2 : 214, half = up ? (up[1] - up[0])/2 : 0;
+  const put = () => { g.translate(214, L + dy); g.rotate(lean); g.translate(-214, -L); g.drawImage(T, b[0], b[1], bw, bh); };
+  if(down < 0.985){
+    // its shape in the water, dark and broken by the ripples; then the tail, as much of it as is above
+    g.save(); g.globalAlpha = 0.34*gone; g.beginPath(); g.rect(b[0] - 6, L + 1, bw + 12, 40); g.clip(); g.translate(0.9*Math.sin(TAU*2*ph), L*1.62); g.scale(1, -0.62); put(); g.restore();
+    g.save(); g.beginPath(); g.moveTo(b[0] - 14, b[1] - 14); g.lineTo(b[2] + 14, b[1] - 14); g.lineTo(b[2] + 14, L); g.lineTo(mid + half + 1, L); g.quadraticCurveTo(mid, L + 1 + Math.min(3.4, half*0.2), mid - half - 1, L); g.lineTo(b[0] - 14, L); g.closePath(); g.clip(); put(); g.restore();
+  }
+  // the water round it: foam where it meets it, wider as the flukes go through; rings that go on opening after it is gone
+  const go = Math.min(1, 4*down*(1 - down)), wet = gone*(0.4 + 0.6*go)*(1 - sstep(0.93, 1, down))*Math.min(1, 0.35 + half/16);
+  lighter(g);
+  if(half > 0) for(let j = 0; j < 34; j++){ const u = 2*frac(j*0.618) - 1, x = mid + u*(half + 4), y = L - 0.6 + (1 + 2.4*frac(j*0.382))*Math.sqrt(Math.max(0, 1 - u*u)) + 0.4*Math.sin(TAU*(3*ph + j*0.37)), s = Math.pow(0.5 + 0.5*Math.sin(TAU*(3*ph + j*0.29)), 2); g.fillStyle = 'rgba(224,232,255,' + (wet*(0.12 + 0.6*s)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, y, 0.5 + 1.5*frac(j*0.73), 0.32 + 0.2*s, 0, 0, TAU); g.fill(); }
+  if(half > 0){ g.save(); g.translate(mid, L + 1.2); g.scale(1, 0.1); softLight(g, 0, 0, half + 8, '190,208,255', 0.3*wet); g.restore(); }
+  // drops running off the flukes: a few going down, more as it comes up
+  if(down < 0.97 && down > 0.004) for(let j = 0; j < 40; j++){
+    const x0 = 188 + 67*frac(j*0.618), e = bayWide(200) ? BAY_TAIL.reduce((q, p) => p[1] > 190 && Math.abs(p[0] - x0) < Math.abs(q[0] - x0) ? p : q, [1e9, 0]) : [x0, 200], y0 = e[1] + dy, room = L - y0; if(room < 3) continue;
+    const u = frac((5 + j % 3)*ph + j*0.382), y = y0 + room*u*u, al = gone*(rise ? 0.7 : 0.36)*(0.4 + 0.6*frac(j*0.27))*Math.min(1, 8*u)*(1 - 0.6*u), z = 0.2 + 0.18*frac(j*0.47); g.fillStyle = 'rgba(226,234,255,' + al.toFixed(3) + ')'; g.beginPath(); g.ellipse(x0, y, z, z*(1.4 + 3*u), 0, 0, TAU); g.fill(); }
+  plain(g);
+  ripples(g, 214, L + 1.5, 1, ph, gone*(0.26 + 0.3*go), 3, 8, 66, 0.17);
+  // the whale's breath: its back shows, dark in the moon's path, and a soft plume goes up and drifts off
+  const v = (w - Q.BREATH[0])/(Q.BREATH[1] - Q.BREATH[0]);
+  if(v > 0 && v < 1){
+    const x = BAY_BREATH[0], y = BAY_BREATH[1], back = a*sstep(0, 0.22, v)*(1 - sstep(0.6, 0.95, v)), h = 3.7*back;
+    g.save(); g.translate(x, y + 1.6); g.scale(1, 0.13); softLight(g, 0, 0, 21, '14,18,58', 0.8*back); g.restore();   // (its dark on the water)
+    ripples(g, x, y + 1, 1, ph + 0.4, 0.8*back, 2, 9, 30, 0.17);
+    g.save(); g.beginPath(); g.rect(x - 24, y - 12, 48, 12.4); g.clip(); const gr = g.createLinearGradient(0, y - 5, 0, y + 1); gr.addColorStop(0, 'rgba(58,74,150,' + back.toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(22,30,84,' + back.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(12,16,52,' + back.toFixed(3) + ')');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - 20, y + 1); g.quadraticCurveTo(x - 8, y - 1.5*h, x + 2, y - 0.86*h); g.quadraticCurveTo(x + 5, y - 1.2*h, x + 7, y - 0.62*h); g.quadraticCurveTo(x + 12, y - 0.3*h, x + 19, y + 1); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(226,232,255,' + (0.75*back).toFixed(3) + ')'; g.lineWidth = 0.55; g.beginPath(); g.moveTo(x - 14, y - 0.35*h); g.quadraticCurveTo(x - 6, y - 1.42*h, x + 2, y - 0.9*h); g.stroke(); g.restore();
+    g.globalCompositeOperation = 'screen'; for(let j = 0; j < 9; j++){ const q = (v - 0.2 - 0.018*j)/0.62; if(q <= 0 || q >= 1) continue; const e = 1 - Math.pow(1 - q, 2.4), sp = (j/8 - 0.5); softLight(g, x - 13 + 15*sp*e - 17*q, y - 3 - (8 + 2*j)*e, 1.4 + (3.6 + j)*e, '222,230,255', a*Q.MIST*Math.min(1, 3*q)*Math.pow(1 - q, 1.2)); } plain(g);
+  }
+}
 function wheelParts(doc, c){
   if(c.ride) return c.ride;
   const k = c.fg.width/(c.box[2] - c.box[0]), ky = c.fg.height/(c.box[3] - c.box[1]);
@@ -1496,6 +1565,22 @@ const ALIVE = {
     BRIDGE_MIRROR.forEach((q, j) => { g.save(); g.translate(q[0] + 0.8*Math.sin(TAU*(2*ph + j*0.3)), q[1]); g.scale(1, 1.3); softLight(g, 0, 0, 18*q[2], '255,150,60', a*(0.14 + 0.3*p)); g.restore(); });
     plain(g);
   } },
+  // a bay under a full moon: the whale's tail slips under, she breathes in the moonlight, and it rises again (whaleBay); the moon breathes with the
+  // voice, its path on the water glitters with the bass, the lanterns on the shore as candles do
+  '29-whale-moon-bay': {
+    cut: { box: [166, 176, 271, 274], wide: 4, grow: 1.2, rows: true, draw: function(g){ g.beginPath(); poly(g, BAY_DROPS); poly(g, BAY_TAIL); g.fill('nonzero'); }, back: bayWater },
+    paint: function(g, ph, m, c, pic){
+      const a = m.a, p = m.pulse;
+      if(a > 0.01){ waterRows(g, c.bg || pic, [262, 186, 294, 234], ph, 0.8*a); waterRows(g, c.bg || pic, [128, 236, 322, 297], ph, 1.3*a); }
+      whaleBay(g, ph, m, c);
+      if(a <= 0.01) return;
+      lighter(g);
+      softLight(g, 277.7, 132, 62, '206,204,255', a*(0.03 + 0.13*(m.voice || 0)));
+      for(let j = 0; j < 16; j++){ const y = 188 + 104*Math.pow(j/15, 1.15), s = Math.pow(0.5 + 0.5*Math.sin(TAU*(2*ph + j*0.618)), 2), x = 276.5 + (3 + 0.07*(y - 184))*Math.sin(TAU*(ph + j*0.382)), r = (3.5 + 0.05*(y - 184))*(0.7 + 0.5*s); g.save(); g.translate(x, y); g.scale(1, 0.24); softLight(g, 0, 0, r*1.7, '255,250,236', a*s*(0.3 + 0.5*p)); g.restore(); }
+      BAY_LANTERNS.forEach((q, j) => { const f = 0.8 + 0.2*Math.sin(TAU*(3*ph + j*0.31))*Math.sin(TAU*(ph + j*0.17)); softLight(g, q[0], q[1], 8*q[2], '255,214,140', 0.4*a*f); softLight(g, q[0], q[1], 30*q[2], '255,140,60', 0.3*a*f); });
+      plain(g);
+      twinkles(g, BAY_STARS, ph, 0.7*a, 0.6);
+    } },
   // the last ride: the wheel turns, very slowly, and a band of its bulbs steps round it on the beat; the carousel's lights
   // swell with the bass; snow falls, more after a drop; the lamps breathe; a few windows go out, or come on
   '28-last-ride': {
@@ -1951,6 +2036,7 @@ const MORE = {
   '25-lantern-pond': function(g, ph, m){ warmFlies(g, ph, m.a, [[60, 210, 34, 20, 2], [338, 214, 34, 20, 2]]); },
   '26-observatory': function(g, ph, m){ warmFlies(g, ph, m.a, [[140, 224, 34, 18, 2], [300, 240, 36, 20, 3]]); },
   '27-lantern-bridge': function(g, ph, m){ warmFlies(g, ph, m.a, [[172, 214, 30, 14, 1], [290, 226, 30, 18, 2], [60, 220, 30, 18, 1]]); },
+  '29-whale-moon-bay': function(g, ph, m){ warmFlies(g, ph, m.a, [[66, 204, 34, 20, 2], [362, 200, 26, 16, 1]]); },
   // the last ride: its snow, three depths, slow; after a drop, more of it for a while (fewer flakes on a phone)
   '28-last-ride': function(g, ph, m, c){ const a = m.a, small = !!(c && c.bg && c.bg.width <= 400);
     if(a <= 0.01) return;
@@ -2034,7 +2120,8 @@ function deepen(g, m){
 // A card cut in two for its story. pic: its picture, a canvas. Returns
 // { fg, bg, box }: the thing (cropped to its box, see-through round it), and
 // the picture without it (where it was, filled from what is beside it: row by
-// row if cut.rows, else from all round). Browser only.
+// row if cut.rows, else from all round; cut.back(doc, bg, its context) may mend
+// that further; cut.wide takes the whole box along with the thing). Browser only.
 function cutOut(doc, pic, cut){
   const W = pic.width, H = pic.height, s = W/400, sy = H/300;
   const mk = (w, h, read) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', read ? { willReadFrequently: true } : undefined)]; };
@@ -2052,7 +2139,10 @@ function cutOut(doc, pic, cut){
   if(cut.solid){ mg.save(); mg.setTransform(s, 0, 0, sy, 0, 0); mg.fillStyle = '#fff'; cut.solid(mg); mg.restore(); }   // ...and all of these, however bright
   const [fg, fgc] = mk(bw, bh);
   fgc.drawImage(pic, bx, by, bw, bh, 0, 0, bw, bh);
-  fgc.globalCompositeOperation = 'destination-in'; fgc.drawImage(mc, bx, by, bw, bh, 0, 0, bw, bh);
+  fgc.globalCompositeOperation = 'destination-in';
+  if(cut.wide) for(const [x, y, e] of [[bw, 0, cut.wide*s/bw], [0, bh, cut.wide*sy/bh]]){   // (the whole box, soft for so much at its edges: what is mended lies wholly under it)
+    const gr = fgc.createLinearGradient(0, 0, x, y); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(e, '#000'); gr.addColorStop(1 - e, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); fgc.fillStyle = gr; fgc.fillRect(0, 0, bw, bh);
+  } else fgc.drawImage(mc, bx, by, bw, bh, 0, 0, bw, bh);
   const [bg, bgc] = mk(W, H);
   bgc.drawImage(pic, 0, 0);
   bgc.globalCompositeOperation = 'destination-out';
@@ -2066,6 +2156,7 @@ function cutOut(doc, pic, cut){
   if(cut.rows) fillRows(pc, hw, hh, Math.max(2, Math.round(3*s)), Math.max(2, Math.round((cut.rows === true ? 3 : cut.rows)*sy)));
   heal(doc, patch);
   bgc.globalCompositeOperation = 'destination-over'; bgc.drawImage(patch, hx, hy);
+  if(cut.back) cut.back(doc, bg, bgc);                     // ...and what the card itself has to lay there
   mc.width = mc.height = patch.width = patch.height = 0;
   return { fg: fg, bg: bg, box: [bx/s, by/sy, (bx + bw)/s, (by + bh)/sy] };
 }
@@ -2360,6 +2451,12 @@ const LINES = {
     'L 114,190 114,155 124,155 125,190', 'L 87,182 87,153 96,153 96,180', 'L 302,180 302,155 311,155 311,180', 'L 173,178 173,138 179,138 179,178', 'L 221,170 221,133 227,133 227,170', 'L 264,174 264,139 269,139 269,174', '96,156 120,147 150,139 185,135', '96,170 112,165'
   ].concat(LANTERN(91.5, 148, 1), LANTERN(119.5, 148, 1.1), LANTERN(276, 149, 0.7), LANTERN(307.6, 148.5, 0.95),
     ['104,252 140,262 180,272 224,273 260,268 290,256 312,244', '126,272 160,279 200,283 240,279 268,272', 'L 115,245 115,274', 'L 173,250 173,284', 'L 221,250 221,281'], FOREST),
+  '29-whale-moon-bay': [
+    'O 277.7,132 23.2', 'L ' + BAY_TAIL.slice(0, 17).map(p => p.join(',')).join(' '), 'L ' + BAY_TAIL.slice(16, 33).map(p => p.join(',')).join(' '), 'L ' + BAY_TAIL.slice(34).concat([BAY_TAIL[0]]).map(p => p.join(',')).join(' '), '218.4,196 215,201 212.6,208 210,217',
+    'O 214,228 34,5', 'O 214,228.5 58,9', 'L 98,184 182,184', 'L 262,184 312,184', '92,165 104,168 116,172 128,164 142,166 158,175 178,182', '256,182 270,176 286,169 300,167 316,172',
+    'L 268,192 286,192', 'L 266,204 288,204', 'L 270,218 285,218', 'L 266,246 288,246', 'L 268,262 286,262', 'L 264,280 290,280',
+    '0,60 16,40 26,10 30,0', '26,20 58,26 84,32 112,46', '70,226 92,234 110,243', '60,232 72,262 78,300', '92,184 100,202 116,212', '292,197 306,188 318,176 322,150', '322,150 334,128 344,100 360,70 372,52', '316,210 334,204 352,204', '352,206 366,212 400,206'
+  ].concat(LANTERN(72.8, 179, 0.7), LANTERN(52.6, 215.6, 1), LANTERN(380, 177.8, 0.65), LANTERN(352.2, 196, 0.85)),
   '28-last-ride': [
     'O 261,151.3 50.3', 'O 259.5,151.5 34', 'L 258.5,151.5 258.5,101', 'L 258.5,151.5 308,135', 'L 258.5,151.5 291,192', 'L 258.5,151.5 226,192', 'L 258.5,151.5 213,135',
     'L 257,151 230.5,211.5', 'L 259.5,151 277.5,220.5', 'L 240,204 276,204 276,214 240,214 240,204',
@@ -2498,6 +2595,7 @@ const PICTURES = [
   '26-observatory',
   '27-lantern-bridge',
   '28-last-ride',
+  '29-whale-moon-bay',
 ];
 const PAINTED_SPOTS = { stars: [[92, 70], [196, 92], [286, 132], [150, 54], [262, 80]], bee: [[104, 196], [322, 236], [66, 44], [214, 150]], ocean: [[286, 196], [236, 228], [330, 262], [96, 210]], butterfly: [[120, 90], [300, 70], [340, 170], [60, 150]], guitar: [[290, 110], [322, 70], [110, 214], [214, 150]] };
 const PICTURE_PACK = 'now-light-frames.js';   // their pixels, as data URLs: window.NOW_LIGHT_FRAMES[name]
@@ -2520,5 +2618,5 @@ function pictureOrder(film, at){
 
 Object.assign(parts, { STILL, paintPhoto, fitPhoto, wordsLayout, wordIn, paintWords, wordsMoving, chaseStep, ALIVE, MORE, traceAt, goldAt, smartLines, moveAt, storyFrom,
                        STILL_PART, paintCard, deepen, cutOut, glowOut, insideBox, LINES, strokePoints, neonDraw, brightSpots, sparkle, popLevel, PAINTED, PICTURES,
-                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder, rowBoatAt, BOAT_BOX, pondFishAt, FISH_LONG });
+                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder, rowBoatAt, BOAT_BOX, pondFishAt, FISH_LONG, bayDown, BAY_TAIL });
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);
