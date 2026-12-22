@@ -781,6 +781,65 @@ const POND_LANTERNS = [[[98, 232], [103, 227], [111, 225.3], [119, 227], [124.5,
                        [[277.4, 216], [282, 212], [288, 210.8], [294, 212.3], [298.6, 217], [296, 235], [293.6, 237.4], [288, 238.3], [281.6, 236.6], [279.4, 234]],
                        [[222.6, 191], [226, 188.3], [229, 187.5], [232.4, 188.4], [235.6, 191], [233.6, 201], [229, 202.8], [224.6, 201]]];
 const POND_BOXES = POND_LANTERNS.map(P => boxOf(P, 1));
+// The fish of light under the lanterns: a long-finned koi seen from above, all of it light in the water (nothing of it is painted over the
+// picture: it is only added to it). Its way, in the card's units: out of the dark on the left, under the lanterns, round, and up to the mirrored Milky Way.
+const FISH_WAY = [[-60, 232], [-8, 240], [44, 252], [96, 270], [148, 276], [198, 270], [248, 278], [292, 270], [306, 250], [284, 234], [254, 223], [228, 212], [211, 201], [203, 191], [199, 183]];
+const FISH_FLAT = 0.56, FISH_LONG = 62, FISH_START = 0.27;   // how flat the pond lies; its length without its tail; how much of its way is already behind it as it comes
+const FISH_WIDE = [[0, 0.1], [0.03, 0.42], [0.1, 0.74], [0.2, 0.96], [0.32, 1], [0.48, 0.84], [0.66, 0.54], [0.84, 0.27], [1, 0.17]];
+const FISH_MARKS = [[0.09, 0.05, 4.2, 3.4], [0.31, 0.42, 7.4, 5], [0.42, -0.5, 5, 3.4], [0.63, 0.15, 6.4, 3.2], [0.86, 0, 3.6, 1.6]];   // its amber patches: how far down its back, to which side, how long and wide
+let fishWay = null;
+const fishSize = y => Math.max(0.16, Math.min(1.36, (y - 170)/74));
+function fishTable(){                                       // its way in small steps, measured in its own lengths (it is smaller farther off, so a step there is longer)
+  if(fishWay) return fishWay;
+  const P = [], n = 420; let s = 0, t = 0;
+  for(let i = 0; i <= n; i++){ const q = along(FISH_WAY, i/n), k = fishSize(q[1]); if(i){ const b = P[i - 1], d = Math.hypot(q[0] - b[0], (q[1] - b[1])/FISH_FLAT); s += d/k; t += d/Math.pow(k, 0.3); } P.push([q[0], q[1], k, s, t]); }   // (t: when it is there; it glides nearly evenly over the card, a little slower far off)
+  return fishWay = P;
+}
+// Where the fish is at u 0..1 of its story: at(s, side) is the place on the card s behind its nose and side across it (its own units).
+function pondFishAt(u, ph){
+  const T = fishTable(), all = T[T.length - 1][3], when = T[T.length - 1][4]*(FISH_START + (1 - FISH_START)*Math.max(0, Math.min(1, u))), beat = TAU*NOWLIGHT.POND.BEATS*ph;
+  const spot = s => { s = Math.max(0, Math.min(all - 0.01, s)); let a = 0, b = T.length - 1; while(b - a > 1){ const c = (a + b) >> 1; if(T[c][3] <= s) a = c; else b = c; }
+    const p = T[a], q = T[b], f = (s - p[3])/Math.max(1e-6, q[3] - p[3]), dx = q[0] - p[0], dy = (q[1] - p[1])/FISH_FLAT, l = Math.hypot(dx, dy) || 1; return [p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f, p[2] + (q[2] - p[2])*f, dx/l, dy/l]; };
+  let hi = 1; while(hi < T.length - 1 && T[hi][4] < when) hi++;
+  const head = T[hi - 1][3] + (T[hi][3] - T[hi - 1][3])*Math.max(0, Math.min(1, (when - T[hi - 1][4])/Math.max(1e-6, T[hi][4] - T[hi - 1][4])));
+  const at = (s, side) => { const q = spot(head - s), v = s/FISH_LONG, sw = (0.5 + 4.6*v*v/(1 + 0.35*v*v))*Math.sin(beat - 3.6*v) + (side || 0);   // (the stroke runs down it, wider toward its tail)
+    return [q[0] - q[4]*sw*q[2], q[1] + q[3]*sw*q[2]*FISH_FLAT, q[2]]; };
+  return { at: at, size: spot(head)[2], beat: beat };
+}
+// Draws it; back comes where its middle is and how much of it there is (the lanterns it passes under greet it).
+function pondFish(g, ph, m){
+  const Q = NOWLIGHT.POND, u = (m.w - Q.FISH[0])/(Q.FISH[1] - Q.FISH[0]), a = m.a*sstep(0, 0.14, u)*(1 - sstep(0.86, 1, u)); if(a <= 0.004) return null;
+  const F = pondFishAt(u, ph), at = F.at, mid = at(FISH_LONG*0.35, 0), lit = a*Q.LIGHT*(0.82 + 0.18*(m.voice || 0)), rgba = (c, v) => 'rgba(' + c + ',' + Math.min(1, v*lit).toFixed(3) + ')';
+  const wide = v => { let i = 1; while(i < FISH_WIDE.length - 1 && FISH_WIDE[i][0] < v) i++; const p = FISH_WIDE[i - 1], q = FISH_WIDE[i]; return 8.4*(p[1] + (q[1] - p[1])*Math.max(0, Math.min(1, (v - p[0])/(q[0] - p[0])))); };
+  const blot = (r, v) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, 'rgba(255,174,88,' + v.toFixed(3) + ')'); gr.addColorStop(0.6, 'rgba(255,104,36,' + (0.92*v).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,100,50,0)'); g.fillStyle = gr; g.fillRect(-r, -r, 2*r, 2*r); };
+  const line = pts => { g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0])/2, (pts[i][1] + pts[i + 1][1])/2); const z = pts[pts.length - 1]; g.lineTo(z[0], z[1]); };
+  const fade = (p, q, ...c) => { const gr = g.createLinearGradient(p[0], p[1], q[0], q[1]); c.forEach((v, i) => gr.addColorStop(i/(c.length - 1), v)); return gr; };
+  g.save(); g.lineCap = g.lineJoin = 'round'; const glow = () => { g.globalCompositeOperation = 'screen'; }; glow();   // (screened, not summed: over a lantern's own light on the water it does not burn out)
+  // its light in the water round it
+  for(const [s, r, v, c] of [[14, 34, 0.26, '110,130,255'], [36, 40, 0.26, '130,100,255'], [66, 36, 0.2, '100,96,240']]){ const p = at(s, 0); g.save(); g.translate(p[0], p[1]); g.scale(1, 0.6); softLight(g, 0, 0, r*p[2], c, v*lit); g.restore(); }
+  // a fin: rays from a root out to a trailing edge, thin as silk between them
+  const fin = (rays, c, v) => { const root = rays[0][0], mid_ = rays[rays.length >> 1], tip = mid_[mid_.length - 1];
+    g.beginPath(); line(rays[0]); const ends = rays.map(r => r[r.length - 1]); ends.slice(1).forEach((q, i) => g.quadraticCurveTo((ends[i][0] + q[0])/2 + (q[0] - root[0])*0.05, (ends[i][1] + q[1])/2 + (q[1] - root[1])*0.05, q[0], q[1])); rays[rays.length - 1].slice().reverse().forEach(q => g.lineTo(q[0], q[1])); g.closePath();
+    g.fillStyle = fade(root, tip, rgba(c, 0.46*v), rgba(c, 0.3*v), rgba(c, 0.02*v)); g.fill();
+    g.strokeStyle = fade(root, tip, rgba('244,236,255', 0.22*v), rgba(c, 0.16*v), rgba(c, 0)); g.lineWidth = 0.4*F.size; g.beginPath(); rays.forEach(line); g.stroke(); };
+  // its tail: two long veils, the middle of it short; and the two pairs of fins, opening and closing slowly
+  { const L = FISH_LONG, rays = []; for(let j = 0; j <= 8; j++){ const r = j/4 - 1, far = 19 + 26*Math.pow(Math.abs(r), 0.7), pts = []; for(let i = 0; i <= 5; i++){ const q = i/5; pts.push(at(L - 3 + far*q, r*(1.2 + 19*Math.pow(q, 0.8)) + 2.2*q*Math.sin(F.beat - 3.6 - 2.4*q + 0.7*r))); } rays.push(pts); } fin(rays.slice(0, 5), '176,150,255', 1.2); fin(rays.slice(4), '176,150,255', 1.2); }
+  for(const [s, w, len, back, v] of [[16, 6.6, 21, 0.8, 0.85], [37, 5, 12, 1.05, 0.65]]) for(const d of [-1, 1]){ const open = 0.16*Math.sin(TAU*2*ph + (d > 0 ? 0.5 : 0) + s), rays = [];
+    for(let j = 0; j <= 4; j++){ const an = back + open - 0.62 + 0.3*j, l = len*(1 - 0.11*j), pts = []; for(let i = 0; i <= 3; i++){ const q = i/3; pts.push(at(s + j*0.7 + l*q*Math.sin(an + 0.35*q), d*(w - 1 + l*q*Math.cos(an + 0.35*q)))); } rays.push(pts); } fin(rays, '206,190,255', v); }
+  // its body: pearl, warmer at its head; soft at its edge, bright down its back
+  const n = 16, left = [], right = [], spine = []; for(let i = 0; i <= n; i++){ const v = i/n, w = wide(v); left.push(at(v*FISH_LONG, w)); right.push(at(v*FISH_LONG, -w)); spine.push(at(v*FISH_LONG, 0)); }
+  const body = () => { g.beginPath(); line(left.concat(right.slice().reverse())); g.closePath(); }, h = spine[0], t = spine[n];
+  body(); g.strokeStyle = rgba('170,160,255', 0.09); g.lineWidth = 5*F.size; g.stroke(); g.lineWidth = 2.2*F.size; g.stroke();
+  body(); g.fillStyle = fade(h, t, rgba('240,220,226', 0.5), rgba('206,190,250', 0.42), rgba('170,150,250', 0.34)); g.fill();
+  g.save(); body(); g.clip();
+  for(const [v, side, l, w] of FISH_MARKS){ const p = at(v*FISH_LONG, side*wide(v)), q = at(v*FISH_LONG + 3, side*wide(v)), an = Math.atan2(q[1] - p[1], q[0] - p[0]); g.save(); g.translate(p[0], p[1]); g.rotate(an); g.scale(1, w/l); plain(g); blot(l*1.2*p[2], 0.95*lit); g.restore(); }   // its amber patches
+  g.restore();
+  for(const [w, v] of [[3.6, 0.1], [1.1, 0.26]]){ g.strokeStyle = fade(h, t, rgba('255,240,220', 0.5*v), rgba('255,248,236', v), rgba('214,204,255', 0.5*v)); g.lineWidth = w*F.size; g.beginPath(); line(spine.slice(2, -1)); g.stroke(); }   // (lit from inside)
+  // the light it leaves behind: small stars, sinking away
+  for(let j = 0; j < 7; j++){ const q = frac(ph*2 + j/7), p = at(FISH_LONG + 6 + 64*q, 11*Math.sin(j*2.4 + 2*q)); softLight(g, p[0], p[1], (1.1 + 1.1*frac(j*0.618))*p[2] + 0.3, '236,226,255', 0.9*lit*Math.sin(Math.PI*q)); }
+  g.restore();
+  return { x: mid[0], y: mid[1], a: a };
+}
 const POND_RISE = [[150, 172, 0.8, 0], [252, 170, 0.95, 1.6], [196, 172, 0.7, 3.2]];   // the lanterns a big drop lets go: from where on the water, their size, and how many seconds after it
 // The observatory's dome. In the picture its curved shutter stands a little way open; while the light is on the card the shutter glides
 // aside over the round of the dome (its foot goes far, its top hardly moves), more stars show, a brass telescope stands in the opening
@@ -1385,18 +1444,20 @@ const ALIVE = {
       softLight(g, 131, 178, 50, '255,180,90', 0.26*a*v); softLight(g, 269, 178, 50, '255,180,90', 0.26*a*v);   // ...and warm the stone round them
       plain(g);
     } },
-  // lanterns on a pond: the near ones bob, each in its own time; a big drop lets a few small ones go, and they rise, slowly
+  // lanterns on a pond: the near ones bob, each in its own time; a fish of light swims under them (pondFish); a big drop lets a few small ones go, and they rise, slowly
   '25-lantern-pond': {
     cut: { box: [94, 184, 302, 273], grow: 2, rows: true, draw: function(g){ g.beginPath(); POND_LANTERNS.forEach(P => poly(g, P)); g.fill(); } },
     paint: function(g, ph, m, c){
       const a = m.a, p = m.pulse;
       if(a <= 0.01){ thing(g, c, -(c.near || 0), 0, 0, 200, 230); return; }
+      const fish = pondFish(g, ph, m);                      // (under the lanterns: they are drawn over it)
       POND_BOXES.forEach((b, j) => {
         const x = (b[0] + b[2])/2, foot = b[3], r = (b[2] - b[0])/2, dy = c.fg ? a*(0.5 + 0.11*r)*Math.sin(TAU*(2*ph + j*0.23)) : 0, dx = c.fg ? a*0.5*Math.sin(TAU*(ph + j*0.4)) : 0;
+        const hi = fish ? NOWLIGHT.POND.GREET*fish.a*Math.exp(-(Math.pow(fish.x - x, 2) + Math.pow((fish.y - foot)*1.7, 2))/900) : 0;
         ripples(g, x, foot - 2, 1, ph + j*0.2, 0.8*a, 2, r*0.9, r*2.9, 0.2);
         if(c.fg) piece(g, c, b, dx, dy, 1);
         lighter(g);
-        softLight(g, x + dx, foot - 1.1*r + dy, r*(2 + 0.4*p), '255,150,60', a*(0.16 + 0.22*p + 0.06*Math.sin(TAU*(ph + j*0.3))));
+        softLight(g, x + dx, foot - 1.1*r + dy, r*(2 + 0.4*p), '255,150,60', a*(0.16 + 0.5*hi + 0.22*p + 0.06*Math.sin(TAU*(ph + j*0.3))));
         for(let k = 0; k < 4; k++){ const wd = r*(0.8 - 0.1*k)*(0.6 + 0.4*Math.sin(TAU*(2*ph + k*0.27 + j*0.2))); g.fillStyle = 'rgba(255,206,120,' + (a*(0.3 - 0.06*k)).toFixed(3) + ')'; g.fillRect(x - wd, foot + 3 + k*r*0.36, wd*2, 1.2); }
         plain(g);
       });
@@ -2459,5 +2520,5 @@ function pictureOrder(film, at){
 
 Object.assign(parts, { STILL, paintPhoto, fitPhoto, wordsLayout, wordIn, paintWords, wordsMoving, chaseStep, ALIVE, MORE, traceAt, goldAt, smartLines, moveAt, storyFrom,
                        STILL_PART, paintCard, deepen, cutOut, glowOut, insideBox, LINES, strokePoints, neonDraw, brightSpots, sparkle, popLevel, PAINTED, PICTURES,
-                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder, rowBoatAt, BOAT_BOX });
+                       PAINTED_SPOTS, PICTURE_PACK, SCENES, sceneOf, pictureOrder, rowBoatAt, BOAT_BOX, pondFishAt, FISH_LONG });
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);
