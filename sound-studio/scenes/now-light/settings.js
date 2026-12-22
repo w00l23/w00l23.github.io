@@ -243,8 +243,9 @@ const NOWLIGHT = {
       WISP: 0.3,          // ...and how much of that shows while he is whole (he is painted: horse, cape and man)
       BODY: 1,            // how bright the painting of him is
       HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
-      ROAD: { AT: 1, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -2.4, 0.4] },   // ← for a moment the tape under it becomes its road: red nebula and
-      // embers, its own glowing hoofprints cooling behind it. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units)
+      ROAD: { AT: 1, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -3.6, 0.5], STEPS: 96,   // ← for a moment the tape under it becomes its road: slow lava laid
+        BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
+      // and this much more glow in its seams and hot spots at a full bass (up over the first of BASS_S, down over the second)
       FOAL: { SIZE: 0.56, AT: [0.38, -0.04], STRIDE: 1.3 },   // ← its foal, of the same red glass, running beside it: this big (of it), where (its units), strides a second
       // The flame horse: no rider now. A shadow of a horse (its body dark, an ember edge), a mane of fire, and a long tail of fire
       // that it leaves on the strip behind it: puffs of fire off its tail's tip, flame orange as they are born, burning red and on into rose smoke.
@@ -295,7 +296,7 @@ const NOWLIGHT = {
       // FLOAT: the cards ride its swells this far (in her lengths); SONG: the swells grow this much in the song's louder parts,
       // eased over SONG_S seconds (a passage, never a beat); MOON_PATH: how bright the moon's path on the water is.
       UNDER: { BUBBLES: 110, SMALL: 70, SIZE: [4, 34], RISE: [0.04, 0.1], LIGHT: 0.75, TINT: 0.42, MIRROR: 0.22, MIRROR_LIGHT: 0.7, GOLD: 0.45, MOONS: [[-0.62, 0.42, 64], [0.7, 0.55, 44]], MOON_RISE: 0.012 },   // ← with the ocean, the whole screen goes under water as your ocean world: this many bubbles (SMALL on a phone), this big (pixels), rising this fast (screens a second), this bright; and the sky deepened to purple this much. Each bubble, pink or gold (this many gold), mirrors a slice of the Nebula (this much of the screen across, this bright) and a few stars: ocean and space at once. MOONS: bubbles holding a moon (where, how big), rising this slowly
-      SEA: { AT: 2.5, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-2.4, 1.9, -1.7, 0.3], FLOAT: 0.035, SONG: 1, SONG_S: 1.5, MOON_PATH: 1 },   // ← seconds after she comes, over how long, how bright; BOX: its place in her units (across, then up from just under her belly)
+      SEA: { AT: 2.5, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-2.4, 1.9, -1.7, 0.3], FLOAT: 0.035, SONG: 1, SONG_S: 1.5, MOON_PATH: 1, STEPS: 96 },   // ← seconds after she comes, over how long, how bright; BOX: its place in her units (across, then up from just under her belly)
       SWIM: 0.9,          // its flukes sweep and its fin rolls: radians a second (about one stroke in seven seconds)
       // One slow breath, once, while she is over her sea: she rises (this far, in her lengths) over UP seconds, stays, sinks back over DOWN;
       // near the top a soft mist leaves her for OUT seconds. AFTER seconds later her grandchild does the same, smaller.
