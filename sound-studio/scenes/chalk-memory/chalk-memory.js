@@ -7,16 +7,22 @@
 // What the song does:
 //   the scene keeps a beat of its own (see pulse): the page's tempo, set right by each kick it hears. On it
 //   a drawing draws itself, a stroke a beat. Which drawing is the song's feeling: tender is a heart, big and
-//   bright is a star, heavy is a crow, quiet and airy is a dandelion (see feeling(), below), and one that has
-//   been on the film a lot waits for the others. The last is rubbed out before the next is begun;
+//   bright is a star, heavy is a crow, quiet and airy is a dandelion, a voice that carries a full song is a
+//   plane (see feeling(), below), and one that has been on the film a lot waits for the others;
+//   the forms make each other (see birth()): the last drawing's own line lets go, bends, and is the next, a
+//   stroke a beat; the many come together as the next big one; the first is born at the singer's microphone;
+//   and as she walks away her strokes leave her, turn from violet to chalk, and are a drawing. The film is never
+//   empty between them. The plane is born tiny and far off, and comes near, slowly;
 //   a BIG beat (a kick well over the song's usual kick, or a chorus landing) and the one drawing breaks: its
 //   own lines come apart, fly out, and bend into many small ones: a heart into hearts, a crow into a flock, a
 //   star into stars, a dandelion into its seeds. They are small and far out; the middle stays open;
-//   the song calms, and on a beat they flow back, each to its own piece of the line, and the shape is whole;
+//   the song calms, and on a beat they come together, each a piece of the next drawing's line, and it is whole;
 //   in a chorus a big white brush sweeps across behind the chalk: heavy where it lands, dry where it leaves;
 //   the bass is the chalk's glow: it swells and thins with the bass (against the song's own usual bass), and a
 //   kick lifts it for half a second. Every kick also presses the chalk: the line is a little thicker;
-//   the singer sways a beat to each side, and when the voice is strong his free arm opens;
+//   the singer sways a beat to each side. The microphone is close at his mouth while the voice is there, and comes
+//   down for a breath; on a long, strong note his head goes back; his free hand is open, out wide, on his heart or
+//   at rest, a line of the song each; and he turns to her when she is by him (see stepHim);
 //   she walks in as the song begins, a step to a beat, and stands and listens; puts her hair right; goes to him,
 //   and all the way round him, her hand on his shoulder as she passes; stays by him; crosses the stage, looks at
 //   the words, and goes to him again (see STORY). Part way through the song she walks away and her strokes leave
@@ -55,7 +61,9 @@ const C = {
   BEAT_S: [0.6, 1.2],             // a stroke is begun on a beat: a faster song's beat is doubled until it is this long, and never longer
   STROKE: 0.86,                   // ...and takes this much of it: the hand lifts, and is ready for the next
   REST_BEATS: 16,                 // a finished drawing rests this long before the next is begun
-  RUB_S: 1.3, RUB_BEATS: 2,       // a drawing is rubbed out over this long; the next is begun this many beats after (so never one over the other)
+  RUB_S: 1.3,                     // what is left of a drawing fades over this long
+  CUT: 18, CUT_SMALL: 14,         // a drawing is made into the next one in this many pieces of its line (a phone: SMALL)
+  FAR: 0.11, NEAR_BEATS: 9,       // the plane is born this small, far away, and takes this many beats to come near
   SMUDGE: 0.17,                   // how much of the one drawing is left while it is out as many
   BOIL_HZ: 5,                     // the line's shake: a new hand this many times a second
   LINE: 0.0066,                   // the chalk's width at its fullest, as a share of the glass's short side (never under 2.3 px)
@@ -77,7 +85,7 @@ const C = {
   CHORUS_S: [6, 32], RISE_S: 8,   // a chorus is never shorter than the first (nor are two nearer than it) nor longer than the second; and the song has to have risen into it within RISE_S
   USUAL_S: 45, SWING: 0.16, HEAVY: 0.1,   // the song's usual mix of its three bands settles over this long; a band leads fully at half SWING over its usual share; the bass has taken over at HEAVY over its own
   MISSED: 0.6, MISSED_S: 60,      // a drawing not seen for MISSED_S is wanted this much more
-  TIRED: 0.9,                     // ...and one that has had more than its quarter of the song is wanted less, down to this much less at half of it
+  TIRED: 0.9,                     // ...and one that has had more than a quarter of the song is wanted less, down to this much less at half of it
   QUIET: 0.6, QUIET_HOLD_S: 1.6,  // calm: the loudness under this share of the song's own loud, for this long
   END_S: 18, END_MIN_S: 50,       // the ending: this much of the song is left (a shorter clip has no ending)
   SWEEP_BEATS: 8,                 // a chorus: a white sweep this often, one on the glass at a time
@@ -100,6 +108,8 @@ const C = {
   STORY_BEATS: { listen: 5, hair: 7, hold: 6, lean: 8, words: 7 },   // ...and for how many beats (a walk takes the steps it takes)
   // ---- the singer ----
   HIM_AT: 0.2, HIM_AT_SMALL: 0.29,   // where he stands, across the glass
+  LINE_BEATS: 8,                  // a line of his song: then his free hand does the next thing, and after every second line he takes a breath
+  HIS: ['open', 'heart', 'open', 'rest', 'wide', 'heart'],
   HIM_HZ: 12,                     // his lines follow his sway so many times a second
   LEAVE_AT: 0.36, AWAY_S: 20,     // she leaves this far into the song (not in a chorus), and is gone for this long at least
   BACK_AT: 0.66, BACK_BY: 0.86,   // she is back with the first chorus this far into the song; and by the second if none came
@@ -204,15 +214,28 @@ function shapes(){
   const ring = []; for(let i = 0; i <= 9; i++){ const g = i/9*Math.PI*2.1; ring.push([head[0] + Math.cos(g)*0.07, head[1] + Math.sin(g)*0.07]); }
   const dandelion = [S([[-0.12, 0.98], [-0.05, 0.5], [0.04, 0.05], head]), S([[-0.05, 0.62], [-0.32, 0.5], [-0.52, 0.3], [-0.3, 0.44], [-0.05, 0.56]]), S(ring), spokes(0, 6), spokes(6, 11)];
   const seed = [S([[0.06, 0.95], [0.0, 0.5], [0.0, 0.0]]), X([[0, 0], [-0.55, -0.6], [0, 0], [-0.2, -0.88], [0, 0], [0.2, -0.88], [0, 0], [0.55, -0.6]])];
+  // a small old plane with two wings, seen from the front, coming; `p`: how its propeller stands
+  const loop = (cx, cy, rx, ry, a0, turns) => { const a = []; for(let i = 0; i <= 14; i++){ const g = a0 + i/14*6.283*turns; a.push([cx + Math.cos(g)*rx, cy + Math.sin(g)*ry]); } return a; };
+  const plane = p => [
+    S([[0.0, -0.36], [-0.6, -0.4], [-1.18, -0.47], [-1.27, -0.43], [-1.17, -0.39], [-0.6, -0.31], [0.0, -0.27], [0.6, -0.31], [1.17, -0.39], [1.27, -0.43], [1.18, -0.47], [0.6, -0.4], [0.0, -0.36]]),   // the upper wing
+    S(loop(0, 0.02, 0.2, 0.21, -1.9, 1.06)),                                                                                                                                                             // its round nose
+    S([[-0.19, 0.1], [-0.6, 0.1], [-0.98, 0.05], [-1.05, 0.09], [-0.97, 0.13], [-0.58, 0.18], [-0.15, 0.18]]), S([[0.19, 0.1], [0.6, 0.1], [0.98, 0.05], [1.05, 0.09], [0.97, 0.13], [0.58, 0.18], [0.15, 0.18]]),   // the lower wings
+    X([[-0.84, -0.36], [-0.74, 0.07], [-0.36, -0.33], [-0.3, 0.1], [-0.13, -0.29], [-0.11, -0.16]]), X([[0.84, -0.36], [0.74, 0.07], [0.36, -0.33], [0.3, 0.1], [0.13, -0.29], [0.11, -0.16]]),           // the struts
+    S([[-0.09, 0.22], [-0.25, 0.46], [-0.3, 0.52], [-0.29, 0.64], [-0.22, 0.65], [-0.2, 0.53], [-0.25, 0.47], [0.25, 0.47], [0.2, 0.53], [0.22, 0.65], [0.29, 0.64], [0.3, 0.52], [0.25, 0.46], [0.09, 0.22]]),   // its wheels
+    X([[Math.cos(p)*0.34, 0.02 + Math.sin(p)*0.34], [-Math.cos(p)*0.34, 0.02 - Math.sin(p)*0.34]]),                                                                                                     // the propeller
+  ];
+  const planeS = [S([[-1, -0.16], [-0.4, -0.06], [0, -0.04], [0.4, -0.06], [1, -0.16], [0.4, 0.04], [0, 0.08], [-0.4, 0.04], [-1, -0.16]]), S(loop(0, 0.04, 0.17, 0.17, 0, 1.04)), X([[-0.24, 0.42], [-0.08, 0.2], [0.08, 0.2], [0.24, 0.42]])];
   const spark = [X([[0, -1], [0, 1]]), X([[-0.72, 0], [0.72, 0]])];
   const big = (def, seed, twice) => drawing(def, { seed: seed, step: 0.035, shake: 0.011, boil: 0.0035, hands: 3, twice: twice });
   const little = (def, seed) => drawing(def, { seed: seed, step: 0.11, shake: 0.024, boil: 0.011, hands: 3 });
   const T = { heart: big(heart, 1, true), crow: big(crow, 2), star: big(star, 3), dandelion: big(dandelion, 4),
               heartS: little(heart, 11), starS: little(starOne, 12), spark: little(spark, 13), seed: little(seed, 14) };
+  const turning = [0.5, 1.55, 2.6].map(p => big(plane(p), 5)); T.plane = { hands: turning.map((D, i) => D.hands[i]), n: turning[0].n };   // (each hand with its propeller further on)
+  T.planeS = little(planeS, 15);
   for(let i = 0; i < FLAPS; i++) T['bird' + i] = little(bird(-0.9 + 1.8*i/(FLAPS - 1)), 20 + i);
   return T;
 }
-const KINDS = ['heart', 'crow', 'star', 'dandelion'];
+const KINDS = ['heart', 'crow', 'star', 'dandelion', 'plane'];
 
 // ---- a chalk line, laid into a path ----
 // The line's points wait in PB (n of them, x and y in turn). With `hw` it is laid as the chalk leaves it, a
@@ -271,7 +294,7 @@ function pieces(H, n){
     for(let j = 0; j < share[i]; j++){
       const P = new Float32Array(GRAIN*2);
       for(let k = 0; k < GRAIN; k++){ const u = (j + k/(GRAIN - 1))/share[i]*last, a = Math.min(last - 1, Math.floor(u)), v = u - a; P[k*2] = lerp(L[a*2], L[a*2 + 2], v); P[k*2 + 1] = lerp(L[a*2 + 1], L[a*2 + 3], v); }
-      out.push(P);
+      P.stroke = i; out.push(P);
     }
   }
   return out;
@@ -345,18 +368,19 @@ function createMind(){
     S.calm = S.quietFor >= C.QUIET_HOLD_S;
     return S.phase;
   }
-  // The song's feeling, as four leanings (each 0..1): which drawing suits it now.
+  // The song's feeling, as five leanings (each 0..1): which drawing suits it now.
   //   heart      the voice leads, at a verse's size (S.size about a half: the song at its usual loudness): tender
   //   star       big, and bright (the top end leads), and loud with it
   //   crow       heavy: the bass has taken over
   //   dandelion  gone quiet (against the song's own loud), and airy
+  //   plane      setting off: the song is bigger than its usual, and the voice carries it
   // A band leads when it is more of the sound than is usual IN THIS SONG (its share of the three bands now,
   // against its share over the song): 0.5 at its usual, 1 at SWING/2 over it. The crow asks for more: nothing
   // at the usual, all at HEAVY over it.
   function feeling(){
     const lead = i => clamp01(0.5 + ([S.bass, S.voice, S.treble][i] - S.usual[i])/C.SWING), v = lead(1), tr = lead(2), b = clamp01((S.bass - S.usual[0])/C.HEAVY);
     const big = S.size, loud = S.peak > 0.02 ? clamp01(S.loud/S.peak) : 0, quiet = clamp01((0.75 - loud)/0.5);
-    return { heart: 0.5*v + 0.5*clamp01(1 - Math.abs(big - 0.5)*2), star: (0.35*tr + 0.65*big)*(0.4 + 0.6*loud), crow: b*(0.75 + 0.25*big), dandelion: 0.25*tr + 0.75*quiet };
+    return { heart: 0.5*v + 0.5*clamp01(1 - Math.abs(big - 0.5)*2), star: (0.35*tr + 0.65*big)*(0.4 + 0.6*loud), crow: b*(0.75 + 0.25*big), dandelion: 0.25*tr + 0.75*quiet, plane: v*clamp01((big - 0.35)/0.5)*(0.35 + 0.55*loud) };
   }
   // ...and the drawing it picks: the strongest leaning that is not the drawing already there (`not`). A
   // drawing not seen for a while is wanted a little more (`ago`: seconds since each was last on the film; up to
@@ -406,7 +430,7 @@ function body(P){
   const cs = Math.cos(P.th), sn = Math.sin(P.th), W = P.walk, st = P.stand*(1 - W), br = Math.sin(P.t*1.5)*0.003, sway = Math.sin(P.t*0.75)*(1 - W);
   const spin = (x, y, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [x*c + z*s, y, -x*s + z*c]; }, out = (p) => [p[0]*cs + p[2]*sn, p[1], -p[0]*sn + p[2]*cs];
   // the hips: over the leg that carries her, that side higher, the other foot's side forward
-  const sw = Math.cos(Math.PI*(P.ph - 0.6)), hx = 0.021*sw*W + 0.022*st + 0.008*sway, roll = 0.12*sw*W + 0.12*st + 0.03*sway, hy = 0.523 - 0.006*(1 + Math.cos(2*Math.PI*P.ph))*W - 0.002*Math.abs(st), yawH = 0.2*Math.cos(Math.PI*P.ph)*W + 0.12*st, yawS = -0.55*yawH, rollS = -0.55*roll;
+  const sw = Math.cos(Math.PI*(P.ph - 0.6)), hx = 0.016*sw*W + 0.014*st + 0.008*sway, roll = 0.12*sw*W + 0.12*st + 0.03*sway, hy = 0.523 - 0.006*(1 + Math.cos(2*Math.PI*P.ph))*W - 0.002*Math.abs(st), yawH = 0.2*Math.cos(Math.PI*P.ph)*W + 0.12*st, yawS = -0.55*yawH, rollS = -0.55*roll;
   const pel = [hx, hy, 0], legs = [], arms = [];
   for(const s of [1, -1]){   // s: 1 her left, on our right when she faces us
     const j = spin(s*0.043, 0, 0, yawH), hip = [hx + j[0], hy + s*0.043*roll, j[2]];
@@ -438,7 +462,7 @@ function body(P){
     arms.push({ s: s, p: [sh, A[0], A[1], tip].map(out) });
   }
   // the trunk by its levels: [middle, half across, half deep, turned], from her shoulders to her hips
-  const lev = [[[V3(chest, neck, 0.75)[0], 0.818 + br, neck[2]], 0.07, 0.034, yawS, rollS], [[chest[0], 0.775 + br, chest[2] + 0.004], 0.076, 0.046, yawS, rollS], [[chest[0], 0.722 + br, chest[2] + 0.012], 0.068, 0.06, yawS*0.8, rollS*0.8], [waist, 0.049, 0.042, 0, 0], [[hx*0.9, 0.555, -0.006], 0.069, 0.06, yawH, roll*0.8], [[hx, 0.5, -0.006], 0.075, 0.066, yawH, roll*0.6]];
+  const lev = [[[V3(chest, neck, 0.75)[0], 0.818 + br, neck[2]], 0.07, 0.034, yawS, rollS], [[chest[0], 0.775 + br, chest[2] + 0.004], 0.076, 0.046, yawS, rollS], [[chest[0], 0.722 + br, chest[2] + 0.012], 0.068, 0.06, yawS*0.8, rollS*0.8], [waist, 0.049, 0.042, 0, 0], [[hx*0.9, 0.555, 0.002], 0.056, 0.043, yawH, roll*0.8], [[hx, 0.5, 0.004], 0.06, 0.045, yawH, roll*0.6]];
   return { legs: legs, arms: arms, neck: out(neck), head: head, out: out, lev: lev, pel: pel, W: W };
 }
 // How small the light round the chalk is painted: the glass's short side, in px of it. And its strokes: how wide (a share
@@ -529,6 +553,7 @@ function create(doc){
     // a sweep's own picture: each bristle is laid on it once, as the brush goes, and it is shown whole
     swept.k = Math.min(1, Math.sqrt((small ? 2.6e5 : 6e5)/(B.w*B.h))); swept.c = drop(swept.c); swept.c = canvas(B.w*swept.k, B.h*swept.k); swept.g = swept.c.getContext('2d'); her.go = null; her.placed = her.wait < 0;
     sweep = null; dust.length = 0; specks.length = 0; scratch = null;
+    if(born.length){ one.drawn = one.upTo = one.n; born = []; }
   }
 
   // ---- the scene's own beat ----
@@ -553,18 +578,64 @@ function create(doc){
   }
 
   // ---- the one drawing, and the many ----
-  function begin(kind, at, hold){   // a new drawing: what is there is rubbed out, and then this one draws itself
-    if(one) old = { kind: one.kind, ax: one.ax, ay: one.ay, size: one.size, tilt: one.tilt, a: one.a*0.7, from: one.a*0.7 };
-    many.length = 0; manyMode = 'none';
+  // Every drawing is born of something: of the line of the last one (`from` 'line'), of the many (see fold), of the
+  // singer's microphone (a song's first: 'song'), of her, as she walks away ('her'). The line it is born of is cut into
+  // pieces, and on each beat the pieces of one stroke of the new drawing let go, bend, and are that stroke. So it is
+  // still a stroke to a beat, and the film is never empty. (Before a song, and with Reduce Motion: only a fade.)
+  let born = [];   // the pieces on their way: { s: the stroke it will be; F, fx, fy: its points now, round where they are; G, gx, gy: ...and will be }
+  function geo(o){   // where a drawing stands, how large, how turned: a plane comes from far off, and banks a little
+    if(o.kind !== 'plane' || o.near === undefined) return { x: B.x + B.w*o.ax, y: B.y + B.h*o.ay, s: U*o.size, tilt: o.tilt };
+    const u = smooth(clamp01(o.near)), z = lerp(1/C.FAR, 1, u), k = 1/z, off = 1 - k, sway = o.sway || 0;
+    return { x: B.x + B.w*(o.ax + o.side*0.2*off + 0.012*Math.sin(sway*0.7)*k), y: B.y + B.h*(o.ay - 0.13*off + 0.008*Math.sin(sway)*k), s: U*o.size*k, tilt: o.tilt*0.5 + o.side*0.2*Math.sin(Math.PI*u) + 0.045*Math.sin(sway*0.6) };
+  }
+  function cutLine(o, n){ const G = geo(o); return pieces(T[o.kind].hands[layHand % T[o.kind].hands.length], n).map(P => Object.assign(around(P, G.x, G.y, G.s, Math.cos(G.tilt), Math.sin(G.tilt)), { stroke: P.stroke })); }
+  function birth(from, was){
+    const n = small ? C.CUT_SMALL : C.CUT, to = cutLine(one, n), src = from === 'line' ? cutLine(was, to.length) : null; born = [];
+    // the old line goes over into the new one in its own order, begun where that is the shortest way; so it stays one thread
+    let turn = 0, least = 1e12; if(src) for(let k = 0; k < src.length; k++){ let d = 0; to.forEach((P, j) => { const Q = src[(j + k) % src.length]; d += Math.hypot(P.x - Q.x, P.y - Q.y); }); if(d < least){ least = d; turn = k; } }
+    to.forEach((P, j) => { const Q = src && src[(j + turn) % src.length]; born.push({ s: P.stroke, i: j, G: P.P, gx: P.x, gy: P.y, F: Q ? straight(Q.P, P.P) : null, fx: Q ? Q.x : 0, fy: Q ? Q.y : 0, from: from, bend: (j % 2 ? -1 : 1)*(0.05 + rnd()*0.08)*U }); });
+  }
+  function straight(F, G){   // the same piece, its ends the way round that turns it least
+    const e = GRAIN*2 - 2; if((F[e] - F[0])*(G[e] - G[0]) + (F[e + 1] - F[1])*(G[e + 1] - G[1]) >= 0) return F;
+    const R = new Float32Array(F.length); for(let k = 0; k < GRAIN; k++){ R[k*2] = F[(GRAIN - 1 - k)*2]; R[k*2 + 1] = F[(GRAIN - 1 - k)*2 + 1]; } return R;
+  }
+  function source(m){   // a piece of her, or of his song, as it lets go: where that is now
+    const F = new Float32Array(GRAIN*2), R = rng(m.i*71 + 5); let len, x, y, lean;
+    if(m.from === 'her'){ const up = 0.16 + 0.78*((m.i*0.61803) % 1); len = her.tall*0.2; x = her.x + (R() - 0.5)*her.tall*0.1; y = her.y - her.tall*up; lean = (R() - 0.5)*0.5; }
+    else { len = U*0.03; x = him.x + him.tall*0.1; y = him.y - him.tall*0.9; lean = 1.2 + R(); }
+    for(let k = 0; k < GRAIN; k++){ const v = k/(GRAIN - 1) - 0.5; F[k*2] = (Math.sin(lean)*v + 0.05*Math.sin(v*5))*len; F[k*2 + 1] = Math.cos(lean)*v*len; }
+    m.F = straight(F, m.G); m.fx = x; m.fy = y;
+  }
+  const BW = pressed(GRAIN, rng(5), rng(6)).map(v => 0.62 + v*0.28);
+  function layBorn(g, hw, tint){   // tint: -1 all of them; else only those of her, this far (0, 1, 2) from violet to chalk
+    for(const m of born){
+      const u = clamp01(one.drawn - m.s); if(u >= 1 && one.drawn >= m.s + 1) continue;
+      if(!m.F){ if(u <= 0) continue; source(m); }
+      const lag = (m.i % 4)*0.05, e = smooth(clamp01((u - lag)/(1 - 0.15))), hue = m.from === 'her' ? Math.min(2, Math.floor(e*2.7)) : 2; if(tint >= 0 && hue !== tint) continue;
+      const dx = m.gx - m.fx, dy = m.gy - m.fy, d = Math.hypot(dx, dy) || 1, k = 4*e*(1 - e), arc = k*(m.bend*0.5 + d*0.16*(m.i % 2 ? -1 : 1)), x = m.fx + dx*e - dy/d*arc, y = m.fy + dy*e + dx/d*arc, soft = k*U*0.012, shake = U*0.0011;
+      for(let j = 0; j < GRAIN; j++){ PB[j*2] = x + lerp(m.F[j*2], m.G[j*2], e) + soft*Math.sin(j*0.5 + m.i + e*4) + shake*Math.sin(j*0.8 + m.i*2 + layHand*2.1); PB[j*2 + 1] = y + lerp(m.F[j*2 + 1], m.G[j*2 + 1], e) + soft*Math.cos(j*0.43 + m.i*1.7 + e*3) + shake*Math.cos(j*0.7 + m.i + layHand*1.7); }
+      if(u > 0 && u < 1 && !TIP.on){ TIP.on = true; TIP.x = PB[GRAIN*2 - 2]; TIP.y = PB[GRAIN*2 - 1]; }
+      lay(g, GRAIN, BW, 0, hw);
+    }
+  }
+  function gift(){   // she walks away, and is the next drawing: her brush strokes leave her, turn to chalk, and are a heart (or, a heart there already, a dandelion)
+    if(manyMode !== 'none' || born.length || one.drawn < one.n || (one.near !== undefined && one.near < 1)) return false;
+    begin(one.kind === 'heart' ? 'dandelion' : 'heart', undefined, 1, 'her'); return true;
+  }
+  function begin(kind, at, hold, from){   // a new drawing, born of what is there
+    const was = one;
+    if(one && from !== 'line') old = Object.assign({}, one, { a: one.a*0.7, from: one.a*0.7 });
+    many.length = 0; manyMode = 'none'; born = [];
     const P = small ? C.ONE_AT_SMALL : C.ONE_AT;
-    one = { kind: kind, ax: P[0] + (rnd() - 0.5)*0.05, ay: P[1] + (rnd() - 0.5)*0.03, size: (small ? C.ONE_SIZE_SMALL : C.ONE_SIZE)*(kind === 'crow' ? 1.08 : 1),
+    one = { kind: kind, ax: P[0] + (rnd() - 0.5)*0.05, ay: P[1] + (rnd() - 0.5)*0.03, size: (small ? C.ONE_SIZE_SMALL : C.ONE_SIZE)*(kind === 'crow' ? 1.08 : kind === 'plane' ? 1.25 : 1), near: kind === 'plane' ? (from ? 0 : 1) : undefined, side: rnd() < 0.5 ? -1 : 1, sway: 0,
             tilt: (rnd() - 0.5)*0.14, drawn: at === undefined ? 0 : at, upTo: at === undefined ? 0 : at, pace: 1, a: 1, hold: hold || 0, rested: 0, n: T[kind].n };
     changedAt = t; wholeAt = at === undefined ? 1e9 : -1e9;
+    if(from) birth(from, was);
   }
   function ago(){ const A = {}; for(const k of KINDS) A[k] = t - (shownAt[k] === undefined ? songAt : shownAt[k]); return A; }   // how long since each drawing was on the film
   function had(){ const A = {}; let all = 0; for(const k of KINDS) all += shownFor[k] || 0; for(const k of KINDS) A[k] = all > 20 ? (shownFor[k] || 0)/all : 0; return A; }   // ...and each one's share of the song so far
   function next(){ return mind.pick(one.kind, ago(), had()); }
-  function smallKind(i){ const k = one.kind; return k === 'heart' ? 'heartS' : k === 'crow' ? 'bird' : k === 'star' ? (i % 3 === 2 ? 'spark' : 'starS') : 'seed'; }
+  function smallKind(i){ const k = one.kind; return k === 'heart' ? 'heartS' : k === 'crow' ? 'bird' : k === 'star' ? (i % 3 === 2 ? 'spark' : 'starS') : k === 'plane' ? 'planeS' : 'seed'; }
   function poseOf(m){ return T[m.kind === 'bird' ? 'bird' + Math.max(0, Math.min(FLAPS - 1, Math.round((m.flap + 1)/2*(FLAPS - 1)))) : m.kind]; }
   // One of the many is a line on its way: `from` is its piece of the big line (GRAIN points, in px, round its own
   // middle), `g` how far it has bent into its small shape (0: still the piece, 1: the shape).
@@ -574,7 +645,7 @@ function create(doc){
     for(let i = 0; i < n; i++){ Q[i*2] -= cx; Q[i*2 + 1] -= cy; }
     return { x: cx, y: cy, P: Q };
   }
-  function cutOne(n){ return pieces(T[one.kind].hands[layHand % T[one.kind].hands.length], n).map(P => around(P, B.x + B.w*one.ax, B.y + B.h*one.ay, U*one.size, Math.cos(one.tilt), Math.sin(one.tilt))); }
+  function cutOne(n){ return cutLine(one, n); }
   function pointsOf(m){   // one of the many as it stands now: GRAIN points along its line, round its own middle (one that is asked to part in two)
     const D = poseOf(m), H = D.hands[0], P = new Float32Array(GRAIN*2), cs = Math.cos(m.tilt), sn = Math.sin(m.tilt);
     for(let k = 0; k < GRAIN; k++){ const u = Math.min(0.9999, k/(GRAIN - 1))*H.lines.length, i = Math.floor(u), L = H.lines[i], j = Math.round((u - i)*(L.length/2 - 1)); P[k*2] = (L[j*2]*cs - L[j*2 + 1]*sn)*m.s; P[k*2 + 1] = (L[j*2]*sn + L[j*2 + 1]*cs)*m.s; }
@@ -603,9 +674,13 @@ function create(doc){
                   u: 0, back: 0, wait: first ? rnd()*0.12 : k*0.08, x: P.x, y: P.y, s: 0, g: 0, tilt: 0, flap: 0 });
     }
   }
-  function fold(){   // back into the one: its line is cut into as many pieces as are out, and each goes to the nearest still free
+  function begin2(kind){ const M = many; many = []; begin(kind, 99); one.drawn = one.upTo = one.n; if(one.near !== undefined) one.near = 0; many = M; manyMode = 'back'; }   // (a drawing whole at once, and the many kept)
+  function fold(){   // together again: the line of the next drawing is cut into as many pieces as are out, and each goes to the nearest still free
     if(manyMode !== 'out') return;
     manyMode = 'back'; manySince = t; folds++;
+    if(mind.S.phase !== 'rest'){   // they do not go back: they come together as the next drawing
+      const was = one, kind = mind.pick(one.kind, ago(), had()); begin2(kind); one.a = 0; old = Object.assign({}, was, { a: was.a, from: was.a });
+    }
     const cuts = cutOne(many.length), free = many.slice();
     cuts.forEach((P, j) => {
       let b = 0; for(let i = 1; i < free.length; i++) if(Math.hypot(free[i].x - P.x, free[i].y - P.y) < Math.hypot(free[b].x - P.x, free[b].y - P.y)) b = i;
@@ -635,7 +710,8 @@ function create(doc){
       const keep = m.g*m.s; m.x = Math.max(B.x + keep, Math.min(B.x + B.w - keep, m.x)); m.y = Math.max(B.y + keep, Math.min(B.y + B.h - keep, m.y));   // (never over the glass's edge, on the way either)
       m.tilt = m.turn + (m.kind === 'starS' || m.kind === 'spark' ? Math.sin(t*0.16 + m.ph)*0.5 : m.kind === 'seed' ? Math.sin(t*0.5 + m.ph)*0.25 : Math.sin(t*0.4 + m.ph)*0.08);
     }
-    if(manyMode === 'back' && home){ many.length = 0; manyMode = 'none'; foldedAt = t; one.a = 1; one.drawn = one.upTo = one.n; one.rested = Math.max(0, C.REST_BEATS - C.AFTER_FOLD_BEATS)*restBeat; }   // (back in one: after a short rest the next drawing may come)
+    if(manyMode === 'back') one.a = Math.min(C.SMUDGE, one.a + dt*0.1);   // (its trace comes up before them)
+    if(manyMode === 'back' && home){ many.length = 0; manyMode = 'none'; foldedAt = t; one.a = 1; one.drawn = one.upTo = one.n; wholeAt = t; one.rested = Math.max(0, C.REST_BEATS - C.AFTER_FOLD_BEATS)*restBeat; }   // (back in one: after a short rest the next drawing may come)
   }
 
   // ---- a chorus's white sweep: a broad dry brush across the glass, behind the chalk ----
@@ -753,13 +829,14 @@ function create(doc){
     for(const A of arms) if(!over(A)) arm(A, 400 + A.s*20);
     flush(g);
     // her legs, seen under the hem
-    for(const L of S.legs.slice().sort((a, b) => a[1][2] - b[1][2])){ const s = S.legs.indexOf(L); stroke([V3(L[0], L[1], 0.7), L[1], V3(L[1], L[2], 0.35), L[2]], 0.056, 0.026, s, 440 + s*4, { dry: 0.6, belly: 0.12 }); stroke([[L[2][0], L[2][1] + 0.012, L[2][2]], V3(L[2], L[3], 0.5), L[3]], 0.027, 0.015, 1, 442 + s*4, { dry: 0.7 }); }
+    for(const L of S.legs.slice().sort((a, b) => a[1][2] - b[1][2])){ const s = S.legs.indexOf(L); stroke([V3(L[1], L[2], 0.3), V3(L[1], L[2], 0.62), L[2]], 0.04, 0.026, s, 440 + s*4, { dry: 0.6, belly: 0.12 }); stroke([[L[2][0], L[2][1] + 0.012, L[2][2]], V3(L[2], L[3], 0.5), L[3]], 0.027, 0.015, 1, 442 + s*4, { dry: 0.7 }); }
     flush(g);
     // the skirt: it hangs from her hips, over both her legs, and her knees move it
     const K = 13, hem = 0.165, fold = [];
     for(let i = 0; i < K; i++){
       const a = i/K*6.283 + 0.24, dx = Math.sin(a), dz = Math.cos(a), hull = (f, r, sharp) => { const A = f(S.legs[0]), Z = f(S.legs[1]), k = 1/(1 + Math.exp(-((A[0] - Z[0])*dx + (A[2] - Z[2])*dz)*sharp)); const c = V3(Z, A, k); return [c[0] + dx*r, c[1], c[2] + dz*r]; };
-      const h = S.out(S.lev[4][0]), top = [h[0] + dx*Math.hypot(0.058*cs, 0.05*sn), 0.575, h[2] + dz*0.05], hip = [h[0] + dx*0.07, 0.49, h[2] + dz*0.064], kn = hull(L => L[1], 0.05, 16), bt = hull(L => V3(L[1], L[2], 0.62), 0.062, 11);
+      const h = S.out(S.lev[4][0]), top = [h[0] + dx*Math.hypot(0.048*cs, 0.036*sn), 0.575, h[2] + dz*0.038], hip = [h[0] + dx*Math.hypot(0.057*cs, 0.043*sn), 0.49, h[2] + dz*0.046], kn = hull(L => L[1], 0.042, 16), bt = hull(L => V3(L[1], L[2], 0.62), 0.056, 11);
+      const falls = lerp(0.68, 0.2, clamp01(P.walk || 0)); for(const p of [kn, bt]) for(const x of [0, 2]) p[x] = lerp(p[x], h[x] + (x ? dz : dx)*(p === kn ? 0.048 : 0.062), falls);   // (standing, the cloth falls straight from her hips, whatever her knee does; walking, her knees move it)
       kn[1] = 0.29; bt[1] = hem - ((i*29) % 7)*0.006 + 0.012*Math.sin(a + 1); bt[0] += -drag[0]*0.03 + wave(0.007, a*2); bt[2] -= drag[1]*0.03; kn[0] -= drag[0]*0.012;
       fold.push([top, hip, kn, bt, i]);
     }
@@ -777,42 +854,72 @@ function create(doc){
     for(const A of arms) if(over(A)){ clear(g, [V3(A.p[0], A.p[1], 0.35), A.p[1], V3(A.p[1], A.p[2], 0.5), A.p[2]], 0.05, 0.75); arm(A, 400 + A.s*20); flush(g); }
   }
   // ---- the singer: white chalk, a few lines, no face ----
-  // He stands to one side with his microphone and sways to the song; when the voice is held his free arm opens.
+  // He stands to one side and hardly moves his feet; it is his head, his microphone and his free hand that sing.
+  // Singing, the microphone is close at his mouth and that elbow out; on a long, strong note his head goes back; at
+  // the end of a line (LINE_BEATS) it comes down to his chest for a breath, and he looks round. His free hand is
+  // open at his waist, out wide, on his heart, or at rest, a line of the song each (HIS). She near him, he turns to her.
   const him = { x: 0, y: 0, tall: 1, ph: 0, open: 0, H: null, S: null, key: '' };
+  const HAND = { rest: [-0.126, 0.556, 0.05, -1], open: [-0.236, 0.64, -0.8, 0.5], wide: [-0.29, 0.765, -0.9, 0.5], heart: [0.012, 0.742, 0.96, 0.22] };   // where his free hand is, and the way its fingers point
   function drawHim(boil){
-    const s = Math.sin(him.ph*Math.PI/2), o = him.open, up = Math.sin(him.ph*Math.PI);
-    const at = (x, y) => [x + s*0.03*Math.pow(clamp01(y), 1.5) - 0.012*o*clamp01((y - 0.7)/0.3), -(y + 0.004*up*clamp01(y*2))];
+    const s = Math.sin(him.ph*Math.PI/2), up = Math.sin(him.ph*Math.PI), T3 = (him.turn < 0 ? -1 : 1)*Math.max(0.6, Math.abs(him.turn)), sing = him.sing, back = him.back, bow = him.bow;
+    const at = (x, y) => [x + s*0.03*Math.pow(clamp01(y), 1.5) - 0.022*back*T3*clamp01((y - 0.5)/0.5) + 0.014*bow*T3*clamp01((y - 0.6)/0.4), -(y + 0.004*up*clamp01(y*2))];
     const L = [], line = (pts, w) => L.push({ p: pts.map(p => at(p[0], p[1])), w: w || 1 });
-    // a sleeve: its two sides, from the middle of the limb
-    const limb = (pts, a, b) => { for(const k of [-1, 1]) line(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)], dx = q[0] - r[0], dy = q[1] - r[1], d = Math.hypot(dx, dy) || 1, h = lerp(a, b, i/(pts.length - 1))/2*k; return [p[0] - dy/d*h, p[1] + dx/d*h]; })); };
-    // (he stands easy: his weight on one leg, that hip out, his shoulders the other way, his head bent to the microphone)
-    line([[0.066, 0.962], [0.078, 0.94], [0.072, 0.925], [0.074, 0.902], [0.054, 0.872], [0.03, 0.862], [0.004, 0.872], [-0.01, 0.892]]);                       // his brow, cheek and jaw, turned to her
-    line([[0.07, 0.966], [0.074, 0.998], [0.04, 1.02], [-0.008, 1.018], [-0.048, 0.992], [-0.062, 0.95], [-0.054, 0.905], [-0.064, 0.872], [-0.044, 0.846]], 1.2);   // his hair, a little long
-    line([[0.07, 0.972], [0.034, 0.988], [0.004, 0.972], [-0.012, 0.935], [-0.004, 0.905]]); line([[0.04, 1.006], [-0.002, 0.998], [-0.034, 0.965], [-0.036, 0.92], [-0.048, 0.88], [-0.032, 0.852]], 0.7); line([[0.014, 0.994], [-0.018, 0.96], [-0.022, 0.91], [-0.03, 0.868]], 0.6);
-    line([[-0.014, 0.87], [-0.016, 0.846], [-0.056, 0.83], [-0.1, 0.808], [-0.112, 0.785]]); line([[0.036, 0.86], [0.038, 0.838], [0.074, 0.818], [0.1, 0.792]]);        // neck and shoulders
-    line([[-0.022, 0.846], [-0.036, 0.812], [-0.004, 0.79], [0.012, 0.7]]); line([[0.038, 0.84], [0.046, 0.806], [0.026, 0.784], [0.012, 0.7]]);                       // his collar, open
-    line([[0.012, 0.7], [0.018, 0.61], [0.008, 0.528]], 0.8); line([[-0.02, 0.76], [-0.03, 0.68], [-0.026, 0.6]], 0.45); line([[0.05, 0.75], [0.052, 0.67]], 0.45);
+    // his head, on its own neck: turned to one side or the other, thrown back, or bent down
+    const ha = (-0.42*back + 0.3*bow)*T3, hc = Math.cos(ha), hs = Math.sin(ha), HD = (x, y) => { const X = x, Y = y - 0.862; return [0.006 + X*hc + Y*hs, 0.862 + 0.008*back - X*hs + Y*hc]; };
+    const head = (pts, w) => line(pts.map(p => HD(p[0]*T3 + (p[2] || 0), p[1])), w);   // (a point: how far towards where he looks, how high; a third: that much to our right whichever way he looks)
+    head([[0.058, 0.965], [0.071, 0.942], [0.065, 0.926], [0.067, 0.903], [0.048, 0.873], [0.024, 0.862], [-0.002, 0.872], [-0.016, 0.892]]);                                     // brow, cheek, jaw
+    head([[0.062, 0.966], [0.066, 0.998], [0.032, 1.02], [-0.016, 1.018], [-0.056, 0.992], [-0.07, 0.95], [-0.062, 0.905], [-0.074, 0.868], [-0.05, 0.838]], 1.2);               // his hair, to his shoulders
+    head([[0.062, 0.972], [0.026, 0.988], [-0.004, 0.972], [-0.02, 0.935], [-0.012, 0.9], [-0.024, 0.864]]); head([[0.032, 1.006], [-0.01, 0.998], [-0.042, 0.965], [-0.044, 0.92], [-0.058, 0.88], [-0.036, 0.846]], 0.7);
+    const mouth = HD(0.066*T3, 0.9);
+    line([[-0.02, 0.868], [-0.018, 0.846], [-0.056, 0.83], [-0.1, 0.808], [-0.112, 0.785]]); line([[0.034, 0.862], [0.036, 0.84], [0.074, 0.822], [0.1, 0.8], [0.11, 0.78]]);        // neck and shoulders
+    line([[-0.022, 0.846], [-0.036, 0.812], [-0.004, 0.79], [0.012, 0.7]]); line([[0.038, 0.84], [0.046, 0.806], [0.026, 0.784], [0.012, 0.7]]);                                  // his collar, open
+    line([[0.012, 0.7], [0.018, 0.61], [0.008, 0.528]], 0.8); line([[-0.02, 0.7], [-0.03, 0.65], [-0.026, 0.6]], 0.45);
     line([[-0.08, 0.768], [-0.066, 0.68], [-0.062, 0.6], [-0.076, 0.522]], 1.1); line([[0.078, 0.77], [0.07, 0.68], [0.064, 0.6], [0.066, 0.53]], 1.1); line([[-0.076, 0.522], [-0.02, 0.506], [0.03, 0.51], [0.068, 0.53]]);   // his jacket
     line([[-0.074, 0.52], [-0.084, 0.4], [-0.07, 0.25], [-0.078, 0.12], [-0.084, 0.034]], 1.15); line([[0.004, 0.5], [-0.012, 0.4], [-0.018, 0.26], [-0.02, 0.12], [-0.026, 0.034]]);   // the leg he stands on
     line([[0.064, 0.52], [0.082, 0.41], [0.098, 0.275], [0.1, 0.14], [0.118, 0.04]], 1.1); line([[0.004, 0.48], [0.032, 0.38], [0.044, 0.27], [0.05, 0.14], [0.062, 0.042]]);           // the other, its knee soft
-    line([[-0.06, 0.29], [-0.04, 0.275], [-0.024, 0.285]], 0.5); line([[0.052, 0.29], [0.074, 0.272], [0.092, 0.28]], 0.5); line([[-0.07, 0.07], [-0.046, 0.058]], 0.5);                     // folds
+    line([[-0.06, 0.29], [-0.04, 0.275], [-0.024, 0.285]], 0.5); line([[0.052, 0.29], [0.074, 0.272], [0.092, 0.28]], 0.5);                                                          // folds
     line([[-0.084, 0.034], [-0.096, 0.004], [-0.03, 0.0], [-0.022, 0.034]]); line([[0.062, 0.042], [0.068, 0.008], [0.128, -0.006], [0.156, 0.004], [0.12, 0.042]]);
-    limb([[0.096, 0.785], [0.142, 0.7], [0.136, 0.672], [0.112, 0.74], [0.09, 0.816]], 0.05, 0.03);                                                             // the arm that holds the microphone
-    line([[0.084, 0.818], [0.1, 0.84], [0.112, 0.852], [0.104, 0.866], [0.09, 0.858]]); line([[0.1, 0.832], [0.118, 0.838], [0.116, 0.85]], 0.8); line([[0.1, 0.812], [0.086, 0.886]], 2.6); line([[0.086, 0.882], [0.098, 0.896], [0.088, 0.912], [0.072, 0.904], [0.074, 0.886], [0.086, 0.882]], 1.3);
-    line([[0.1, 0.816], [0.17, 0.62], [0.142, 0.32], [0.2, 0.07], [0.29, -0.012], [0.4, 0.004]], 0.5);                                                         // its cord
-    const E = [lerp(-0.136, -0.156, o), lerp(0.672, 0.688, o)], F = [lerp(-0.112, -0.262, o), lerp(0.556, 0.735, o)];                                               // the other arm: at his side, or open
-    limb([[-0.1, 0.785], [lerp(-0.092, E[0], 0.6), lerp(0.79, E[1], 0.55)], E, [lerp(E[0], F[0], 0.55), lerp(E[1], F[1], 0.55)], F], 0.052, 0.032);
-    const dir = [lerp(0.1, -0.86, o), lerp(-1, 0.42, o)], hand = (a, l, w) => { const c = Math.cos(a), k = Math.sin(a), d = [dir[0]*c - dir[1]*k, dir[0]*k + dir[1]*c]; line([F, [F[0] + d[0]*l*0.55, F[1] + d[1]*l*0.55], [F[0] + d[0]*l, F[1] + d[1]*l - 0.006*o]], w); };
-    hand(-0.32, 0.056, 0.8); hand(-0.05, 0.062, 0.9); hand(0.25, 0.056, 0.8); hand(0.8, 0.034, 0.8);
+    // an arm: a full sleeve from the shoulder, over the elbow (bent towards `out`), gathered at the wrist
+    const arm = (S, H, ox, oy) => {
+      const dx = H[0] - S[0], dy = H[1] - S[1], r0 = Math.hypot(dx, dy) || 1, ux = dx/r0, uy = dy/r0, d = Math.min(0.252, Math.max(0.095, r0, ox ? 0 : 0.252*(1 - Math.max(0, Math.abs(ux) - 0.12)/0.45))), l1 = 0.13, l2 = 0.125, a = (l1*l1 - l2*l2 + d*d)/(2*d), h = Math.sqrt(Math.max(0, l1*l1 - a*a)), side = ox ? ((-uy*ox + ux*oy) > 0 ? 1 : -1) : ux < 0 ? 1 : -1;   // (the free arm, no `ox`: its elbow hangs below, and it goes from one side to the other by way of hanging straight)
+      const E = [S[0] + ux*a - uy*h*side, S[1] + uy*a + ux*h*side], W = [S[0] + ux*d, S[1] + uy*d], mid = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)], pts = [S, mid(S, E, 0.6), E, mid(E, W, 0.5), mid(E, W, 0.86)], fold = clamp01((d - 0.1)/0.1), wide = [0.05, lerp(0.036, 0.05, fold), lerp(0.03, 0.052, fold), lerp(0.036, 0.056, fold), 0.03];
+      for(const k of [-1, 1]) line(pts.map((p, i) => { const q = pts[Math.min(4, i + 1)], r = pts[Math.max(0, i - 1)], ex = q[0] - r[0], ey = q[1] - r[1], e = Math.hypot(ex, ey) || 1, w = wide[i]/2*k; return [p[0] - ey/e*w, p[1] + ex/e*w]; }));
+      const cx = W[0] - E[0], cy = W[1] - E[1], c = Math.hypot(cx, cy) || 1; line([[pts[4][0] - cy/c*0.017, pts[4][1] + cx/c*0.017], [pts[4][0] + cy/c*0.017, pts[4][1] - cx/c*0.017]], 0.8);   // the cuff
+      return W;
+    };
+    // the arm that holds the microphone: at his mouth, or down at his chest
+    const near = [mouth[0] + 0.046*T3 + 0.012, mouth[1] - 0.052 + 0.03*back], low = [0.062, 0.716], M = [lerp(low[0], near[0], sing), lerp(low[1], near[1], sing)], G = arm([0.1, 0.785], M, T3 > 0 ? 1 : 0.25, T3 > 0 ? -0.55 + 0.25*sing : -1);
+    const tx = lerp(-0.05, mouth[0] + 0.016*T3 - G[0], sing), ty = lerp(0.06, mouth[1] + 0.003 - G[1], sing), tl = Math.hypot(tx, ty) || 1, ex = tx/tl, ey = ty/tl, tip = [G[0] + ex*0.062, G[1] + ey*0.062];
+    line([[G[0] - ex*0.03, G[1] - ey*0.03], [tip[0] - ex*0.008, tip[1] - ey*0.008]], 2.4);
+    line([0, 1, 2, 3, 4, 5, 6].map(i => { const g = i/6*6.5; return [tip[0] + ex*0.005 + Math.cos(g)*0.0125, tip[1] + ey*0.005 + Math.sin(g)*0.0125]; }), 1.3);
+    line([[G[0] - ey*0.016, G[1] + ex*0.016], [G[0] + ex*0.014 - ey*0.018, G[1] + ey*0.014 + ex*0.018], [G[0] + ex*0.018 + ey*0.014, G[1] + ey*0.018 - ex*0.014], [G[0] - ex*0.006 + ey*0.02, G[1] - ey*0.006 - ex*0.02], [G[0] - ex*0.016, G[1] - ey*0.016]]);   // his fingers round it
+    line([[G[0] - ex*0.03, G[1] - ey*0.03], [lerp(0.13, 0.17, sing), 0.58], [0.142, 0.32], [0.2, 0.07], [0.29, -0.012], [0.4, 0.004]], 0.5);                                        // its cord
+    // the other, and its open hand
+    const F = him.hand, W = arm([-0.1, 0.785], F, 0, 0), hand = (a, l, w) => { const n = Math.hypot(F[2], F[3]) || 1, c = Math.cos(a), k = Math.sin(a), d = [(F[2]*c - F[3]*k)/n, (F[2]*k + F[3]*c)/n]; line([W, [W[0] + d[0]*l*0.55, W[1] + d[1]*l*0.55], [W[0] + d[0]*l, W[1] + d[1]*l - 0.005]], w); };
+    hand(-0.34, 0.054, 0.8); hand(-0.1, 0.064, 0.9); hand(0.14, 0.062, 0.9); hand(0.4, 0.052, 0.8); hand(1.05, 0.036, 0.8);
     const out = { lines: [], lens: [], wide: [] };
-    L.forEach((l, i) => { const R = rng(900 + i), Q = rng(900 + i*13 + boil*101), P = shaken(through(l.p, 0.03), R, 0.0016, Q, 0.0012), W = pressed(P.length/2, R, Q); let len = 0; for(let k = 2; k < P.length; k += 2) len += Math.hypot(P[k] - P[k - 2], P[k + 1] - P[k - 1]); for(let k = 0; k < W.length; k++) W[k] *= l.w; out.lines.push(P); out.lens.push(len); out.wide.push(W); });
+    L.forEach((l, i) => { const R = rng(900 + i), Q = rng(900 + i*13 + boil*101), P = shaken(through(l.p, 0.03), R, 0.0016, Q, 0.0012), W2 = pressed(P.length/2, R, Q); let len = 0; for(let k = 2; k < P.length; k += 2) len += Math.hypot(P[k] - P[k - 2], P[k + 1] - P[k - 1]); for(let k = 0; k < W2.length; k++) W2[k] *= l.w; out.lines.push(P); out.lens.push(len); out.wide.push(W2); });
     him.H = out;
-    him.S = [[-0.05, 0.85], [-0.064, 0.95], [-0.03, 1.01], [0.04, 1.02], [0.076, 0.97], [0.07, 0.9], [0.04, 0.85], [0.1, 0.8], [0.145, 0.69], [0.078, 0.68], [0.066, 0.53], [0.1, 0.27], [0.12, 0.01], [0.062, 0.01], [0.044, 0.27], [0.004, 0.48], [-0.018, 0.26], [-0.026, 0.0], [-0.09, 0.0], [-0.074, 0.25], [-0.084, 0.4], [-0.074, 0.52], [-0.064, 0.66], [-0.1, 0.8]].map(p => at(p[0], p[1]));
+    const hd = [[-0.05, 0.85], [-0.07, 0.94], [-0.045, 1.0], [0.01, 1.02], [0.06, 0.995], [0.068, 0.93], [0.045, 0.87]].map(p => HD(p[0]*T3, p[1])); if(T3 < 0) hd.reverse();   // (what he hides)
+    him.S = hd.concat([[0.034, 0.845], [0.1, 0.8], [0.078, 0.7], [0.066, 0.53], [0.1, 0.27], [0.12, 0.01], [0.062, 0.01], [0.044, 0.27], [0.004, 0.48], [-0.018, 0.26], [-0.026, 0.0], [-0.09, 0.0], [-0.074, 0.25], [-0.084, 0.4], [-0.074, 0.52], [-0.064, 0.66], [-0.1, 0.8]]).map(p => at(p[0], p[1]));
   }
-  function stepHim(dt, f, reduce, phase, beat){
-    const live = !reduce && (phase === 'play' || phase === 'end'), z = 0;
-    him.x = B.x + B.w*(small ? C.HIM_AT_SMALL : C.HIM_AT); him.y = floorAt(z); him.tall = tallAt(z)*1.05;
-    if(live){ him.ph += dt/beat; him.open += (sstep(0.32, 0.62, f.voice || 0) - him.open)*ease(dt, 0.9); }
+  function stepHim(dt, f, reduce, phase, beat, onBeat){
+    const live = !reduce && (phase === 'play' || phase === 'end'), v = f.voice || 0;
+    him.x = B.x + B.w*(small ? C.HIM_AT_SMALL : C.HIM_AT); him.y = floorAt(0); him.tall = tallAt(0)*1.05;
+    if(live){
+      him.ph += dt/beat;
+      him.v += (v - him.v)*ease(dt, 0.25); him.usual = him.usual < 0 ? v : him.usual + (him.v - him.usual)*ease(dt, 10);
+      him.open += (sstep(0.32, 0.62, v) - him.open)*ease(dt, 0.9);
+      if(onBeat && ++him.beats >= C.LINE_BEATS){ him.beats = 0; him.nth++; }
+      const strong = him.v/Math.max(0.08, him.usual), hush = him.v < Math.max(0.06, him.usual*0.7), breath = him.beats >= C.LINE_BEATS - 2 && him.nth % 2 === 1 && strong < 1.05;
+      if(strong > 1.13) him.long = 1.1; else him.long -= dt;                                                                      // (a head that has gone back stays there a while)
+      const with0 = her.here > 0.4 && her.touch > 0.35, close = her.here > 0.4 && Math.abs(her.x - him.x) < him.tall*0.9, sing = hush || breath ? 0 : 1, over = him.long > 0 && sing ? 1 : 0;
+      if(close || her.act === 'enter') him.dir = her.x < him.x - him.tall*0.14 && her.here > 0.4 ? -1 : her.x > him.x + him.tall*0.14 ? 1 : him.dir; else if(onBeat && him.beats === 0) him.dir = 1;
+      let h = with0 ? 'heart' : !sing ? 'rest' : mind.S.chorus || over ? 'wide' : C.HIS[him.nth % C.HIS.length]; if(h === 'open' && him.open < 0.2) h = 'rest'; him.does = h;
+      const to = HAND[h], k = ease(dt, 0.55), ease2 = (key, want, s) => { him[key] += (want - him[key])*ease(dt, s); };
+      for(let i = 0; i < 4; i++) him.hand[i] += (to[i] + (i === 1 && h !== 'rest' ? 0.01*Math.sin(him.ph*Math.PI) : 0) - him.hand[i])*k;
+      ease2('sing', sing, sing ? 0.3 : 0.45); ease2('back', over, over ? 0.5 : 0.8); ease2('bow', sing ? 0.12 : 0.8, 0.7); ease2('turn', him.dir, 0.4);
+    }
     const boil = reduce ? 0 : Math.floor(t*C.BOIL_HZ) % 5, key = (live ? Math.floor(t*C.HIM_HZ) : 'still') + '|' + boil + '|' + him.x + '|' + him.y + '|' + him.tall;
     if(key !== him.key || !him.H){ him.key = key; drawHim(boil); }
   }
@@ -878,7 +985,8 @@ function create(doc){
         else {
           her.since += q; if(onBeat) her.beats--;
           const done = her.go ? her.go.s >= her.go.len - 0.5 : her.beats <= 0;
-          if(want === 0){ if(her.here > 0 && her.act !== 'leave' && onBeat && (S.gone > 0 || done)) start('leave'); if(her.act === 'leave' && her.go) her.here = Math.min(her.here, 1 - smooth(clamp01((her.go.s/her.go.len - 0.12)/0.8))); if(S.gone > 0) her.here = Math.min(her.here, 1 - smooth(clamp01((S.gone - 0.55)/0.4))); }
+          if(want === 0){ if(her.here > 0 && her.act !== 'leave' && onBeat && (S.gone > 0 || done)){ her.hang++; if(gift() || her.hang > (S.gone > 0 ? 7 : 14)){ start('leave'); her.hang = 0; } } if(her.act === 'leave' && her.go) her.here = Math.min(her.here, 1 - smooth(clamp01((her.go.s/her.go.len - 0.12)/0.8))); if(S.gone > 0) her.here = Math.min(her.here, 1 - smooth(clamp01((S.gone - 0.55)/0.4)));
+            if(her.act === 'leave' && born.length && born[0].from === 'her') her.here = Math.min(her.here, 1 - 0.96*clamp01((one.drawn - 0.2)/one.n)); }   // (as her strokes go, there is less of her)
           else if(her.here <= 0 && (her.act === 'leave' || her.act === '')){ if(onBeat){ start('enter'); her.next = C.STORY.indexOf('near'); } }                    // (back: and straight to him)
           else if(her.act === 'leave'){ if(done) her.here = 0; }
           else if(done && onBeat){ start(C.STORY[her.next]); her.next++; if(her.next >= C.STORY.length) her.next = C.STORY.indexOf('near'); }
@@ -934,12 +1042,12 @@ function create(doc){
 
   // ---- chalk ----
   let layHand = 0;
-  function layOne(g, o, hw){ const H = T[o.kind].hands; trace(g, H[layHand % H.length], B.x + B.w*o.ax, B.y + B.h*o.ay, U*o.size, Math.cos(o.tilt), Math.sin(o.tilt), o.drawn === undefined ? 99 : o.drawn, hw); }
+  function layOne(g, o, hw){ const H = T[o.kind].hands; const G = geo(o); trace(g, H[layHand % H.length], G.x, G.y, G.s, Math.cos(G.tilt), Math.sin(G.tilt), o === one && born.length ? Math.floor(o.drawn + 1e-6) : o.drawn === undefined ? 99 : o.drawn, hw); }
   const depth = m => m.far < 0.45 ? 0 : m.far < 0.75 ? 1 : 2, FAR_WIDE = [0.68, 0.6, 0.52], FAR_LIT = [1, 0.88, 0.76];
   function layMany(g, which, hw){
     for(const m of many){
       if(depth(m) !== which) continue;
-      const D = poseOf(m), H = D.hands[(layHand + m.i) % D.hands.length], N = H.lines.length, cs = Math.cos(m.tilt)*m.s, sn = Math.sin(m.tilt)*m.s, k = m.g, F = m.from, half = hw*lerp(1, FAR_WIDE[which], k);
+      const D = poseOf(m), H = D.hands[(layHand + m.i) % D.hands.length], N = H.lines.length, cs = Math.cos(m.tilt)*m.s, sn = Math.sin(m.tilt)*m.s, k = m.g, F = m.from, half = hw*lerp(manyMode === 'back' && one.near === 0 ? 0.26 : 1, FAR_WIDE[which], k);
       for(let i = 0; i < N; i++){
         const L = H.lines[i], n = L.length/2;
         for(let j = 0; j < n; j++){
@@ -960,9 +1068,10 @@ function create(doc){
     const rings = (a, layIt) => { if(a > 0.01) for(const H of HALO){ g.globalAlpha = Math.min(1, H[1]*a); g.lineWidth = U*H[0]; g.beginPath(); layIt(); g.stroke(); } };
     if(him.S){ g.globalAlpha = 0.085; g.lineWidth = U*0.03; g.beginPath(); outHim(g); g.stroke(); g.globalAlpha = 0.11; g.lineWidth = U*0.013; g.stroke(); }   // (his: round his outline only)
     if(old) rings(old.a, () => layOne(g, old, 0));
-    rings(one.a, () => layOne(g, one, 0));
+    rings(one.a, () => { layOne(g, one, 0); if(born.length) layBorn(g, 0, -1); });
     for(let d = 0; many.length && d < 3; d++) rings(FAR_LIT[d]*0.6, () => layMany(g, d, 0));   // (a small shape's lines stand close: less light each, or it clots)
   }
+  const HERS = [0, 0.45].map(k => 'rgb(' + C.VIOLET.map(v => Math.round(lerp(v, 255, k))).join(',') + ')');   // a stroke of hers: violet as it leaves, then paler, then chalk
   function chalk(ctx, a, layIt){ ctx.globalAlpha = Math.min(1, a); ctx.beginPath(); layIt(); ctx.fill(); }
 
   // ---- a frame ----
@@ -979,7 +1088,7 @@ function create(doc){
     if(prev === 'rest' && playing){                                 // a song begins: its first drawing, and she is painted in
       shownAt = {}; shownFor = {}; songAt = t; foldedAt = -1e9; her.left = her.back = false; her.wait = 2; pulse.at = 0; pulse.from = now; pulse.sure = 0;
       if(reduce){ if(one.kind !== C.FIRST) begin(C.FIRST, 99); }
-      else { begin(C.FIRST, undefined, 1); }
+      else { begin(C.FIRST, undefined, 1, 'song'); }
     }
     prev = phase;
     // the kicks that came since the last frame, and the beat
@@ -1014,23 +1123,26 @@ function create(doc){
       wasChorus = S.chorus;
       if(old){ old.a -= dt/2; if(old.a <= 0) old = null; }
     } else {
-      const whole = one.drawn >= one.n;
+      if(born.length && one.drawn >= one.n) born = [];
+      if(one.near !== undefined){ if(playing) one.sway += dt; if(one.drawn >= one.n && one.near < 1 && playing && manyMode === 'none') one.near = Math.min(1, one.near + dt/(C.NEAR_BEATS*beat)); }   // (made, it comes)
+      const whole = one.drawn >= one.n && !(one.near < 1);
       if(whole && wholeAt > t) wholeAt = t;
       shownAt[one.kind] = t; if(phase === 'play') shownFor[one.kind] = (shownFor[one.kind] || 0) + dt;
       // the hand: a stroke is begun on a beat (in a chorus two), and is done before the next
-      if(cue && !whole && manyMode === 'none'){
+      if(cue && one.drawn < one.n && manyMode === 'none'){
         if(one.hold > 0) one.hold--;
-        else if(one.drawn >= one.upTo - 1e-6){ const many = S.chorus ? 2 : 1; one.upTo = Math.min(one.n, Math.round(one.drawn) + many); one.pace = many/(beat*C.STROKE); }
+        else if(one.drawn >= one.upTo - 1e-6){ const many = S.chorus && !(born.length && born[0].from === 'her') ? 2 : 1; one.upTo = Math.min(one.n, Math.round(one.drawn) + many); one.pace = many/(beat*C.STROKE); }
       }
       if(playing && one.drawn < one.upTo) one.drawn = Math.min(one.upTo, one.n, one.drawn + dt*one.pace);
       if(manyMode === 'none' && whole && phase === 'play'){
         one.rested += dt;
-        if(cue && one.rested > (C.REST_BEATS - 0.5)*beat && !S.chorus) begin(next(), undefined, C.RUB_BEATS - 1);           // rested long enough: the next drawing, by the song's feeling
+        if(cue && one.rested > (C.REST_BEATS - 0.5)*beat && !S.chorus) begin(next(), undefined, 0, 'line');           // rested long enough: its line is made into the next drawing, by the song's feeling
       }
       const ready = manyMode === 'out' || (manyMode === 'none' && whole && one.drawn >= one.n && t - wholeAt > (S.chorus ? 0 : C.SEEN_BEATS*beat) && t - foldedAt > C.AFTER_FOLD_BEATS*beat);
       if(big && phase === 'play' && ready && t - lastBurst > C.BURST_GAP_BEATS*beat) burst();
       if(manyMode === 'out' && (phase === 'rest' || (cue && (phase === 'end' || (t - manySince > C.HOLD_BEATS*beat && phase === 'play' && (S.calm || S.sinceChorus > C.HOLD_BEATS*beat)))))) fold();
-      if(old){ old.a -= dt/C.RUB_S*old.from; if(old.a <= 0) old = null; }
+      if(old){ old.a -= dt/(born.length ? C.RUB_S*2.2 : C.RUB_S)*old.from;   // (one being born of her, or of the song: the old one waits for it, so the film is never empty)
+        if(old.a <= 0) old = null; }
       if(many.length) stepMany(dt);
       if(S.chorus && phase === 'play' && !sweep && t - lastSweep > (C.SWEEP_BEATS - 0.5)*beat && (kicked || (onBeat && t - lastKick > 2*beat))) newSweep(beat);
       if(sweep) stepSweep();
@@ -1060,7 +1172,7 @@ function create(doc){
         else if(scratch) scratch.x += (rnd() - 0.5)*1.2;
       }
     }
-    stepHim(dt, f, reduce, phase, beat);
+    stepHim(dt, f, reduce, phase, beat, onBeat);
     stepFigure(dt, f, reduce, phase, S, beat, onBeat);
   }
   function paint(ctx, f, reduce){
@@ -1081,7 +1193,12 @@ function create(doc){
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = chalkPat;
     const half = lw/2*(1 + C.PRESS*press);
     if(old) chalk(ctx, old.a, () => layOne(ctx, old, half*(reduce ? 1 : 1 + 0.8*(1 - old.a/old.from))));
-    chalk(ctx, one.a*0.98, () => layOne(ctx, one, half));
+    const thin = half*(one.near === undefined ? 1 : lerp(0.26, 1, smooth(clamp01(one.near*1.15 - 0.15))));   // (far away, the chalk is finer)
+    chalk(ctx, one.a*0.98, () => layOne(ctx, one, thin));
+    if(born.length){
+      if(born[0].from === 'her') for(let k = 0; k < 2; k++){ ctx.fillStyle = HERS[k]; chalk(ctx, 0.95, () => layBorn(ctx, her.tall*(0.0125 - 0.006*k), k)); }
+      ctx.fillStyle = chalkPat; chalk(ctx, 0.98, () => layBorn(ctx, half, 2));
+    }
     const tip = TIP.on && one.a > 0.5 && !reduce, tx = TIP.x, ty = TIP.y;
     for(let d = 0; many.length && d < 3; d++) chalk(ctx, FAR_LIT[d], () => layMany(ctx, d, half));
     if(tip){   // the chalk's tip, and a little dust falling from it
@@ -1118,10 +1235,10 @@ function create(doc){
   }
   function kick(hit, beatMs){ kicks.push({ ratio: hit && hit.ratio }); if(beatMs > 0) kickBeat = beatMs; if(kicks.length > 8) kicks.shift(); }
   function fresh(){
-    mind = createMind(); prev = 'rest'; one = old = null; many.length = 0; manyMode = 'none'; sweep = null; dust.length = 0; kicks.length = 0;
+    mind = createMind(); prev = 'rest'; one = old = null; born = []; many.length = 0; manyMode = 'none'; sweep = null; dust.length = 0; kicks.length = 0;
     usual = spread = kickN = 0; bassUsual = -1; wholeAt = foldedAt = -1e9; shownAt = {}; shownFor = {}; songAt = t; lastBurst = lastSweep = lastKick = changedAt = -1e9; bursts = folds = 0; lift = press = 0; wasChorus = false; pulse.at = pulse.sure = pulse.n = 0; pulse.kickAt = -1e9; halo.at = 0;
-    Object.assign(her, { placed: false, here: 1, way: 1, gone: 0, live: 0, t: 0, wait: 2, left: false, back: false, leftAt: 0, sung: -1, act: 'lean', next: 0, nth: 0, beats: 0, since: 0, go: null, ph: 0, step: C.STEP, fix: 0, walk: 0, way0: 0, stand: 1, th: 0, look: 0, nod: 0, tilt: 0, kind: '', w: 0, u: 0, arm: 1, side: 1, touch: 1, drag: [0, 0] });
-    him.ph = him.open = 0; him.key = ''; fig.key = '';
+    Object.assign(her, { placed: false, here: 1, way: 1, gone: 0, live: 0, t: 0, wait: 2, left: false, back: false, leftAt: 0, sung: -1, hang: 0, act: 'lean', next: 0, nth: 0, beats: 0, since: 0, go: null, ph: 0, step: C.STEP, fix: 0, walk: 0, way0: 0, stand: 1, th: 0, look: 0, nod: 0, tilt: 0, kind: '', w: 0, u: 0, arm: 1, side: 1, touch: 1, drag: [0, 0] });
+    Object.assign(him, { ph: 0, open: 0, key: '', v: 0, usual: -1, beats: 0, nth: 0, long: 0, dir: 1, sing: 1, back: 0, bow: 0.12, turn: 1, does: 'rest', hand: HAND.rest.slice() }); fig.key = '';
   }
   function leave(){
     plate = drop(plate); vig = drop(vig); grainTile = drop(grainTile); chalkTile = drop(chalkTile); tipGlow = drop(tipGlow);
@@ -1130,11 +1247,11 @@ function create(doc){
   }
   function state(){
     const S = mind.S;
-    return { phase: S.phase, chorus: S.chorus, calm: S.calm, kind: one ? one.kind : '', drawn: one ? one.drawn : 0, upTo: one ? one.upTo : 0, strokes: one ? one.n : 0, a: one ? one.a : 0, old: old ? old.kind : '', oldA: old ? old.a : 0,
+    return { phase: S.phase, chorus: S.chorus, calm: S.calm, kind: one ? one.kind : '', drawn: one ? one.drawn : 0, upTo: one ? one.upTo : 0, strokes: one ? one.n : 0, near: one && one.near !== undefined ? one.near : 1, born: born.length, bornOf: born.length ? born[0].from : '', letGo: born.filter(m => m.F).map(m => [m.fx, m.fy]), oldA: old ? old.a : 0, a: one ? one.a : 0, old: old ? old.kind : '', oldA: old ? old.a : 0,
              many: many.length, manyMode: manyMode, out: many.filter(m => m.u >= 1 && manyMode === 'out').length, far: many.map(m => m.far), sizes: many.map(m => m.size), places: many.map(m => [m.hx, m.hy]), spots: many.map(m => [m.x, m.y, m.g*m.s]), bent: many.map(m => m.g),
              bursts: bursts, folds: folds, sweeps: sweep ? 1 : 0, glow: glow.v, press: press, light: light.v, size: S.size, heard: S.heard, feel: mind.feeling(), had: had(), beats: pulse.n, bands: [S.bass, S.voice, S.treble], usual: S.usual.slice(), marks: [S.lo, S.hi, S.sect, S.peak],
              her: { x: her.x, y: her.y, z: her.z, zp: her.zp, th: her.th, look: her.look, does: her.act, w: her.w, touch: her.touch, gone: her.gone, tall: her.tall, move: her.walk*her.live, ph: her.ph, step: her.step, walking: !!(her.go && her.go.s < her.go.len - 0.5) },
-             him: { x: him.x, y: him.y, tall: him.tall, open: him.open },
+             him: { x: him.x, y: him.y, tall: him.tall, open: him.open, sing: him.sing, back: him.back, turn: him.turn, does: him.does },
              glass: B ? { x: B.x, y: B.y, w: B.w, h: B.h, r: B.r } : null, pictures: pictures() };
   }
   fresh();
