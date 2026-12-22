@@ -427,6 +427,7 @@ function create(THREE, doc, random){
       if(end.swell < 0.001 && !F.swell) end.swell = 0; }
     // the strip's dance: its shape for this moment
     dance.step(dt, { playing: !!o.playing, reduce: reduce, energy: o.energy, solo: o.solo, bass: L.even, beats: L.beats, pace: L.speed, lightU: on.U, here: on.here, ending: e, warm: o.warm });
+    rig.lit = on.here > 0.05 ? on.U : null;                 // (where the light's card is: a ghost in front of the tape keeps off it)
     ghostSide.step(dt, o, e, reduce);                      // the ghost side: whether one comes now, and where the one that is there has got to
 
     film.step(dt, o, L, on, e, reduce);                    // the song's words on the film, and the frames: their look, and which are painted again
