@@ -108,8 +108,8 @@
 // green glass, its sails ripped to rags that flow back like curtains, sailing along the strip as if on water, letting little
 // lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
 // with it, a great sky whale, a grandmother orca with her grandchild over her back, swimming slowly by, both of glass (a purple neon
-// edge, a galaxy and tiny gold stars drifting inside), leaving the sea behind it on the strip: swells of waves, bubbles rising,
-// a breathing spout and drips; and for a moment the tape under her turns to the rolling sea of a little planet (its cards riding its swells; her reflection in it; the swells
+// edge, a galaxy and tiny gold stars drifting inside), leaving the sea behind it on the strip: ribbons of water, bubbles rising
+// and drips; once she rises for one slow breath, a soft mist, and her grandchild after her; and for a moment the tape under her turns to the rolling sea of a little planet (its cards riding its swells; her reflection in it; the swells
 // breathing with the song; the big moon's path of light across it; its tops mirror the Nebula, its depths open into space), the sky
 // deepens to purple with pink clouds at its edges, and pink and gold bubbles rise everywhere, each mirroring the Nebula, two holding a moon. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
 // calls it the rider), the train or the stag (in turn) comes at a big moment
