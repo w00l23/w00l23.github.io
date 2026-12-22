@@ -3,7 +3,7 @@
 (function(root, node){
 'use strict';
 const parts = node ? require('./settings.js') : root.NowLightParts;   // (settings.js, read before this one, begins the list)
-const { NOWLIGHT, rng, crAt, sstep, clamp01, deerPainter, createForest, createDeerWalk, DEER_BOX } = parts;
+const { NOWLIGHT, STRIP_M, rng, crAt, sstep, clamp01, deerPainter, createForest, createDeerWalk, DEER_BOX } = parts;
 
 // ---- The ghost side (no browser needed) -------------------------------------------
 // Apparitions just behind the film: part sharp lines, part smoke. A ghost is
@@ -196,9 +196,9 @@ function createGhosts(base, dance, seed){
   const G = { pos: new Float32Array(POOL*3), size: new Float32Array(POOL), alpha: new Float32Array(POOL), gold: new Float32Array(POOL),
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
               active: false, kind: '', still: false, phase: '', bass: 0, beatAt: -1e9, plume: 0, t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
-              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0 },
+              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0, u: 0, unit: 0, bass: 0 },
               boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
-              whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, sea: 0, run: 0, rise: 0, pitch: 0, calf: 0, wake: 0 } };
+              whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, sea: 0, run: 0, rise: 0, pitch: 0, calf: 0, wake: 0, u: 0, unit: 0 } };
   const RD = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1, age: 0 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
   const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
   const WH = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, spout: 0, drips: 0, size: 1, age: 0 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
@@ -230,7 +230,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.road = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; DE.clear(); }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.road = 0; G.rider.bass = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; DE.clear(); }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -565,8 +565,11 @@ function createGhosts(base, dance, seed){
     P.k = k; P.a = lit*RN.BODY*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RN.BREAK_S, RD.bt));
     // its road, for a moment
     P.run = (RD.head - RD.head0)*base.pitch;   // (how far it has run along the strip: the road keeps its place on the strip, so it flows back under it)
+    P.u = RD.head - H.front*perFrame; P.unit = perFrame;   // (where the road is laid from: its own place on the strip)
     RD.age += dt; const RO = RN.ROAD, r0_ = RO.AT, r1_ = r0_ + RO.IN + RO.HOLD;
     P.road = G.show*sstep(r0_, r0_ + RO.IN, RD.age)*(1 - sstep(r1_, r1_ + RO.OUT, RD.age))*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, RD.bt));   // (as it breaks up, its road fades slowly)
+    const deep = G.still ? 0 : sstep(RO.BASS_AT[0], RO.BASS_AT[1], G.bass);
+    P.bass += (deep - P.bass)*(1 - Math.exp(-dt/RO.BASS_S[deep > P.bass ? 0 : 1]));   // (the road's glow goes after the bass, soon up and slowly down: it swells, never flickers)
   }
   // -- the sailboat: it sails along the strip, throwing up a little spray, and breaks up from its bow back
   function boat(dt, along){
@@ -675,6 +678,7 @@ function createGhosts(base, dance, seed){
     G.quads = 0;
     const P = G.whale; P.on = true;
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
+    P.u = WH.head - 0.5*perFrame; P.unit = perFrame;   // (where her water is laid from: her own place on the strip)
     P.k = k; P.a = lit*WN.BODY*(G.still || WH.phase === 'run' ? 1 : 1 - sstep(0, WN.BREAK_S, WH.bt));
     // her breath (nose up as she rises, level again as she sinks), and the ribbons of water she leaves
     P.rise = lift; P.pitch = G.still ? 0 : 0.045*(risen(WH.age - BR.AT + 0.5) - risen(WH.age - BR.AT - 0.5)); P.calf = G.still ? 0 : BR.CALF.RISE*risen(WH.age - BR.AT - BR.CALF.AFTER);
@@ -744,6 +748,26 @@ const GHOST_FS = [
   '  vec3 c = vGold > 3.4 ? (vGold < 4.5 ? mix(vec3(1.0, 0.5, 0.85), vec3(0.64, 0.45, 1.0), clamp(vGold - 3.5, 0.0, 1.0)) : vGold < 5.5 ? mix(vec3(0.64, 0.45, 1.0), vec3(0.3, 0.6, 1.0), vGold - 4.5) : mix(vec3(0.3, 0.6, 1.0), vec3(0.3, 0.95, 0.82), min(1.0, vGold - 5.5))) : vGold < 0.0 ? (vGold > -1.0 ? mix(vec3(0.62, 0.95, 1.0), vec3(0.22, 0.5, 1.0), -vGold) : mix(vec3(0.22, 0.5, 1.0), vec3(0.36, 0.3, 0.9), min(1.0, -vGold - 1.0))) : vGold <= 1.0 ? mix(vec3(0.95, 0.93, 0.86), vec3(1.0, 0.76, 0.36), vGold) : vGold <= 2.0 ? mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.3, 0.2), vGold - 1.0) : mix(vec3(1.0, 0.3, 0.2), vec3(0.62, 0.1, 0.3), min(1.0, vGold - 2.0));',   // (past gold: fire, burning to red and on into rose smoke; below 0: water, aqua to deep sea blue; from 3.5: the star train's colours, rose, violet, blue, teal)
   '  gl_FragColor = vec4(c*(a*vA*uOpacity), 1.0);',
   '}'].join('\n');
+// A piece of water laid along the strip, so that its top follows the tape's curve (not a flat card in her plane). Each column
+// starts on the tape and hangs straight along her own up, so where the tape turns sharply the water cannot fold over itself.
+// uP, uA, uSpan: the strip's own places; uAt: where on the strip her middle is (U), one of her lengths in frames, across;
+// uUp: one of her lengths up; uBox: its box in her lengths; uBack: how far behind the film; position: along the box, and up it.
+const STRIP_RIBBON_VS = [
+  'uniform vec3 uP[' + STRIP_M + ']; uniform vec3 uA[' + STRIP_M + ']; uniform vec2 uSpan; uniform mediump vec4 uBox; uniform vec3 uAt; uniform vec3 uUp; uniform float uBack;',
+  'varying vec2 vUv;',
+  'vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return b + 0.5*f*(c - a + f*(2.0*a - 5.0*b + 4.0*c - d + f*(3.0*(b - c) + d - a))); }',
+  'vec3 crd(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return 0.5*(c - a + f*(2.0*(2.0*a - 5.0*b + 4.0*c - d) + f*3.0*(3.0*(b - c) + d - a))); }',
+  'void main(){',
+  '  vUv = position.xy;',
+  '  float U = uAt.x + mix(uBox.x, uBox.y, vUv.x)*uAt.y, across = uAt.z;',
+  '  float x = clamp((U - uSpan.x)*uSpan.y, 0.0, ' + (STRIP_M - 1).toFixed(1) + '), fi = min(floor(x), ' + (STRIP_M - 2).toFixed(1) + '), f = x - fi;',
+  '  int i = int(fi), i0 = i > 0 ? i - 1 : 0, i3 = i < ' + (STRIP_M - 2) + ' ? i + 2 : ' + (STRIP_M - 1) + ';',
+  '  vec3 pb = uP[i], pc = uP[i + 1], ab = uA[i], ac = uA[i + 1];',
+  '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',
+  '  vec3 p0 = first ? 2.0*pb - pc : uP[i0], p3 = last ? 2.0*pc - pb : uP[i3];',
+  '  vec3 a = cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f);',
+  '  vec3 p = cr(p0, pb, pc, p3, f) + a*across + uUp*mix(uBox.z, uBox.w, vUv.y) - normalize(cross(crd(p0, pb, pc, p3, f), a))*uBack;',
+  '  gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }'].join('\n');
 const GHOST_LIVE_VS = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
 // Its light is added, and what is behind it is dimmed a little wherever it is
 // painted: so over the Nebula's bright clouds it keeps its colours and its shape,
@@ -778,7 +802,7 @@ const SEA_FS = ['precision mediump float; uniform float uT, uRun, uO, uDim, uNeb
   'void main(){',
   '  float X = mix(uBox.x, uBox.y, vUv.x), Y = mix(uBox.z, uBox.w, vUv.y);',
   '  float base = 0.0 - 0.085*X*X;',   // (the curve of the planet)
-  '  float lift = 0.022*exp(-pow((X - 0.08)/0.32, 2.0)), wake = X < -0.25 ? 0.009*sin(X*38.0 + uT*2.2)*exp((X + 0.25)*2.2) : 0.0;',
+  '  float lift = 0.022*exp(-pow((X - 0.08)/0.32, 2.0)), wake = 0.009*sin(X*38.0 + uT*2.2)*exp((X + 0.25)*2.2)*(1.0 - smoothstep(-0.45, -0.25, X));',
   '  vec2 sc = gl_FragCoord.xy/uScr; vec3 col = vec3(0.0); float a = 0.0;',
   '  for(int i = 0; i < 3; i++){ float fi = float(i), x = X + uRun*(0.55 + 0.22*fi);',
   '    float s = base + 0.06*(2.0 - fi) + swell(x, uT, 1.0 + 0.23*fi)*(0.6 + 0.2*fi)*(1.0 + 0.5*uSong) + (fi > 1.5 ? lift + wake : 0.0);',   // (the swells breathe with the song: taller in its louder parts)   // (the far swells higher, as the sea looks from a little above it)
@@ -807,41 +831,82 @@ const SEA_FS = ['precision mediump float; uniform float uT, uRun, uO, uDim, uNeb
   '      float al = mix(0.62, 0.88, fi*0.5);',
   '      col = mix(col, c, al); a = mix(a, 1.0, al); }',
   '    else if(fi < 0.5){ float h = smoothstep(0.09, 0.0, -d); col += vec3(0.3, 0.8, 1.0)*h*0.35; a = max(a, h*0.25); } }',   // (a haze of light just above the far water)
-  '  float fade = smoothstep(0.0, 0.18, vUv.x)*smoothstep(1.0, 0.8, vUv.x)*smoothstep(0.0, 0.35, vUv.y);',
+  '  float fade = smoothstep(0.02, 0.27, vUv.x)*smoothstep(0.98, 0.75, vUv.x)*smoothstep(0.0, 0.35, vUv.y);',
   '  a *= fade; col *= fade;',
   '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
-// The flame horse's road: for a moment the tape under it is red nebula and embers, held to the strip (so it flows back under it as it runs):
-// her clouds recoloured crimson and its own slow clouds, a glowing top it runs on, a heat haze over it, stars, embers rising slowly, and its
-// hoofprints, glowing where it has been and cooling behind it. (X, Y: its own units, its hooves at 0)
-const ROAD_FS = ['precision mediump float; uniform float uT, uRun, uO, uDim, uNeb; uniform vec4 uBox; uniform vec2 uScr; uniform sampler2D tNeb; varying vec2 vUv;',
+// The flame horse's road: for a moment the tape under it is slow lava. It is a ribbon laid on the strip's own curve (as the
+// frames are: ROAD_VS), so it bends and dances as the tape does, set as far behind it as the horse is, so its lip stays under
+// the hooves. uAt: the horse's place on the strip (U), one of its units in frames, and how far up the film its hooves are;
+// uUnit: one of its units in film heights; position: how far along the box, and up it.
+const ROAD_VS = [
+  'uniform vec3 uP[' + STRIP_M + ']; uniform vec3 uA[' + STRIP_M + ']; uniform vec2 uSpan; uniform vec4 uBox; uniform vec3 uAt; uniform float uUnit, uBack;',
+  'varying vec2 vUv;',
+  'vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return b + 0.5*f*(c - a + f*(2.0*a - 5.0*b + 4.0*c - d + f*(3.0*(b - c) + d - a))); }',
+  'vec3 crd(vec3 a, vec3 b, vec3 c, vec3 d, float f){ return 0.5*(c - a + f*(2.0*(2.0*a - 5.0*b + 4.0*c - d) + f*3.0*(3.0*(b - c) + d - a))); }',
+  'void main(){',
+  '  vUv = position.xy;',
+  '  float U = uAt.x + mix(uBox.x, uBox.y, vUv.x)*uAt.y, across = uAt.z + mix(uBox.z, uBox.w, vUv.y)*uUnit;',
+  '  float x = clamp((U - uSpan.x)*uSpan.y, 0.0, ' + (STRIP_M - 1).toFixed(1) + '), fi = min(floor(x), ' + (STRIP_M - 2).toFixed(1) + '), f = x - fi;',
+  '  int i = int(fi), i0 = i > 0 ? i - 1 : 0, i3 = i < ' + (STRIP_M - 2) + ' ? i + 2 : ' + (STRIP_M - 1) + ';',
+  '  vec3 pb = uP[i], pc = uP[i + 1], ab = uA[i], ac = uA[i + 1];',
+  '  bool first = i == 0, last = i == ' + (STRIP_M - 2) + ';',
+  '  vec3 p0 = first ? 2.0*pb - pc : uP[i0], p3 = last ? 2.0*pc - pb : uP[i3];',
+  '  vec3 a = cr(first ? 2.0*ab - ac : uA[i0], ab, ac, last ? 2.0*ac - ab : uA[i3], f);',
+  '  vec3 p = cr(p0, pb, pc, p3, f) + a*across - normalize(cross(crd(p0, pb, pc, p3, f), a))*uBack;',
+  '  gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }'].join('\n');
+// Its lava, in the horse's own units (X, Y: its hooves at 0), its patterns held to the strip (x), so it stays where it lies
+// as the horse runs on: a molten lip that wobbles, dark crust with glowing seams, hot spots that drift, embers rising, and
+// its hoofprints cooling behind it. All of it is slow. No edge is a line: the noise bends every one, and colour and cover
+// fade by the same mask, to nothing before the ribbon ends. (tNoise: roadNoise's tile, one lump to a unit at p/32)
+const ROAD_FS = ['precision highp float; uniform float uT, uRun, uO, uDim, uBass; uniform vec4 uBox; uniform sampler2D tNoise; varying vec2 vUv;',
   'float hsh(float n){ return fract(sin(n)*43758.5453); }',
-  'float vn(float x){ float i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f); return mix(hsh(i), hsh(i + 1.0), f); }',
-  'float vn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); float n = i.x + i.y*57.0; return mix(mix(hsh(n), hsh(n + 1.0), f.x), mix(hsh(n + 57.0), hsh(n + 58.0), f.x), f.y); }',
+  'float na(vec2 p){ return texture2D(tNoise, p/32.0).r; }',
+  'float nb(vec2 p){ return texture2D(tNoise, p/32.0).g; }',
   'void main(){',
   '  float X = mix(uBox.x, uBox.y, vUv.x), Y = mix(uBox.z, uBox.w, vUv.y), x = X + uRun;',   // (x: where on the strip)
-  '  float top = -0.04 + 0.012*sin(x*3.1 + uT*0.4) + 0.008*sin(x*7.3 - uT*0.3), d = top - Y;',
-  '  vec2 sc = gl_FragCoord.xy/uScr; vec3 col; float a;',
-  '  if(d < 0.0){ float h = smoothstep(0.22, 0.0, -d)*(0.7 + 0.3*vn(x*5.0 - uT*0.5)); col = vec3(1.0, 0.3, 0.1)*h*0.4; a = h*0.22; }',   // (a heat haze just over it)
-  '  else {',
-  '    vec3 n = uNeb > 0.5 ? texture2D(tNeb, sc).rgb : vec3(0.2); float l = clamp(dot(n, vec3(0.45, 0.3, 0.45))*2.1, 0.0, 1.0);',
-  '    vec2 cp = vec2(x*0.45, Y*0.75); cp.x += 0.6*vn2(cp*1.7 + 3.0) + uT*0.01;',   // (its own slow clouds, swirled)
-  '    float q = vn2(cp)*0.62 + vn2(cp*2.3 + 7.0)*0.38;',
-  '    float m = clamp(0.4*l + 1.6*(q - 0.26), 0.0, 1.0)*(1.0 - 0.35*smoothstep(0.6, 2.2, d));',   // (deeper down, more open space)
-  '    vec3 c = mix(vec3(0.025, 0.0, 0.012), vec3(0.6, 0.02, 0.08), smoothstep(0.12, 0.62, m));',   // (space → crimson...)
-  '    c = mix(c, vec3(1.0, 0.3, 0.12), smoothstep(0.6, 0.95, m)*0.65);',   // (...→ flame where they are brightest)
-  '    c += vec3(0.5, 0.04, 0.1)*smoothstep(0.6, 0.0, d)*0.35;',   // (warmer near its top)
-  '    c += vec3(1.0, 0.5, 0.22)*smoothstep(0.025, 0.0, d) + vec3(1.0, 0.18, 0.08)*smoothstep(0.25, 0.0, d)*0.35;',   // (its glowing top)
-  '    vec2 sg = vec2(x, Y)*22.0; float sr = hsh(floor(sg.x)*7.3 + floor(sg.y)*19.1); vec2 sf = fract(sg) - 0.5;',
-  '    c += mix(vec3(1.0, 0.8, 0.5), vec3(1.0, 0.9, 0.9), step(0.95, sr))*step(0.9, sr)*smoothstep(0.16, 0.0, length(sf))*(0.55 + 0.45*sin(uT*0.6 + sr*30.0))*smoothstep(0.1, 0.4, d);',   // (stars)
-  '    vec2 eg = vec2(x*9.0, (Y + uT*0.07)*9.0); float er = hsh(floor(eg.x)*3.7 + floor(eg.y)*11.3); vec2 ef = fract(eg) - 0.5 - (vec2(hsh(er*91.0), hsh(er*57.0)) - 0.5)*0.6;',
-  '    c += vec3(1.0, 0.42, 0.15)*step(0.86, er)*smoothstep(0.12, 0.0, length(ef))*(0.5 + 0.5*sin(uT*0.7 + er*40.0))*smoothstep(0.05, 0.3, d)*smoothstep(1.6, 0.6, d);',   // (embers rising slowly)
-  '    float cell = floor(x/0.75), fx = (fract(x/0.75) - 0.5)*0.75 + 0.1*(hsh(cell*5.3) - 0.5), r = hsh(cell*3.1);',   // (its hoofprints: where it has been, cooling behind it)
-  '    float pr = step(0.2, r)*smoothstep(1.0, 0.0, length(vec2(fx/0.2, (d - 0.05)/0.055)))*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55);',
-  '    c += vec3(1.0, 0.6, 0.25)*pr*2.0 + vec3(1.0, 0.25, 0.1)*smoothstep(2.5, 0.0, length(vec2(fx/0.2, (d - 0.05)/0.055)))*step(0.2, r)*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55)*0.3;',
-  '    col = c; a = 0.9*smoothstep(2.4, 1.5, d); }',
-  '  float fade = smoothstep(0.0, 0.2, vUv.x)*smoothstep(1.0, 0.8, vUv.x);',
-  '  a *= fade; col *= fade;',
+  '  float top = -0.11 + 0.34*(na(vec2(x*1.25 + uT*0.1, uT*0.09)) - 0.5) + 0.13*(nb(vec2(x*3.4 - uT*0.16, uT*0.12 + 5.0)) - 0.5), d = top - Y;',   // (its lip: wobbling, never straight)
+  '  vec2 p = vec2(x*0.8 + uT*0.1, Y*1.25 + uT*0.07);',   // (it flows: back along the tape and down, slowly, swirled)
+  '  vec2 w = vec2(na(p*0.7 + vec2(0.0, uT*0.05)), nb(p*0.7 + vec2(3.0, -uT*0.04))) - 0.5;',
+  '  float q = na(p + w*1.6), f = nb(p*2.3 + w*1.2 + 9.0), body = clamp((q*0.65 + f*0.35 - 0.5)*1.7 + 0.52, 0.0, 1.0);',
+  '  float seam = 1.0 - smoothstep(0.0, 0.13, abs(na(p*1.5 + w*2.0 + 17.0) - 0.5));',
+  '  float hot = smoothstep(0.6, 0.82, nb(vec2(x*0.55 - uT*0.16, Y*0.9 + uT*0.05 + 21.0) + w));',   // (hot spots, drifting)
+  '  float glow = 1.0 + uBass;',   // (the bass: a little more glow, never a flash)
+  '  vec3 c = mix(vec3(0.13, 0.0, 0.015), vec3(0.72, 0.02, 0.055), smoothstep(0.22, 0.55, body));',   // (crust → deep red...)
+  '  c = mix(c, vec3(1.0, 0.2, 0.03), smoothstep(0.55, 0.85, body)*0.85);',   // (...→ molten)
+  '  float crust = smoothstep(0.56, 0.4, na(p*1.15 + w*1.3 + 31.0))*smoothstep(0.1, 0.5, d);',   // (dark plates of crust riding on it...)
+  '  c = mix(c, vec3(0.07, 0.002, 0.01), crust*0.82);',
+  '  c += vec3(0.95, 0.26, 0.03)*seam*seam*(0.3 + 0.5*crust)*glow;',   // (...and glowing seams that crack them)
+  '  c += vec3(1.0, 0.5, 0.09)*hot*0.6*glow*(1.0 - 0.5*crust);',
+  '  c += vec3(1.0, 0.34, 0.07)*smoothstep(0.42, 0.0, d)*(0.1 + 1.1*smoothstep(0.25, 0.75, q))*glow + vec3(1.0, 0.72, 0.3)*smoothstep(0.09, 0.0, d)*smoothstep(0.52, 0.78, f)*0.8;',   // (the lip: thick, brighter in places, dim in others)
+  '  vec2 eg = vec2(x*9.0, (Y - uT*0.07)*9.0); float er = hsh(floor(eg.x)*3.7 + floor(eg.y)*11.3); vec2 ef = fract(eg) - 0.5 - (vec2(hsh(er*91.0), hsh(er*57.0)) - 0.5)*0.6;',
+  '  c += vec3(1.0, 0.42, 0.15)*step(0.86, er)*smoothstep(0.12, 0.0, length(ef))*(0.5 + 0.5*sin(uT*0.7 + er*40.0))*smoothstep(0.05, 0.3, d)*smoothstep(1.6, 0.6, d);',   // (embers rising slowly)
+  '  float cell = floor(x/0.75), fx = (fract(x/0.75) - 0.5)*0.75 + 0.1*(hsh(cell*5.3) - 0.5), r = hsh(cell*3.1);',   // (its hoofprints: where it has been, cooling behind it)
+  '  float cool = step(0.2, r)*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55), pl = length(vec2(fx/0.2, (d - 0.07)/0.06));',
+  '  c += (vec3(1.0, 0.6, 0.25)*smoothstep(1.0, 0.0, pl)*1.8 + vec3(1.0, 0.25, 0.1)*smoothstep(2.5, 0.0, pl)*0.3)*cool;',
+  '  float haze = smoothstep(0.36, 0.0, -d)*(0.25 + 0.75*na(vec2(x*2.0 + uT*0.05, Y*3.0 - uT*0.25)));',   // (a heat haze just over it)
+  '  float lava = smoothstep(-0.1, 0.07, d);',
+  '  vec3 col = mix(vec3(1.0, 0.3, 0.1)*haze*0.38, c, lava); float a = mix(haze*0.18, mix(0.86, 0.6, smoothstep(0.4, 2.4, d)), lava);',
+  '  float n1 = na(vec2(x*0.7, Y*0.9 + uT*0.05) + 40.0) - 0.5, n2 = nb(vec2(x*1.9, Y*2.1 - uT*0.03) + 50.0) - 0.5;',   // (its edges: bent by noise, long and soft)
+  '  float deep = smoothstep(3.35, 0.9, d + 1.4*n1 + 0.6*n2), Xw = X + 2.6*n1 + 1.2*n2;',
+  '  float mask = deep*smoothstep(-10.5, -3.5, Xw)*smoothstep(5.6, 1.6, Xw)',
+  '    *smoothstep(0.0, 0.08, vUv.x)*smoothstep(1.0, 0.92, vUv.x)*smoothstep(0.0, 0.2, vUv.y)*smoothstep(1.0, 0.95, vUv.y);',   // (and nothing at all at the ribbon's own edges)
+  '  col *= mask; a *= mask;',
   '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
+// The lava's noise, worked out once: a tile that joins itself, 32 lumps a side, two of its own in red and green.
+function roadNoise(){
+  const S = 256, data = new Uint8Array(S*S*4), r = rng(20261222);
+  const lattice = n => { const v = new Float32Array(n*n); for(let i = 0; i < n*n; i++) v[i] = r(); return (x, y) => {
+    const gx = x*n/S, gy = y*n/S, ix = Math.floor(gx), iy = Math.floor(gy); let fx = gx - ix, fy = gy - iy; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
+    const a = v[(iy % n)*n + ix % n], b = v[(iy % n)*n + (ix + 1) % n], c = v[((iy + 1) % n)*n + ix % n], d = v[((iy + 1) % n)*n + (ix + 1) % n];
+    return (a + (b - a)*fx)*(1 - fy) + (c + (d - c)*fx)*fy; }; };
+  const big = [lattice(32), lattice(32)], fine = [lattice(64), lattice(64)];
+  for(let y = 0; y < S; y++) for(let x = 0; x < S; x++){
+    const o = (y*S + x)*4;
+    for(let c = 0; c < 2; c++) data[o + c] = Math.round(255*(big[c](x, y)*0.75 + fine[c](x, y)*0.25));
+    data[o + 3] = 255;
+  }
+  return data;
+}
 const GHOST_LINE_VS = 'attribute float aAlpha; varying vec2 vUv; varying float vA;\nvoid main(){ vUv = uv; vA = aAlpha; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }';
 const GHOST_LINE_FS = 'precision mediump float; uniform sampler2D tSheet; uniform float uOpacity; varying vec2 vUv; varying float vA;\nvoid main(){ gl_FragColor = vec4(texture2D(tSheet, vUv).rgb*(vA*uOpacity), 1.0); }';
 // The sheet of the ghosts' pictures, painted once, in their own colours on black
@@ -1044,7 +1109,7 @@ function ghostPainter(doc){
   }
 
   // -- the sky whale, a grandmother orca: a great slow ghost, swimming right; her flukes sweep and her paddle fin rolls. Her eye
-  // patch and white belly are an orca's; her back fin an old female's (shorter, curved back, an old nick in it), and a few faint
+  // patch and white belly are an orca's (the patch alone: no eye is drawn, on her or on her grandchild); her back fin an old female's (shorter, curved back, an old nick in it), and a few faint
   // scars from a long life. No mouth line (no smile: just an orca passing by). In the top of the
   // picture (WHALE_BOX): x across it 0..1, y down it (0.18 at the picture's top). t: seconds (Reduce Motion: still). R: where she is in
   // her breath (ghosts.whale)
@@ -1100,11 +1165,7 @@ function ghostPainter(doc){
       if(big) pale(shape(M, [0.37, 0.44, 0.42, 0.405, 0.5, 0.4, 0.54, 0.4, 0.52, 0.425, 0.45, 0.45, 0.37, 0.44]), 0.07, 0.8);   // (the soft grey saddle behind her fin)
       // her paddle fin, its own piece of glass in front of her, rolling slowly
       const pad = shape(M, big ? [0.77, 0.582, 0.75, 0.65 + f.fin, 0.695, 0.68 + f.fin*1.3, 0.65, 0.68 + f.fin*1.3, 0.675, 0.625 + f.fin*0.6, 0.7, 0.595, 0.735, 0.588] : [0.77, 0.588, 0.75, 0.65 + f.fin, 0.7, 0.675 + f.fin*1.3, 0.66, 0.675 + f.fin*1.3, 0.68, 0.62 + f.fin*0.6, 0.7, 0.596, 0.735, 0.59]);
-      neon(pad, k*0.8); glass(pad, () => galaxy(M, k*0.6, 0));
-      // her eye, small and gentle, just before the patch and under it: dark, a violet ring in it, a light in it, a soft lid over it
-      { const q = M(big ? 0.856 : 0.862, big ? 0.487 : 0.49), u = P(big ? 0.0115 : 0.0066), disc = (x, y, r_, ink, a) => { g.fillStyle = col(ink, a); g.beginPath(); g.arc(q[0] + x*u, q[1] + y*u, r_*u, 0, TAU2); g.fill(); };
-        dot(g, q[0], q[1], u*2.4, '24,8,64', 0.85); disc(0, 0, 1, '150,120,235', 0.9); disc(0, 0.04, 0.78, '14,5,40', 1); disc(0.28, -0.32, 0.3, '255,250,255', 1); disc(-0.3, 0.34, 0.14, '215,195,255', 0.8);
-        g.strokeStyle = col('225,205,255', 0.75); g.lineWidth = u*0.28; g.beginPath(); g.arc(q[0], q[1] + u*0.25, u*1.5, Math.PI*1.18, Math.PI*1.82); g.stroke(); } };
+      neon(pad, k*0.8); glass(pad, () => galaxy(M, k*0.6, 0)); };
     one(W, { fl: fl, fin: fin }, true);
     // her grandchild, in front of her, close over her back just behind her fin, as calves ride in the slipstream: smaller, its flukes beating a
     // little quicker, drifting a little ahead and back of its place
@@ -1209,32 +1270,38 @@ function createGhostSide(rig){
   function seaPicture(){
     if(seaPic) return seaPic;
     const SE = N.GHOST.WHALE.SEA, B = SE.BOX;
-    const geo = new THREE.BufferGeometry(), pos = gDyn(new Float32Array(12), 3), uvs = gDyn(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
-    geo.setAttribute('position', pos); geo.setAttribute('uv', uvs); geo.setIndex([0, 1, 2, 2, 1, 3]);
-    const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: SEA_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uScr: { value: new THREE.Vector2(1, 1) }, tNeb: { value: null }, uNeb: { value: 0 }, uK: { value: 0.1 }, uSong: { value: 0 }, tWhale: { value: null }, uWBox: { value: new THREE.Vector4(WHALE_BOX[0], WHALE_BOX[1], WHALE_BOX[2], WHALE_BOX[3]) }, uV0: { value: 1 - (WHALE_BOX[3] - WHALE_BOX[2])/(WHALE_BOX[1] - WHALE_BOX[0]) }, uMoon: { value: new THREE.Vector3() } },
+    const geo = ribbonGeo();
+    const mat = new THREE.ShaderMaterial({ vertexShader: STRIP_RIBBON_VS, fragmentShader: SEA_FS, uniforms: Object.assign(onStrip(), { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uScr: { value: new THREE.Vector2(1, 1) }, tNeb: { value: null }, uNeb: { value: 0 }, uK: { value: 0.1 }, uSong: { value: 0 }, tWhale: { value: null }, uWBox: { value: new THREE.Vector4(WHALE_BOX[0], WHALE_BOX[1], WHALE_BOX[2], WHALE_BOX[3]) }, uV0: { value: 1 - (WHALE_BOX[3] - WHALE_BOX[2])/(WHALE_BOX[1] - WHALE_BOX[0]) }, uMoon: { value: new THREE.Vector3() } }),
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures: the tape under her turns to sea, and its pictures float in it)
-    seaPic = { pos: pos, mat: mat, mesh: mesh };
+    seaPic = { mat: mat, mesh: mesh };
     return seaPic;
   }
+  // a ribbon of her water, in pieces along the strip, placed by STRIP_RIBBON_VS
+  const onStrip = () => ({ uP: rig.strip.uP, uA: rig.strip.uA, uSpan: rig.strip.uSpan, uAt: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uBack: { value: N.GHOST.BEHIND + N.GHOST.WHALE.BACK } });
+  function ribbonGeo(){
+    const steps = N.GHOST.WHALE.SEA.STEPS, at = new Float32Array((steps + 1)*6), idx = [];
+    for(let k = 0; k <= steps; k++){ at.set([k/steps, 0, 0, k/steps, 1, 0], k*6); if(k < steps){ const v = k*2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3)); geo.setIndex(idx);
+    return geo;
+  }
+  function layOnStrip(U, R){ U.uAt.value.set(R.u, R.unit, N.GHOST.WHALE.ACROSS); U.uUp.value.set(R.y[0]*R.k, R.y[1]*R.k, R.y[2]*R.k); }
   // the ribbons of water behind her, under all of it
   let wakePic = null;
   function wakePicture(){
     if(wakePic) return wakePic;
     const K = N.GHOST.WHALE.WATER, B = K.RIBBON.BOX;
-    const geo = new THREE.BufferGeometry(), pos = gDyn(new Float32Array(12), 3), uvs = gDyn(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
-    geo.setAttribute('position', pos); geo.setAttribute('uv', uvs); geo.setIndex([0, 1, 2, 2, 1, 3]);
-    const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: WAKE_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uW: { value: new THREE.Vector4(K.WAVE_LEN, K.WAVE_AMP, K.WAVE_GAP, K.WAVE_Y) } },
+    const geo = ribbonGeo();
+    const mat = new THREE.ShaderMaterial({ vertexShader: STRIP_RIBBON_VS, fragmentShader: WAKE_FS, uniforms: Object.assign(onStrip(), { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uW: { value: new THREE.Vector4(K.WAVE_LEN, K.WAVE_AMP, K.WAVE_GAP, K.WAVE_Y) } }),
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);
-    return wakePic = { pos: pos, mat: mat, mesh: mesh };
+    return wakePic = { mat: mat, mesh: mesh };
   }
   function wakeStep(base){
     const R = ghosts.whale, K = N.GHOST.WHALE.WATER.RIBBON, a = ghosts.active && ghosts.kind === 'whale' && R.on ? base*R.wake*K.LIGHT : 0;
     if(!(a > 0.002)){ if(wakePic) wakePic.mesh.visible = false; return; }
-    const S = wakePicture(), B = K.BOX, P = S.pos.array, U = S.mat.uniforms; U.uT.value = ghosts.t; U.uRun.value = R.run/R.k; U.uO.value = a;
-    for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
-    S.pos.needsUpdate = true; S.mesh.visible = true;
+    const S = wakePicture(), U = S.mat.uniforms; layOnStrip(U, R); U.uT.value = ghosts.t; U.uRun.value = R.run/R.k; U.uO.value = a;
+    S.mesh.visible = true;
   }
   // (the ocean and the bubbles are built, and their shaders made ready, as soon as she comes, while she is still faint: the
   // moment itself then blooms in with no hitch)
@@ -1256,7 +1323,7 @@ function createGhostSide(rig){
     const fl = a > 0.002 && !ghosts.still ? Math.min(1, a/SE.LIGHT)*SE.FLOAT*R.k : 0;
     if(fl > 0 || floated){ floated = fl > 0; for(const f of rig.frames) f.mat.uniforms.uFloat.value.set(R.y[0]*fl, R.y[1]*fl, R.y[2]*fl, ghosts.t*0.55); }
     if(!(a > 0.002)){ if(seaPic) seaPic.mesh.visible = false; return; }
-    const S = seaPicture(), B = SE.BOX, P = S.pos.array, U = S.mat.uniforms;
+    const S = seaPicture(), U = S.mat.uniforms; layOnStrip(U, R);
     U.uSong.value = seaSong*SE.SONG; U.tWhale.value = live ? live.tex : null; U.uWBox.value.z = WHALE_BOX[2] + R.rise; U.uWBox.value.w = WHALE_BOX[3] + R.rise;   // (her reflection, from where she is as she breathes)
     { const UN = N.GHOST.WHALE.UNDER, m = UN.MOONS[0], tt = ghosts.still ? 0 : ghosts.t, my = ((m[1] + 1.2 + tt*UN.MOON_RISE*2) % 2.4 + 2.4) % 2.4 - 1.2, mx = m[0] + 0.012*Math.sin(tt*0.7 + 100.4) + 0.006*Math.sin(tt*1.3 + 200.8);   // (where the big moon is: as its bubble rises)
       U.uMoon.value.set(0.5 + 0.5*mx, 0.5 + 0.5*my, live ? SE.MOON_PATH*sstep(-0.2, 0.1, my) : 0); }
@@ -1265,31 +1332,32 @@ function createGhostSide(rig){
     const nebHere = !!(rig.neb.rt && rig.neb.on > 0.01); U.uNeb.value = nebHere ? 1 : 0; U.tNeb.value = nebHere ? rig.neb.rt.texture : null;
     seaV0.set(R.o[0], R.o[1], R.o[2]).project(camera); seaV1.set(R.o[0] + R.y[0]*R.k, R.o[1] + R.y[1]*R.k, R.o[2] + R.y[2]*R.k).project(camera);   // (how much of the screen, up it, one of her lengths is)
     U.uK.value = 0.5*Math.hypot(seaV1.x - seaV0.x, seaV1.y - seaV0.y);
-    for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
-    S.pos.needsUpdate = true; U.uO.value = Math.min(1, a); S.mesh.visible = true;
+    U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }
   // the flame horse's road (built the first time it comes, and made ready while it is still faint)
   let roadPic = null, roadReady = false;
   function roadPicture(){
     if(roadPic) return roadPic;
-    const RO = N.GHOST.RIDER.ROAD, B = RO.BOX;
-    const geo = new THREE.BufferGeometry(), pos = gDyn(new Float32Array(12), 3), uvs = gDyn(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
-    geo.setAttribute('position', pos); geo.setAttribute('uv', uvs); geo.setIndex([0, 1, 2, 2, 1, 3]);
-    const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_LIVE_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, uScr: { value: new THREE.Vector2(1, 1) }, tNeb: { value: null }, uNeb: { value: 0 } },
+    const RD_ = N.GHOST.RIDER, RO = RD_.ROAD, B = RO.BOX, steps = RO.STEPS;
+    const at = new Float32Array((steps + 1)*6), idx = [];
+    for(let k = 0; k <= steps; k++){ at.set([k/steps, 0, 0, k/steps, 1, 0], k*6); if(k < steps){ const v = k*2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3)); geo.setIndex(idx);
+    const noise = new THREE.DataTexture(roadNoise(), 256, 256, THREE.RGBAFormat); noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = noise.minFilter = THREE.LinearFilter; noise.needsUpdate = true;
+    const mat = new THREE.ShaderMaterial({ vertexShader: ROAD_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uO: { value: 0 }, uBass: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, tNoise: { value: noise },
+      uP: rig.strip.uP, uA: rig.strip.uA, uSpan: rig.strip.uSpan, uAt: { value: new THREE.Vector3() }, uUnit: { value: RD_.SIZE }, uBack: { value: N.GHOST.BEHIND + RD_.BACK } },
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures, as the orca's sea)
-    roadPic = { pos: pos, mat: mat, mesh: mesh };
+    roadPic = { mat: mat, mesh: mesh };
     return roadPic;
   }
   function roadStep(base){
     if(ghosts.active && ghosts.kind === 'rider' && !roadReady){ roadReady = true; const R_ = roadPicture(); R_.mat.uniforms.uO.value = 0; R_.mesh.visible = true; renderer.compile(scene, camera); R_.mesh.visible = false; }
     const R = ghosts.rider, RO = N.GHOST.RIDER.ROAD, a = ghosts.active && ghosts.kind === 'rider' && R.on ? base*R.road*RO.LIGHT : 0;
     if(!(a > 0.002)){ if(roadPic) roadPic.mesh.visible = false; return; }
-    const S = roadPicture(), B = RO.BOX, P = S.pos.array, U = S.mat.uniforms;
-    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; renderer.getDrawingBufferSize(U.uScr.value);
-    const nebHere = !!(rig.neb.rt && rig.neb.on > 0.01); U.uNeb.value = nebHere ? 1 : 0; U.tNeb.value = nebHere ? rig.neb.rt.texture : null;
-    for(let c = 0; c < 4; c++){ const X = (c & 1 ? B[1] : B[0])*R.k, Y = (c & 2 ? B[3] : B[2])*R.k; for(let i = 0; i < 3; i++) P[c*3 + i] = R.o[i] + R.x[i]*X + R.y[i]*Y; }
-    S.pos.needsUpdate = true; U.uO.value = Math.min(1, a); S.mesh.visible = true;
+    const S = roadPicture(), U = S.mat.uniforms;
+    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; U.uBass.value = R.bass*RO.BASS;
+    U.uAt.value.set(R.u, R.unit, N.GHOST.RIDER.ACROSS); U.uUnit.value = R.k/rig.base.filmH;
+    U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }
   // ...and with it the sky deepens to purple, pink clouds at its edges (behind the tape and the cards), and bubbles rise all over
   // the screen, in front of everything, slowly (pink and gold, a shiny rim, a few large and most small; two hold a moon)
