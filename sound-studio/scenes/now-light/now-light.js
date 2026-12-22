@@ -100,7 +100,11 @@
 // on fire as it runs (flames rising off its back and streaming behind it), a
 // mane of fire, burning hooves that leave burning hoofprints, and a flowing
 // tail of fire that streams on along the strip behind it, burning from flame
-// orange through red into rose smoke. Or, rarely, a haunted ghost ship of
+// orange through red into rose smoke. Or a stag of
+// moonlight glass and his fawn, walking slowly by: half way he stops, lifts his
+// head and listens, and for a moment the strip under him is a forest floor, ferns
+// and low mist, small flowers of light waking where he has walked, and fireflies
+// over the whole screen. Or, rarely, a haunted ghost ship of
 // green glass, its sails ripped to rags that flow back like curtains, sailing along the strip as if on water, letting little
 // lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
 // with it, a great sky whale, a grandmother orca with her grandchild over her back, swimming slowly by, both of glass (a purple neon
@@ -108,7 +112,7 @@
 // a breathing spout and drips; and for a moment the tape under her turns to the rolling sea of a little planet (its cards riding its swells; her reflection in it; the swells
 // breathing with the song; the big moon's path of light across it; its tops mirror the Nebula, its depths open into space), the sky
 // deepens to purple with pink clouds at its edges, and pink and gold bubbles rise everywhere, each mirroring the Nebula, two holding a moon. Each breaks into dust that drifts off. One at a time, never two. The horse (its code still
-// calls it the rider) or the train (turn about) comes at a big moment
+// calls it the rider), the train or the stag (in turn) comes at a big moment
 // of the song (a loud part or a solo beginning), never sooner than twenty
 // seconds after the last (a moment that falls sooner is kept in mind while its
 // part of the song lasts), and with no big moment for forty seconds one comes
@@ -218,6 +222,7 @@
 //   settings.js     the numbers to turn (NOWLIGHT), the light, the strip's shape and dance
 //   cards.js        every picture on the film, drawn: scenes, stories, guests, neon lines, the words
 //   film.js         the film and its frames in 3D, the pictures' arrival, your photos
+//   deer.js         the stag and his fawn, and the forest under them (ghosts.js gives them their turns)
 //   ghosts.js       the train, the flame horse, the sailboat and the orca, behind the film
 //   stardust.js     the sparkle dots and the Glow Trail
 //   nebula.js       the clouds and stars behind it all, and the Mood sky
@@ -230,7 +235,7 @@
 // Silk Water, the strip's dance) is checked by: node tools/now_light_check.js
 (function(root, node){
 'use strict';
-if(node) for(const part of ['settings', 'cards', 'film', 'ghosts', 'stardust', 'nebula', 'lyric-stars']) require('./' + part + '.js');
+if(node) for(const part of ['settings', 'cards', 'film', 'deer', 'ghosts', 'stardust', 'nebula', 'lyric-stars']) require('./' + part + '.js');
 const parts = node ? require('./settings.js') : root.NowLightParts;
 const { NOWLIGHT, createLight, createDealer, SCENES, stripBase, createDance, rng, STAR_VS, STAR_FS, createTrail, createGhostSide, createFilm, createNebula,
         createDust, createLyricStars, createFinale, lightOnStrip, clamp01, endingOrder, sstep, overLight } = parts;
