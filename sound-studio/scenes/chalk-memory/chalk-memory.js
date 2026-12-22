@@ -5,22 +5,26 @@
 // the drawing. Everything is drawn here, with code: no picture, no video, no font, nothing from outside.
 //
 // What the song does:
+//   the scene keeps a beat of its own (see pulse): the page's tempo, set right by each kick it hears. On it
 //   a drawing draws itself, a stroke a beat. Which drawing is the song's feeling: tender is a heart, big and
-//   bright is a star, heavy is a crow, quiet and airy is a dandelion (see feeling(), below);
-//   a BIG beat (a kick well over the song's usual kick, or a chorus landing) and the one drawing bursts into
-//   many: a heart into hearts, a crow into a flock, a star into stars, a dandelion into
-//   its seeds. The many are small and far out; the middle stays open;
-//   the song calms, and they fold back into the first shape;
-//   in a chorus, big white brush sweeps cross behind the chalk;
+//   bright is a star, heavy is a crow, quiet and airy is a dandelion (see feeling(), below), and one that has
+//   been on the film a lot waits for the others. The last is rubbed out before the next is begun;
+//   a BIG beat (a kick well over the song's usual kick, or a chorus landing) and the one drawing breaks: its
+//   own lines come apart, fly out, and bend into many small ones: a heart into hearts, a crow into a flock, a
+//   star into stars, a dandelion into its seeds. They are small and far out; the middle stays open;
+//   the song calms, and on a beat they flow back, each to its own piece of the line, and the shape is whole;
+//   in a chorus a big white brush sweeps across behind the chalk: heavy where it lands, dry where it leaves;
 //   the bass is the chalk's glow: it swells and thins with the bass (against the song's own usual bass), and a
-//   kick lifts it for half a second;
-//   the violet figure circles the drawing slowly, reaches out to it as she comes near and on a held note, and
-//   in the song's last seconds her strokes leave one by one. She is back when a song begins again.
+//   kick lifts it for half a second. Every kick also presses the chalk: the line is a little thicker;
+//   the violet figure is painted in when the song begins, all of her brush strokes. She walks slowly round the
+//   drawing, reaches out to it, touches her hair, folds an arm, looks back. Part way through the song she is
+//   wiped away, and the song goes on without her. She is back for its last chorus (the first to begin in
+//   the song's last third), and stays; in the song's last seconds her strokes leave one by one.
 // CALM: no light here turns brighter or dimmer more than three times a second (TURN_MS: the chalk's glow and
 // the film's own flicker both go through calm()). The many are few, small and slow.
 // REDUCE MOTION: a still picture. One finished drawing, the figure standing beside it with her arm out; no
 // drawing-on, no shake, no bursts, no sweeps, no drift, no flicker, the grain held still. A new drawing comes
-// by a slow fade when the song changes section, and at the ending she fades gently.
+// by a slow fade when the song changes section; she leaves, comes back and ends by a gentle fade where she is.
 //
 // This file is the whole scene: it reads nothing of the page's. The page makes one (ChalkMemory.create(document))
 // the first time the style is chosen, and each frame hands it the canvas and the frame as every scene is given
@@ -30,7 +34,7 @@
 //   song { at, len }, player.ended   where the song is (none with the microphone: then there is no ending)
 //   bass, voice, treble, level       the bands, settled: its loudness, and which of them leads
 //   warm                             the page has heard enough of this song to read it
-//   beatMs, beatAt                   the page's beat grid, when it has one
+//   beatMs, beatAt                   the song's beat, and a moment one fell on, when the page has them
 // What it gives back:
 //   frame(ctx, now, f)  steps the scene once and paints the whole screen
 //   kick(hit, beatMs)   a beat
@@ -46,12 +50,14 @@ const C = {
   FIRST: 'heart',                 // a song's first drawing, and the one that rests on the film before any song
   ONE_SIZE: 0.2, ONE_SIZE_SMALL: 0.25,                 // its half-size, as a share of the glass's short side (a phone: SMALL)
   ONE_AT: [0.5, 0.4], ONE_AT_SMALL: [0.5, 0.33],       // where it stands in the glass
-  BEAT_S: [0.6, 1.2],             // a stroke takes a beat: a faster song's beat is doubled until it is this long, and never longer
+  BEAT_S: [0.6, 1.2],             // a stroke is begun on a beat: a faster song's beat is doubled until it is this long, and never longer
+  STROKE: 0.86,                   // ...and takes this much of it: the hand lifts, and is ready for the next
   REST_BEATS: 16,                 // a finished drawing rests this long before the next is begun
-  RUB_S: 3.2,                     // what is left of a rubbed-out drawing fades over this long
+  RUB_S: 1.3, RUB_BEATS: 2,       // a drawing is rubbed out over this long; the next is begun this many beats after (so never one over the other)
   SMUDGE: 0.17,                   // how much of the one drawing is left while it is out as many
   BOIL_HZ: 5,                     // the line's shake: a new hand this many times a second
-  LINE: 0.0042,                   // the chalk's width, as a share of the glass's short side (never under 1.7 px)
+  LINE: 0.0066,                   // the chalk's width at its fullest, as a share of the glass's short side (never under 2.3 px)
+  PRESS: 0.2,                     // a kick presses the chalk: the line this much thicker, for a moment
   // ---- one into many ----
   BURST: 8, MORE: 4,              // a first burst sends this many out; each big beat after, this many more...
   MOST: 24, MOST_SMALL: 16,       // ...up to this (a phone: SMALL)
@@ -60,7 +66,7 @@ const C = {
   BIG: 1.25, BIG_SPREAD: 3.5,     // a big beat: a kick this many times the song's usual kick, and over it by this many times what its kicks usually differ by
   CHORUS_BEATS: 8,                // ...or any kick in a chorus, once this long has gone by without a burst (so a chorus landing is one)
   HOLD_BEATS: 8,                  // the many stay out at least this long
-  FLY_S: 1.6, FOLD_S: 3,          // out to their places; back into the one
+  FLY_S: 1.7, FOLD_S: 3.2,        // out to their places; back into the one
   // ---- the song ----
   LEARN_S: 25,                    // a song's first seconds: nothing is a chorus yet (the mind is learning the song's own loudness)
   SECTION_S: 2.5,                 // a passage's loudness: the loudness, settled over this long
@@ -69,23 +75,31 @@ const C = {
   CHORUS_S: [6, 32], RISE_S: 8,   // a chorus is never shorter than the first (nor are two nearer than it) nor longer than the second; and the song has to have risen into it within RISE_S
   USUAL_S: 45, SWING: 0.16, HEAVY: 0.1,   // the song's usual mix of its three bands settles over this long; a band leads fully at half SWING over its usual share; the bass has taken over at HEAVY over its own
   MISSED: 0.6, MISSED_S: 60,      // a drawing not seen for MISSED_S is wanted this much more
+  TIRED: 0.9,                     // ...and one that has had more than its quarter of the song is wanted less, down to this much less at half of it
   QUIET: 0.6, QUIET_HOLD_S: 1.6,  // calm: the loudness under this share of the song's own loud, for this long
   END_S: 18, END_MIN_S: 50,       // the ending: this much of the song is left (a shorter clip has no ending)
-  SWEEP_BEATS: 8, SWEEPS: 2,      // a chorus: a white sweep this often, this many on the glass at most
+  SWEEP_BEATS: 8,                 // a chorus: a white sweep this often, one on the glass at a time
   CHANGE_S: 20,                   // Reduce Motion: a new drawing no sooner than this after the last
   // ---- light ----
   TURN_MS: 340,                   // ← a light may change direction only this often: under three times a second
   KICK_MIN_MS: 700,               // a kick lifts the glow no more often than this
   GLOW: [0.55, 0.3, 0.42],        // the chalk's glow: at its least, what the bass adds (half of it at the song's usual bass, all of it well over), what a kick adds
-  FILM: [0.94, 1],                // the film's own light flickers between these
+  FILM: [0.955, 1],               // the film's own light flickers between these
   FILM_HZ: 12,                    // the grain, the dust and the gate's weave change this many times a second
   // ---- the figure ----
-  ROUND_S: 48,                    // once round the drawing
-  REST_AT: -0.95,                 // where on her round she stands when nothing plays (0: nearest, in the middle)
-  TALL: [0.34, 0.45], TALL_SMALL: [0.38, 0.5],           // her height, far and near, as a share of the glass's short side
-  ROUND: 0.36, ROUND_SMALL: 0.3,  // how far to each side she goes, as a share of the glass's width
-  FLOOR: [0.8, 0.9], FLOOR_SMALL: [0.78, 0.86],        // where her feet are, far and near, down the glass
-  FIG_HZ: 8,                      // she is painted again this many times a second (between, the same picture moves)
+  ROUND_S: 52,                    // once round the drawing
+  REST_AT: -0.95,                 // where on her round she stands when nothing plays (0: nearest, in the middle), and where she comes in
+  TALL: [0.42, 0.55], TALL_SMALL: [0.52, 0.68],          // her height, far and near, as a share of the glass's short side
+  ROUND: 0.36, ROUND_SMALL: 0.27, // how far to each side she goes, as a share of the glass's width
+  FLOOR: [0.8, 0.92], FLOOR_SMALL: [0.77, 0.86],       // where her feet are, far and near, down the glass
+  FIG_HZ: 12,                     // she is painted again this many times a second (between, the same picture moves)
+  FIG_BOIL: 3,                    // her brush strokes are laid anew every so many of those
+  IN_BEATS: 7, OUT_BEATS: 6,      // painted in, wiped away, over this many beats
+  LEAVE_AT: 0.36, AWAY_S: 20,     // she leaves this far into the song (not in a chorus), and is gone for this long at least
+  BACK_AT: 0.66, BACK_BY: 0.86,   // she is back with the first chorus this far into the song; and by the second if none came
+  STAY_S: 90,                     // a song shorter than this keeps her all through
+  GESTURES: ['hair', 'rest', 'reach', 'look', 'fold', 'rest', 'reach', 'hair', 'heart', 'rest'],   // what she does, one after another...
+  GESTURE_BEATS: { hair: 9, rest: 4, reach: 7, look: 5, fold: 8, heart: 7 },                        // ...and for how many beats
 };
 
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -121,31 +135,44 @@ function through(pts, step, sharp){
   out.push([pts[n - 1][0], pts[n - 1][1]]);
   return out;
 }
-// ...and the hand's shake along it: two slow waves by the length drawn. Gives [x0, y0, x1, y1, ...].
-function shaken(pts, R, shake){
-  const out = new Float32Array(pts.length*2), a = R()*7, b = R()*7, f1 = 5 + R()*3, f2 = 13 + R()*5; let len = 0;
+// ...and the hand's shake along it: two slow waves by the length drawn, which are the drawing's own, and a
+// small one (`boil`) that is this hand's: so from one hand to the next the line only trembles, and never jumps.
+// Gives [x0, y0, x1, y1, ...].
+function shaken(pts, R, shake, Q, boil){
+  const out = new Float32Array(pts.length*2), a = R()*7, b = R()*7, f1 = 5 + R()*3, f2 = 13 + R()*5, c = Q()*7, d = Q()*7; let len = 0;
   for(let i = 0; i < pts.length; i++){
     if(i) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    out[i*2] = pts[i][0] + (Math.sin(len*f1 + a) + 0.6*Math.sin(len*f2 + b))*shake;
-    out[i*2 + 1] = pts[i][1] + (Math.cos(len*f1*1.1 + b) + 0.6*Math.sin(len*f2*1.2 + a))*shake;
+    out[i*2] = pts[i][0] + (Math.sin(len*f1 + a) + 0.6*Math.sin(len*f2 + b))*shake + Math.sin(len*9 + c)*boil;
+    out[i*2 + 1] = pts[i][1] + (Math.cos(len*f1*1.1 + b) + 0.6*Math.sin(len*f2*1.2 + a))*shake + Math.cos(len*8 + d)*boil;
   }
   return out;
 }
+// How thick the chalk is along a line of n points: [left, right, left, right, ...] as shares of half its
+// width. It lands, presses, eases, and lifts off thin; and its two edges are rough, each its own way.
+function pressed(n, R, Q){
+  const W = new Float32Array(n*2), a = R()*7, f = 1.2 + R()*1.6, last = Math.max(1, n - 1);
+  for(let i = 0; i < n; i++){
+    const u = i/last, p = (0.72 + 0.26*Math.sin(u*f*6.28 + a))*(0.45 + 0.55*clamp01(u/0.08))*(1 - 0.62*Math.pow(clamp01((u - 0.72)/0.28), 1.5));
+    W[i*2] = p*(0.8 + 0.42*Q()); W[i*2 + 1] = p*(0.8 + 0.42*Q());
+  }
+  return W;
+}
 // A drawing: its strokes (each { p: points, sharp }), in a box of about -1..1, made into `hands` versions of
-// the same lines (the shake differs: stepping through them is the line's boil). `twice`: gone over a second time.
+// the same lines (stepping through them is the line's boil). `twice`: gone over a second time, lighter.
 function drawing(def, o){
   const hands = [];
   for(let v = 0; v < o.hands; v++){
-    const R = rng(o.seed*97 + v*13 + 1), lines = [], lens = [];
+    const Q = rng(o.seed*97 + v*13 + 1), R = rng(o.seed*31 + 5), lines = [], lens = [], wide = [];
     for(let pass = 0; pass < (o.twice ? 2 : 1); pass++){
       const k = 1 + pass*0.04, ox = pass*0.03, oy = -pass*0.02;
       for(const s of def){
-        const L = shaken(through(s.p.map(p => [p[0]*k + ox, p[1]*k + oy]), o.step, s.sharp), R, o.shake); let len = 0;
+        const L = shaken(through(s.p.map(p => [p[0]*k + ox, p[1]*k + oy]), o.step, s.sharp), R, o.shake, Q, o.boil), W = pressed(L.length/2, R, Q); let len = 0;
         for(let i = 2; i < L.length; i += 2) len += Math.hypot(L[i] - L[i - 2], L[i + 1] - L[i - 1]);
-        lines.push(L); lens.push(len);
+        if(pass) for(let i = 0; i < W.length; i++) W[i] *= 0.62;
+        lines.push(L); lens.push(len); wide.push(W);
       }
     }
-    hands.push({ lines: lines, lens: lens });
+    hands.push({ lines: lines, lens: lens, wide: wide });
   }
   return { hands: hands, n: hands[0].lines.length };
 }
@@ -174,8 +201,8 @@ function shapes(){
   const dandelion = [S([[-0.12, 0.98], [-0.05, 0.5], [0.04, 0.05], head]), S([[-0.05, 0.62], [-0.32, 0.5], [-0.52, 0.3], [-0.3, 0.44], [-0.05, 0.56]]), S(ring), spokes(0, 6), spokes(6, 11)];
   const seed = [S([[0.06, 0.95], [0.0, 0.5], [0.0, 0.0]]), X([[0, 0], [-0.55, -0.6], [0, 0], [-0.2, -0.88], [0, 0], [0.2, -0.88], [0, 0], [0.55, -0.6]])];
   const spark = [X([[0, -1], [0, 1]]), X([[-0.72, 0], [0.72, 0]])];
-  const big = (def, seed, twice) => drawing(def, { seed: seed, step: 0.05, shake: 0.012, hands: 3, twice: twice });
-  const little = (def, seed) => drawing(def, { seed: seed, step: 0.14, shake: 0.026, hands: 2 });
+  const big = (def, seed, twice) => drawing(def, { seed: seed, step: 0.035, shake: 0.011, boil: 0.0035, hands: 3, twice: twice });
+  const little = (def, seed) => drawing(def, { seed: seed, step: 0.11, shake: 0.024, boil: 0.011, hands: 3 });
   const T = { heart: big(heart, 1, true), crow: big(crow, 2), star: big(star, 3), dandelion: big(dandelion, 4),
               heartS: little(heart, 11), starS: little(starOne, 12), spark: little(spark, 13), seed: little(seed, 14) };
   for(let i = 0; i < FLAPS; i++) T['bird' + i] = little(bird(-0.9 + 1.8*i/(FLAPS - 1)), 20 + i);
@@ -183,26 +210,67 @@ function shapes(){
 }
 const KINDS = ['heart', 'crow', 'star', 'dandelion'];
 
-// A drawing's lines, laid into the path: at (x, y), sx by sy in size, turned (cs, sn), as far as `done`
-// strokes (3.4: three strokes and four tenths of the fourth; the hand starts and stops each). Says where the chalk is.
+// ---- a chalk line, laid into a path ----
+// The line's points wait in PB (n of them, x and y in turn). With `hw` it is laid as the chalk leaves it, a
+// ribbon as wide as `W` says (see pressed) of hw; without, only its middle, for the light round it. Where the
+// hand turns sharply the ribbon is ended and begun again, so a corner keeps its width.
+const PB = new Float32Array(2048);
+function lay(ctx, n, W, from, hw){
+  if(n < 2) return;
+  if(!hw){ ctx.moveTo(PB[0], PB[1]); for(let i = 2; i < n - 1; i += 2) ctx.lineTo(PB[i*2], PB[i*2 + 1]); ctx.lineTo(PB[n*2 - 2], PB[n*2 - 1]); return; }
+  let a = 0;
+  while(a < n - 1){
+    let b = a + 1, dx = PB[b*2] - PB[a*2], dy = PB[b*2 + 1] - PB[a*2 + 1];
+    while(b < n - 1){   // as far as the next corner
+      const ex = PB[b*2 + 2] - PB[b*2], ey = PB[b*2 + 3] - PB[b*2 + 1], d = Math.hypot(dx, dy)*Math.hypot(ex, ey);
+      if(d > 0 && (dx*ex + dy*ey) < 0.35*d) break;
+      dx = ex; dy = ey; b++;
+    }
+    for(let side = 0; side < 2; side++) for(let k = 0; k <= b - a; k++){
+      const i = side ? b - k : a + k, p = Math.max(a, i - 1), q = Math.min(b, i + 1), nx = PB[q*2] - PB[p*2], ny = PB[q*2 + 1] - PB[p*2 + 1], d = Math.hypot(nx, ny) || 1;
+      const o = hw*W[Math.min(W.length - 2, (from + i)*2) + side]*(side ? -1 : 1), x = PB[i*2] - ny/d*o, y = PB[i*2 + 1] + nx/d*o;
+      if(side || k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    a = b;
+  }
+}
+// A drawing's lines, laid into the path: at (x, y), s in size, turned (cs, sn), as far as `done` strokes
+// (3.4: three strokes and four tenths of the fourth; the hand starts and stops each). Says where the chalk is.
 const TIP = { on: false, x: 0, y: 0 };
-function trace(ctx, H, x, y, sx, sy, cs, sn, done){
+function trace(ctx, H, x, y, s, cs, sn, done, hw){
   const lines = H.lines; TIP.on = false;
   for(let i = 0; i < lines.length; i++){
-    const part = done - i; if(part <= 0) break;
-    const L = lines[i], n = L.length;
-    let ax = L[0]*sx, ay = L[1]*sy;
-    ctx.moveTo(x + ax*cs - ay*sn, y + ax*sn + ay*cs);
-    if(part >= 1){ for(let k = 2; k < n; k += 2){ ax = L[k]*sx; ay = L[k + 1]*sy; ctx.lineTo(x + ax*cs - ay*sn, y + ax*sn + ay*cs); } continue; }
-    let left = H.lens[i]*smooth(part), px = L[0], py = L[1];
-    for(let k = 2; k < n; k += 2){
-      const qx = L[k], qy = L[k + 1], d = Math.hypot(qx - px, qy - py);
-      if(d >= left){ const u = d > 0 ? left/d : 0; px += (qx - px)*u; py += (qy - py)*u; k = n; }   // the chalk is here
-      else { px = qx; py = qy; left -= d; }
-      ax = px*sx; ay = py*sy; ctx.lineTo(x + ax*cs - ay*sn, y + ax*sn + ay*cs);
+    const part = done - i; if(part <= 0.001) break;
+    const L = lines[i], n = L.length; let m = 0, left = part >= 1 ? Infinity : H.lens[i]*smooth(part), px = L[0], py = L[1];
+    for(let k = 0; k < n; k += 2){
+      let qx = L[k], qy = L[k + 1]; const d = Math.hypot(qx - px, qy - py), end = d >= left;
+      if(end){ const u = d > 0 ? left/d : 0; qx = px + (qx - px)*u; qy = py + (qy - py)*u; }   // the chalk is here
+      PB[m*2] = x + (qx*cs - qy*sn)*s; PB[m*2 + 1] = y + (qx*sn + qy*cs)*s; m++;
+      if(end) break;
+      left -= d; px = L[k]; py = L[k + 1];
     }
-    TIP.on = true; TIP.x = x + ax*cs - ay*sn; TIP.y = y + ax*sn + ay*cs;
+    lay(ctx, m, H.wide[i], 0, hw);
+    if(part < 1){ TIP.on = true; TIP.x = PB[m*2 - 2]; TIP.y = PB[m*2 - 1]; }
   }
+}
+// A drawing's whole line cut into n pieces, each GRAIN points along it: what it breaks into, and what the many
+// flow back to. No piece runs from one stroke into the next: each stroke gets its share of them, one at least.
+const GRAIN = 20;
+function pieces(H, n){
+  const m = H.lines.length, all = H.lens.reduce((a, b) => a + b, 0), share = H.lens.map(l => Math.max(1, Math.floor(l/all*n))); let sum = share.reduce((a, b) => a + b, 0);
+  while(sum < n){ let k = 0; for(let i = 1; i < m; i++) if(H.lens[i]/share[i] > H.lens[k]/share[k]) k = i; share[k]++; sum++; }
+  while(sum > n){ let k = -1; for(let i = 0; i < m; i++) if(share[i] > 1 && (k < 0 || H.lens[i]/share[i] < H.lens[k]/share[k])) k = i; if(k < 0) break; share[k]--; sum--; }
+  const out = [];
+  for(let i = 0; i < m; i++){
+    const L = H.lines[i], last = L.length/2 - 1;
+    for(let j = 0; j < share[i]; j++){
+      const P = new Float32Array(GRAIN*2);
+      for(let k = 0; k < GRAIN; k++){ const u = (j + k/(GRAIN - 1))/share[i]*last, a = Math.min(last - 1, Math.floor(u)), v = u - a; P[k*2] = lerp(L[a*2], L[a*2 + 2], v); P[k*2 + 1] = lerp(L[a*2 + 1], L[a*2 + 3], v); }
+      out.push(P);
+    }
+  }
+  return out;
 }
 
 // ---- the song, read: kept apart from the drawing, so a check can walk a song through it ----
@@ -288,10 +356,11 @@ function createMind(){
   }
   // ...and the drawing it picks: the strongest leaning that is not the drawing already there (`not`). A
   // drawing not seen for a while is wanted a little more (`ago`: seconds since each was last on the film; up to
-  // MISSED after MISSED_S), so in a song of one even feeling none is forgotten.
-  function pick(not, ago){
+  // MISSED after MISSED_S), so in a song of one even feeling none is forgotten; and one that has had more than
+  // its quarter of the song so far (`had`: each one's share of it) is wanted less.
+  function pick(not, ago, had){
     const F = feeling(); let best = null;
-    for(const k of KINDS){ F[k] += C.MISSED*clamp01(((ago && ago[k]) || 0)/C.MISSED_S); if(k !== not && (best === null || F[k] > F[best])) best = k; }
+    for(const k of KINDS){ F[k] += C.MISSED*clamp01(((ago && ago[k]) || 0)/C.MISSED_S) - C.TIRED*clamp01((((had && had[k]) || 0) - 0.25)/0.25); if(k !== not && (best === null || F[k] > F[best])) best = k; }
     return best;
   }
   return { S: S, step: step, feeling: feeling, pick: pick };
@@ -306,24 +375,37 @@ function glassFor(w, h){
 }
 function roundInto(c, x, y, w, h, r){ c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
-// The figure's own space: her feet at 0,0, her head near -1, facing +x. Her picture holds this much of it.
-const FIG = { X0: -0.66, Y0: -1.06, W: 1.32, H: 1.14 };
-// Her body, down from the neck: [y, her back's x, her front's x]. A long coat, in at the waist, out to the hem.
-const BODY = [[-0.838, -0.03, 0.03], [-0.812, -0.088, 0.082], [-0.74, -0.082, 0.086], [-0.62, -0.058, 0.06], [-0.5, -0.086, 0.08], [-0.3, -0.128, 0.1], [-0.1, -0.178, 0.124], [0.03, -0.215, 0.136]];
+// ---- the figure's body: her own space, her feet at 0,0, the top of her head at -1 ----
+const FIG = { X0: -0.46, Y0: -1.05, W: 0.92, H: 1.09 };   // her picture holds this much of it
+// Her body, down from the neck: [y, half her width from the front, half her depth from the side, how far that sits
+// forward]. From these she can be turned any way and is never thin: she is round. A long dress to the floor.
+const BODY = [[-0.85, 0.022, 0.024, 0.006], [-0.815, 0.07, 0.036, 0], [-0.78, 0.09, 0.046, 0.002], [-0.71, 0.074, 0.058, 0.012], [-0.61, 0.05, 0.043, 0.002], [-0.51, 0.08, 0.074, -0.008], [-0.36, 0.084, 0.08, -0.008], [-0.18, 0.092, 0.09, -0.014], [0, 0.104, 0.104, -0.026]];
+function bodyAt(y, out){
+  let i = 0; while(i < BODY.length - 2 && y > BODY[i + 1][0]) i++;
+  const a = BODY[i], b = BODY[i + 1], k = clamp01((y - a[0])/(b[0] - a[0]));
+  for(let j = 0; j < 3; j++) out[j] = lerp(a[j + 1], b[j + 1], k);
+  return out;
+}
+const UPPER = 0.15, FORE = 0.17;   // her arm: to the elbow, and on to her fingers
+// How small the light round the chalk is painted: the glass's short side, in px of it. And its strokes: how wide (a share
+// of the short side), how strong.
+const HALO_N = 120, HALO = [[0.085, 0.03], [0.058, 0.05], [0.036, 0.08], [0.02, 0.16], [0.01, 0.34]];
+const GRAIN_N = 200;   // the film's grain: a tile this many px each way
 
 function create(doc){
   doc = doc || root.document;
   const T = shapes(), rnd = rng(20261222);
-  let w = 0, h = 0, B = null, U = 0, small = false, lw = 2;
+  let w = 0, h = 0, B = null, U = 0, small = false, lw = 2, fine = 1;
   // pictures made once (and again when the screen changes): given back on leaving
-  let plate = null, vig = null, grainTile = null, chalkTile = null, tipGlow = null, ramp = null, grainPat = null, chalkPat = null, patFor = null;
-  const fig = { c: null, g: null, soft: null, sg: null, q: 0, key: '', at: -1e9 };
+  let plate = null, vig = null, grainTile = null, chalkTile = null, tipGlow = null, grainPat = null, chalkPat = null, patFor = null;
+  const fig = { c: null, g: null, q: 0, key: '' }, halo = { c: null, g: null, k: 1, at: 0 }, swept = { c: null, g: null, k: 1 };
   let last = null, t = 0, mind = createMind(), prev = 'rest';
-  let one = null, old = null, many = [], manyMode = 'none', manySince = 0, lastBurst = -1e9, bursts = 0, folds = 0, changedAt = -1e9, wasChorus = false, wholeAt = -1e9, foldedAt = -1e9, shownAt = {}, songAt = 0, restBeat = 0.857;
-  let sweeps = [], lastSweep = -1e9, kicks = [], usual = 0, spread = 0, kickN = 0, lastKick = -1e9, kickBeat = 0;
+  let one = null, old = null, many = [], manyMode = 'none', manySince = 0, lastBurst = -1e9, bursts = 0, folds = 0, changedAt = -1e9, wasChorus = false, wholeAt = -1e9, foldedAt = -1e9, shownAt = {}, shownFor = {}, songAt = 0, restBeat = 0.857;
+  let sweep = null, lastSweep = -1e9, kicks = [], usual = 0, spread = 0, kickN = 0, lastKick = -1e9, kickBeat = 0;
   const glow = { v: C.GLOW[0] + C.GLOW[1]*0.5, dir: 0, turnAt: -1e9 }, light = { v: 0.97, dir: 0, turnAt: -1e9 };
-  let lift = 0, liftAt = -1e9, bassS = 0, bassUsual = -1, lightAim = 0.97, lightNext = 0, tick = -1, gx = 0, gy = 0, weave = 0, specks = [], scratch = null, dust = [], dustAt = 0;
-  const her = { th: C.REST_AT, move: 0, reach: 0, gone: 0, x: 0, y: 0, z: 0, face: 1, tall: 0, held: 0 };
+  let lift = 0, liftAt = -1e9, press = 0, pressAt = -1e9, bassS = 0, bassUsual = -1, lightAim = 0.97, lightNext = 0, tick = -1, gx = 0, gy = 0, weave = 0, specks = [], scratch = null, dust = [], dustAt = 0;
+  const pulse = { at: 0, from: 0, kickAt: -1e9, sure: 0, n: 0, waited: false };
+  const her = { th: C.REST_AT, move: 0, x: 0, y: 0, z: 0, yaw: 0, tall: 0, held: 0, here: 1, way: 1, left: false, leftAt: 0, back: false, cue: false, gone: 0, look: 0, kind: 'rest', next: -1, beats: 0, w: 0, aim: 0, arm: 1, since: 0 };
 
   function canvas(cw, ch){ const c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch)); return c; }
   function drop(c){ if(c){ c.width = c.height = 0; } return null; }
@@ -361,302 +443,411 @@ function create(doc){
   // a tile of specks: `make(v)` gives a speck's [grey, alpha] from a number 0..1
   function bakeTile(N, seed, make){
     const c = canvas(N, N), g = c.getContext('2d'), img = g.createImageData(N, N), p = img.data, R = rng(seed);
-    for(let i = 0; i < N*N; i++){ const m = make((R() + R() + R())/3, R()); p[i*4] = p[i*4 + 1] = p[i*4 + 2] = m[0]; p[i*4 + 3] = m[1]; }
+    for(let i = 0; i < N*N; i++){ const m = make((R() + R() + R())/3, R(), i % N, Math.floor(i/N)); p[i*4] = p[i*4 + 1] = p[i*4 + 2] = m[0]; p[i*4 + 3] = m[1]; }
     g.putImageData(img, 0, 0);
     return c;
   }
   function bakeOnce(){
-    grainTile = bakeTile(160, 3, v => [v > 0.5 ? 255 : 0, Math.min(255, Math.abs(v - 0.5)*2*255*0.17)]);       // the film's grain: light and dark specks
-    chalkTile = bakeTile(96, 11, (v, r) => [255, r < 0.2 ? 40 : 150 + r*105]);                                   // chalk: white, with the dry gaps a stick leaves
+    grainTile = bakeTile(GRAIN_N, 3, v => [v > 0.5 ? 255 : 0, Math.min(255, Math.abs(v - 0.5)*2*255*0.24)]);      // the film's grain: light and dark specks, as fine as the screen
+    chalkTile = bakeTile(128, 11, (v, r, x, y) => { const gap = Math.sin(x*0.39 + Math.sin(y*0.098)*2.2)*Math.sin(y*0.343 + Math.sin(x*0.147)*1.7); return [255, r < 0.14 + 0.24*Math.max(0, gap) ? 30 : 165 + r*90]; });   // chalk: white, with the dry gaps a stick leaves, more in some places than in others
     vig = canvas(96, 96);                                                                                        // the tube's dark corners
     let g = vig.getContext('2d'), rg = g.createRadialGradient(48, 48, 48*0.62, 48, 48, 48*1.5);
-    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(0.62, 'rgba(0,0,0,0.36)'); rg.addColorStop(1, 'rgba(0,0,0,0.82)');
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(0.3, 'rgba(0,0,0,0.13)'); rg.addColorStop(0.62, 'rgba(0,0,0,0.36)'); rg.addColorStop(1, 'rgba(0,0,0,0.82)');
     g.fillStyle = rg; g.fillRect(0, 0, 96, 96);
     tipGlow = canvas(32, 32);                                                                                    // the light at the chalk's tip
     g = tipGlow.getContext('2d'); rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.3, 'rgba(255,255,255,0.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
-    ramp = canvas(1, 64);                                                                                        // her hem let go: nothing at the top, almost all at the bottom
-    g = ramp.getContext('2d'); const lg = g.createLinearGradient(0, 0, 0, 64);
-    lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(0.45, 'rgba(0,0,0,0.16)'); lg.addColorStop(0.8, 'rgba(0,0,0,0.62)'); lg.addColorStop(1, 'rgba(0,0,0,1)');
-    g.fillStyle = lg; g.fillRect(0, 0, 1, 64);
     grainPat = chalkPat = patFor = null;
   }
-  function pictures(){ return [plate, vig, grainTile, chalkTile, tipGlow, ramp, fig.c, fig.soft].filter(Boolean).length; }
+  function pictures(){ return [plate, vig, grainTile, chalkTile, tipGlow, fig.c, halo.c, swept.c].filter(Boolean).length; }
   function resize(f){
-    w = f.w; h = f.h; small = !!f.phone || w < 600;
-    B = glassFor(w, h); U = Math.min(B.w, B.h); lw = Math.max(1.7, U*C.LINE);
+    w = f.w; h = f.h; small = !!f.phone || w < 600; fine = Math.max(1, Math.min(2, f.full || f.dpr || 1));
+    B = glassFor(w, h); U = Math.min(B.w, B.h); lw = Math.max(2.3, U*C.LINE);
     plate = drop(plate); plate = bakePlate();
     if(!vig) bakeOnce();
     // her picture: for her nearest size, at the screen's own fineness (two at most), and never a huge one
-    const tall = U*(small ? C.TALL_SMALL : C.TALL)[1], fine = Math.min(2, f.full || f.dpr || 1);
-    fig.q = Math.min(tall*fine, Math.sqrt(1e6/(FIG.W*FIG.H)));
-    fig.c = drop(fig.c); fig.soft = drop(fig.soft);
-    fig.c = canvas(FIG.W*fig.q, FIG.H*fig.q); fig.g = fig.c.getContext('2d');
-    fig.soft = canvas(fig.c.width/14, fig.c.height/14); fig.sg = fig.soft.getContext('2d');
-    fig.key = '';
-    sweeps.length = 0; dust.length = 0; specks.length = 0; scratch = null;
+    const tall = U*(small ? C.TALL_SMALL : C.TALL)[1];
+    fig.q = Math.min(tall*fine, Math.sqrt(9e5/(FIG.W*FIG.H)));
+    fig.c = drop(fig.c); fig.c = canvas(FIG.W*fig.q, FIG.H*fig.q); fig.g = fig.c.getContext('2d'); fig.key = '';
+    // the light round the chalk: painted very small and shown large, which is what makes it soft
+    halo.k = HALO_N/U; halo.c = drop(halo.c); halo.c = canvas(B.w*halo.k, B.h*halo.k); halo.g = halo.c.getContext('2d');
+    // a sweep's own picture: each bristle is laid on it once, as the brush goes, and it is shown whole
+    swept.k = Math.min(1, Math.sqrt((small ? 2.6e5 : 6e5)/(B.w*B.h))); swept.c = drop(swept.c); swept.c = canvas(B.w*swept.k, B.h*swept.k); swept.g = swept.c.getContext('2d');
+    sweep = null; dust.length = 0; specks.length = 0; scratch = null;
+  }
+
+  // ---- the scene's own beat ----
+  // About every pulse.ms (the page's tempo), but on what is heard: a loose old song stands well off any even grid,
+  // and what an eye checks a stroke against is the hit it hears. So when a beat is about due the next kick is the
+  // beat, there and then; if none comes it is waited for a little, and then the beat goes by without it. Once the
+  // kicks have kept time for a while only one near its place will do (so a kick between two beats does not pull it
+  // over). A song with no kicks to hear goes by the page's own grid (`grid`: a moment a beat fell on).
+  function stepPulse(now, kicked, ms, grid){
+    if(kicked) pulse.kickAt = now;
+    if(!pulse.at){ if(!kicked && now - pulse.from < ms) return false; pulse.at = now; pulse.n++; return true; }
+    const since = now - pulse.at, heard = now - pulse.kickAt < ms*3.2, sure = pulse.sure >= 3;
+    if(kicked && since >= ms*(sure ? 0.78 : 0.62)){
+      pulse.sure = Math.abs(since/ms - Math.max(1, Math.round(since/ms))) < 0.13 ? Math.min(5, pulse.sure + 1) : Math.max(0, pulse.sure - 1);
+      pulse.at = now; pulse.n++; return true;
+    }
+    if(heard){ if(since < ms*(sure ? 1.2 : 1.42)) return false; pulse.at += ms; pulse.sure = Math.max(0, pulse.sure - 0.5); pulse.n++; return true; }
+    let due = pulse.at + ms;
+    if(grid > 0){ const off = (due - grid)/ms; due -= (off - Math.round(off))*ms*0.5; }   // (drawn over to the page's grid, half the way a beat)
+    if(now < due) return false;
+    pulse.at = now; pulse.sure = 0; pulse.n++; return true;
   }
 
   // ---- the one drawing, and the many ----
-  function begin(kind, at){   // a new drawing: what is there is rubbed out, and this one draws itself
-    if(one) old = { kind: one.kind, ax: one.ax, ay: one.ay, size: one.size, tilt: one.tilt, a: one.a*0.5, seed: one.seed };
+  function begin(kind, at, hold){   // a new drawing: what is there is rubbed out, and then this one draws itself
+    if(one) old = { kind: one.kind, ax: one.ax, ay: one.ay, size: one.size, tilt: one.tilt, a: one.a*0.7, from: one.a*0.7 };
     many.length = 0; manyMode = 'none';
     const P = small ? C.ONE_AT_SMALL : C.ONE_AT;
     one = { kind: kind, ax: P[0] + (rnd() - 0.5)*0.05, ay: P[1] + (rnd() - 0.5)*0.03, size: (small ? C.ONE_SIZE_SMALL : C.ONE_SIZE)*(kind === 'crow' ? 1.08 : 1),
-            tilt: (rnd() - 0.5)*0.14, drawn: at === undefined ? 0 : at, a: 1, wait: 0, rested: 0, seed: Math.floor(rnd()*1000), n: T[kind].n };
+            tilt: (rnd() - 0.5)*0.14, drawn: at === undefined ? 0 : at, upTo: at === undefined ? 0 : at, pace: 1, a: 1, hold: hold || 0, rested: 0, n: T[kind].n };
     changedAt = t; wholeAt = at === undefined ? 1e9 : -1e9;
   }
   function ago(){ const A = {}; for(const k of KINDS) A[k] = t - (shownAt[k] === undefined ? songAt : shownAt[k]); return A; }   // how long since each drawing was on the film
+  function had(){ const A = {}; let all = 0; for(const k of KINDS) all += shownFor[k] || 0; for(const k of KINDS) A[k] = all > 20 ? (shownFor[k] || 0)/all : 0; return A; }   // ...and each one's share of the song so far
+  function next(){ return mind.pick(one.kind, ago(), had()); }
   function smallKind(i){ const k = one.kind; return k === 'heart' ? 'heartS' : k === 'crow' ? 'bird' : k === 'star' ? (i % 3 === 2 ? 'spark' : 'starS') : 'seed'; }
-  function burst(){   // one into many: they leave the drawing's middle for places far out, small ones farthest
-    const most = small ? C.MOST_SMALL : C.MOST, add = Math.min(most - many.length, manyMode === 'out' ? C.MORE : C.BURST);
+  function poseOf(m){ return T[m.kind === 'bird' ? 'bird' + Math.max(0, Math.min(FLAPS - 1, Math.round((m.flap + 1)/2*(FLAPS - 1)))) : m.kind]; }
+  // One of the many is a line on its way: `from` is its piece of the big line (GRAIN points, in px, round its own
+  // middle), `g` how far it has bent into its small shape (0: still the piece, 1: the shape).
+  function around(P, x, y, s, cs, sn){   // a piece in the drawing's box, put on the glass: its middle, and its points round it
+    let cx = 0, cy = 0; const Q = new Float32Array(P.length), n = P.length/2;
+    for(let i = 0; i < n; i++){ Q[i*2] = x + (P[i*2]*cs - P[i*2 + 1]*sn)*s; Q[i*2 + 1] = y + (P[i*2]*sn + P[i*2 + 1]*cs)*s; cx += Q[i*2]/n; cy += Q[i*2 + 1]/n; }
+    for(let i = 0; i < n; i++){ Q[i*2] -= cx; Q[i*2 + 1] -= cy; }
+    return { x: cx, y: cy, P: Q };
+  }
+  function cutOne(n){ return pieces(T[one.kind].hands[layHand % T[one.kind].hands.length], n).map(P => around(P, B.x + B.w*one.ax, B.y + B.h*one.ay, U*one.size, Math.cos(one.tilt), Math.sin(one.tilt))); }
+  function pointsOf(m){   // one of the many as it stands now: GRAIN points along its line, round its own middle (one that is asked to part in two)
+    const D = poseOf(m), H = D.hands[0], P = new Float32Array(GRAIN*2), cs = Math.cos(m.tilt), sn = Math.sin(m.tilt);
+    for(let k = 0; k < GRAIN; k++){ const u = Math.min(0.9999, k/(GRAIN - 1))*H.lines.length, i = Math.floor(u), L = H.lines[i], j = Math.round((u - i)*(L.length/2 - 1)); P[k*2] = (L[j*2]*cs - L[j*2 + 1]*sn)*m.s; P[k*2 + 1] = (L[j*2]*sn + L[j*2 + 1]*cs)*m.s; }
+    return P;
+  }
+  function burst(){   // one into many: its line breaks into pieces, and they leave for places far out, the small ones farthest
+    const most = small ? C.MOST_SMALL : C.MOST, first = manyMode !== 'out', add = Math.min(most - many.length, first ? C.BURST : C.MORE);
     lastBurst = t;
     if(add <= 0) return;
-    if(manyMode !== 'out'){ manyMode = 'out'; manySince = t; }
+    const cuts = first ? cutOne(add) : null, had = many.length;
+    if(first){ manyMode = 'out'; manySince = t; one.a = C.SMUDGE; }   // (the line itself has gone: what is left is its trace)
     bursts++;
     for(let k = 0; k < add; k++){
-      const i = many.length, far = Math.sqrt((i + 1.5)/(most + 1)), rad = lerp(0.4, 0.95, far) + (rnd() - 0.5)*0.06;
-      let a = 0, hx = 0, hy = 0, free = -1;
-      for(let tries = 0; tries < 6; tries++){   // of a few places round the drawing, the one farthest from the others
+      const i = many.length, far = Math.sqrt((i + 1.5)/(most + 1)), rad = lerp(0.42, 0.95, far) + (rnd() - 0.5)*0.06, par = first ? null : many[Math.floor(rnd()*had)], P = first ? cuts[k] : { x: par.x, y: par.y, P: pointsOf(par) };
+      const ox = B.x + B.w*one.ax, oy = B.y + B.h*one.ay, out = Math.atan2(P.y - oy, P.x - ox);
+      let a = 0, hx = 0, hy = 0, free = -9;
+      for(let tries = 0; tries < 16; tries++){   // of a few places round the drawing, one free of the others, and not across the glass from where its piece was
         const ta = i*2.39996 + rnd()*6.283, tx = Math.cos(ta)*rad*(small ? 0.42 : 0.45), ty = Math.sin(ta)*rad*(small ? 0.29 : 0.36) + (small ? 0.03 : -0.01); let d = 9;   // (all of it inside the glass)
         for(const m of many) d = Math.min(d, Math.hypot((m.hx - tx)*B.w, (m.hy - ty)*B.h)/U);
+        d = Math.min(d, 0.5) + 0.09*Math.cos(ta - out);
         if(d > free){ free = d; a = ta; hx = tx; hy = ty; }
       }
       many.push({ kind: smallKind(i), i: i, far: far, hx: hx, hy: hy,                                 // its place, as shares of the glass from the drawing's middle
-                  cx: Math.cos(a + 1.1)*rad*0.3, cy: Math.sin(a + 1.1)*rad*0.3,                       // the bend of its way there
-                  size: lerp(0.056, 0.028, far)*(0.85 + rnd()*0.35), ph: rnd()*6.283, turn: Math.cos(a)*0.4 + (rnd() - 0.5)*0.25,
-                  u: 0, back: 0, wait: k*0.05, x: 0, y: 0, s: 0, done: 0, tilt: 0, flap: 0 });
+                  from: P.P, fx: P.x, fy: P.y, bend: (rnd() < 0.5 ? -1 : 1)*(0.04 + rnd()*0.05)*U,       // the piece it is, where that was, and the bend of its way
+                  size: lerp(0.056, 0.03, far)*(0.85 + rnd()*0.35), ph: rnd()*6.283, turn: Math.cos(a)*0.4 + (rnd() - 0.5)*0.25,
+                  u: 0, back: 0, wait: first ? rnd()*0.12 : k*0.08, x: P.x, y: P.y, s: 0, g: 0, tilt: 0, flap: 0 });
     }
   }
-  function fold(){   // back into the one: it draws itself again as they arrive
+  function fold(){   // back into the one: its line is cut into as many pieces as are out, and each goes to the nearest still free
     if(manyMode !== 'out') return;
     manyMode = 'back'; manySince = t; folds++;
-    for(const m of many){ m.back = 0; m.wait = m.i*0.045; }
-    one.drawn = 0; one.a = 1; one.wait = 0;
-    old = { kind: one.kind, ax: one.ax, ay: one.ay, size: one.size, tilt: one.tilt, a: C.SMUDGE, seed: one.seed };
+    const cuts = cutOne(many.length), free = many.slice();
+    cuts.forEach((P, j) => {
+      let b = 0; for(let i = 1; i < free.length; i++) if(Math.hypot(free[i].x - P.x, free[i].y - P.y) < Math.hypot(free[b].x - P.x, free[b].y - P.y)) b = i;
+      const m = free.splice(b, 1)[0]; if(!m) return;
+      m.back = 0; m.wait = j/cuts.length*C.FOLD_S*0.32; m.sx = m.x; m.sy = m.y; m.g0 = m.g; m.from = P.P; m.fx = P.x; m.fy = P.y;
+    });
   }
-  function stepMany(dt, reduce){
+  function stepMany(dt){
     const ox = B.x + B.w*one.ax, oy = B.y + B.h*one.ay; let home = true;
     for(const m of many){
-      if(m.wait > 0){ m.wait -= dt; home = false; if(manyMode === 'out') { m.s = 0; continue; } }
-      if(manyMode === 'out') m.u = Math.min(1, m.u + dt/C.FLY_S);
-      else if(m.wait <= 0) m.back = Math.min(1, m.back + dt/(C.FOLD_S*0.8));
-      const e = manyMode === 'out' ? 1 - Math.pow(1 - m.u, 3) : 1 - smooth(m.back), k = 1 - e;
-      if(manyMode !== 'out' && m.back < 1) home = false;
-      const n = T[m.kind === 'bird' ? 'bird0' : m.kind].n;
-      // along a bent way between the drawing's middle and its place
-      const px = 2*k*e*m.cx + e*e*m.hx, py = 2*k*e*m.cy + e*e*m.hy;
-      const fly = m.kind === 'bird' ? 2.4 : m.kind === 'seed' ? 1.6 : 1, amp = U*0.012*fly*e;
-      m.x = ox + px*B.w + Math.sin(t*0.31*fly + m.ph)*amp;
-      m.y = oy + py*B.h + Math.cos(t*0.27*fly + m.ph*1.7)*amp*0.8;
-      m.s = U*m.size*(0.35 + 0.65*e);
-      m.x = Math.max(B.x + m.s, Math.min(B.x + B.w - m.s, m.x)); m.y = Math.max(B.y + m.s, Math.min(B.y + B.h - m.s, m.y));   // (never over the glass's edge, on the way either)
-      m.done = manyMode === 'out' ? Math.min(n, m.u*2.2*n) : n*clamp01(e*1.7);
-      m.tilt = m.turn*e + (m.kind === 'starS' || m.kind === 'spark' ? t*0.12*(m.i % 2 ? 1 : -1) : m.kind === 'seed' ? Math.sin(t*0.5 + m.ph)*0.25 : Math.sin(t*0.4 + m.ph)*0.08);
-      m.flap = Math.sin(t*(3.2 + (m.i % 5)*0.3) + m.ph);
-      if(m.kind === 'heartS') m.s *= 1 + 0.05*lift;
+      if(m.wait > 0) m.wait -= dt;
+      const go = m.wait <= 0;
+      m.flap = Math.sin(t*(3.2 + (m.i % 5)*0.3) + m.ph); m.s = U*m.size*(m.kind === 'heartS' ? 1 + 0.05*lift : 1);
+      const fly = m.kind === 'bird' ? 2.4 : m.kind === 'seed' ? 1.6 : 1, amp = U*0.012*fly, dx = Math.sin(t*0.31*fly + m.ph)*amp, dy = Math.cos(t*0.27*fly + m.ph*1.7)*amp*0.8;
+      if(manyMode === 'out'){
+        if(go) m.u = Math.min(1, m.u + dt/C.FLY_S);
+        const e = 1 - Math.pow(1 - m.u, 2.6), hx = ox + m.hx*B.w + dx*e, hy = oy + m.hy*B.h + dy*e, d = Math.hypot(hx - m.fx, hy - m.fy) || 1, k = 4*e*(1 - e)*m.bend;
+        m.g = smooth(clamp01((m.u - 0.06)/0.62));                                                                                    // (it comes away first, and bends as it goes)
+        m.x = lerp(m.fx, hx, e) - (hy - m.fy)/d*k; m.y = lerp(m.fy, hy, e) + (hx - m.fx)/d*k;
+      } else {
+        if(go) m.back = Math.min(1, m.back + dt/(C.FOLD_S*0.68));
+        if(m.back < 1) home = false;
+        const e = smooth(m.back), sx = m.sx + dx*(1 - e)*0.4, sy = m.sy + dy*(1 - e)*0.4, d = Math.hypot(m.fx - sx, m.fy - sy) || 1, k = 4*e*(1 - e)*m.bend;
+        m.g = m.g0*(1 - smooth(clamp01((m.back - 0.25)/0.75)));
+        m.x = lerp(sx, m.fx, e) - (m.fy - sy)/d*k; m.y = lerp(sy, m.fy, e) + (m.fx - sx)/d*k;
+      }
+      const keep = m.g*m.s; m.x = Math.max(B.x + keep, Math.min(B.x + B.w - keep, m.x)); m.y = Math.max(B.y + keep, Math.min(B.y + B.h - keep, m.y));   // (never over the glass's edge, on the way either)
+      m.tilt = m.turn + (m.kind === 'starS' || m.kind === 'spark' ? Math.sin(t*0.16 + m.ph)*0.5 : m.kind === 'seed' ? Math.sin(t*0.5 + m.ph)*0.25 : Math.sin(t*0.4 + m.ph)*0.08);
     }
-    if(manyMode === 'back' && home){ many.length = 0; manyMode = 'none'; foldedAt = t; one.rested = Math.max(0, C.REST_BEATS - C.AFTER_FOLD_BEATS)*restBeat; }   // (back in one: after a short rest the next drawing may come)
+    if(manyMode === 'back' && home){ many.length = 0; manyMode = 'none'; foldedAt = t; one.a = 1; one.drawn = one.upTo = one.n; one.rested = Math.max(0, C.REST_BEATS - C.AFTER_FOLD_BEATS)*restBeat; }   // (back in one: after a short rest the next drawing may come)
   }
 
-  // ---- a chorus's white sweeps: a broad dry brush across the glass, behind the chalk ----
+  // ---- a chorus's white sweep: a broad dry brush across the glass, behind the chalk ----
   const WAYS = [[[-0.06, 0.72], [0.25, 0.2], [0.7, 0.1], [1.06, 0.36]], [[-0.06, 0.24], [0.3, 0.52], [0.62, 0.12], [1.06, 0.3]], [[-0.06, 0.5], [0.3, 0.88], [0.72, 0.8], [1.06, 0.46]]];
-  function sweep(beat){
-    const way = WAYS[Math.floor(rnd()*WAYS.length)], flip = rnd() < 0.5, N = 28, n = small ? 30 : 42, width = U*(0.11 + rnd()*0.05);
-    const P = way.map(p => [B.x + B.w*(flip ? 1 - p[0] : p[0]), B.y + B.h*p[1]]), mid = [];
+  const LAYS = [0.035, 0.1, 0.19, 0.32];   // how strong its bristles are: the thin paint under them, and three of bristle
+  function newSweep(beat){
+    const way = WAYS[Math.floor(rnd()*WAYS.length)], flip = rnd() < 0.5, N = 90, n = small ? 52 : 84, width = U*(small ? 0.17 : 0.13)*(0.9 + rnd()*0.3);
+    const P = way.map(p => [B.w*(flip ? 1 - p[0] : p[0]), B.h*p[1]]), hairs = [], nx = [], ny = [], mid = [];
     for(let i = 0; i < N; i++){ const k = i/(N - 1), m = 1 - k; mid.push([m*m*m*P[0][0] + 3*m*m*k*P[1][0] + 3*m*k*k*P[2][0] + k*k*k*P[3][0], m*m*m*P[0][1] + 3*m*m*k*P[1][1] + 3*m*k*k*P[2][1] + k*k*k*P[3][1]]); }
-    const hairs = [];
-    for(let b = 0; b < n; b++){
-      const off = (b/(n - 1) - 0.5)*width, pts = new Float32Array(N*2), wob = rnd()*7;
-      for(let i = 0; i < N; i++){
-        const p = mid[i], a = mid[Math.max(0, i - 1)], c = mid[Math.min(N - 1, i + 1)], dx = c[0] - a[0], dy = c[1] - a[1], d = Math.hypot(dx, dy) || 1, o = off + Math.sin(i*0.5 + wob)*U*0.0012;
-        pts[i*2] = p[0] - dy/d*o; pts[i*2 + 1] = p[1] + dx/d*o;
-      }
-      const from = Math.floor(rnd()*N*0.12), to = N - Math.floor(rnd()*N*0.36);
-      hairs.push({ pts: pts, from: from, to: to, a: 0.028 + rnd()*0.055, hair: U*0.009*(0.7 + rnd()*0.9), gap: rnd() < 0.3 ? from + Math.floor(rnd()*(to - from)) : -1 });
-    }
-    const body = new Float32Array(N*2); for(let i = 0; i < N; i++){ body[i*2] = mid[i][0]; body[i*2 + 1] = mid[i][1]; }
-    sweeps.push({ hairs: hairs, body: body, n: N, width: width, born: t, draw: Math.max(0.9, beat*1.5), hold: beat*2, fade: beat*3 });
+    for(let i = 0; i < N; i++){ const a = mid[Math.max(0, i - 1)], c = mid[Math.min(N - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; nx.push(-(c[1] - a[1])/d); ny.push((c[0] - a[0])/d); }
+    const hair = (side, from, to, lay, wide) => {
+      const pts = new Float32Array(N*2), wob = rnd()*7;
+      for(let i = 0; i < N; i++){ const k = i/(N - 1), o = side*width*(1.16 - 0.42*k + 0.08*Math.sin(k*5 + 1)) + Math.sin(i*0.17 + wob)*U*0.002; pts[i*2] = mid[i][0] + nx[i]*o; pts[i*2 + 1] = mid[i][1] + ny[i]*o; }
+      hairs.push({ pts: pts, at: from, to: to, lay: lay, wide: wide, lag: rnd()*rnd()*12, gap: rnd() < 0.3 + Math.abs(side)*0.8 ? Math.floor(N*(0.12 + rnd()*0.75)) : 999, gapN: 2 + Math.floor(rnd()*rnd()*26) });   // (each bristle a little behind the brush's front, by its own: the front is ragged)
+    };
+    for(let b = 0; b < 9; b++) hair((b/8 - 0.5)*0.8, Math.floor(rnd()*6), N - 3 - Math.floor(rnd()*N*0.4), 0, width*0.17);
+    for(let b = 0; b < n; b++){ const side = b/(n - 1) - 0.5, thin = Math.abs(side)*2; hair(side + (rnd() - 0.5)*0.03, Math.floor(rnd()*6), Math.floor(N*(1 - rnd()*0.34 - thin*0.3*rnd())), rnd() < 0.36 - thin*0.22 ? 3 : rnd() < 0.5 ? 2 : 1, U*0.0034*(0.5 + rnd()*1.1)); }
+    for(let b = 0; b < n*0.6; b++) hair((rnd() - 0.5)*0.9, 0, Math.floor(N*(0.1 + rnd()*rnd()*0.45)), 3, U*0.004*(0.6 + rnd()));     // where it lands it is full of paint
+    swept.g.setTransform(1, 0, 0, 1, 0, 0); swept.g.clearRect(0, 0, swept.c.width, swept.c.height);
+    sweep = { hairs: hairs, n: N, born: t, draw: Math.max(0.9, beat*1.4), hold: beat*2, fade: beat*3.4 };
     lastSweep = t;
   }
-  function paintSweeps(ctx){
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for(let s = sweeps.length - 1; s >= 0; s--){
-      const W = sweeps[s], age = t - W.born, done = smooth(clamp01(age/W.draw)), a = age < W.draw + W.hold ? 1 : 1 - (age - W.draw - W.hold)/W.fade;
-      if(a <= 0){ sweeps.splice(s, 1); continue; }
-      const upTo = Math.floor(2 + (W.n - 6)*done);                    // the paint under the bristles: thin, and short of both ends
-      ctx.lineCap = 'butt';
-      for(let b = 0; b < 2; b++){
-        ctx.globalAlpha = (b ? 0.034 : 0.024)*a; ctx.lineWidth = W.width*(b ? 0.56 : 0.86); ctx.beginPath(); ctx.moveTo(W.body[4], W.body[5]);
-        for(let i = 3; i < upTo; i++) ctx.lineTo(W.body[i*2], W.body[i*2 + 1]);
-        if(upTo > 3) ctx.stroke();
+  function stepSweep(){   // the brush goes on: only the new part of each bristle is laid
+    const S = sweep, x = clamp01((t - S.born)/S.draw), front = (1 - Math.pow(1 - x, 1.9))*(S.n + 12), g = swept.g;
+    if(t - S.born > S.draw + S.hold + S.fade){ sweep = null; return; }
+    if(S.whole) return;
+    g.setTransform(swept.k, 0, 0, swept.k, 0, 0); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#fff'; g.lineCap = 'butt'; g.lineJoin = 'round';
+    for(let l = 0; l < LAYS.length; l++) for(let z = 0; z < 2; z++){
+      g.globalAlpha = LAYS[l]; g.beginPath(); let wide = 0, any = false;
+      for(const H of S.hairs){
+        if(H.lay !== l || (l ? (H.wide > U*0.0036 ? 1 : 0) !== z : z)) continue;
+        const end = Math.min(H.to, S.n - 1, Math.floor(front - H.lag)); if(end <= H.at) continue;
+        let pen = false; wide = Math.max(wide, H.wide);
+        for(let i = H.at; i <= end; i++){ if(i > H.gap && i <= H.gap + H.gapN){ pen = false; continue; } if(pen) g.lineTo(H.pts[i*2], H.pts[i*2 + 1]); else { g.moveTo(H.pts[i*2], H.pts[i*2 + 1]); pen = true; } }
+        H.at = end; any = true;
       }
-      ctx.lineCap = 'round';
-      for(const H of W.hairs){
-        const end = H.from + (H.to - H.from)*done; if(end - H.from < 1) continue;
-        ctx.globalAlpha = H.a*a; ctx.lineWidth = H.hair; ctx.beginPath(); let pen = false;
-        for(let i = H.from; i < end; i++){
-          if(H.gap >= 0 && i >= H.gap && i < H.gap + 2){ pen = false; continue; }   // a dry gap
-          if(pen) ctx.lineTo(H.pts[i*2], H.pts[i*2 + 1]); else { ctx.moveTo(H.pts[i*2], H.pts[i*2 + 1]); pen = true; }
-        }
-        ctx.stroke();
-      }
+      if(any){ g.lineWidth = wide*(l ? 0.86 : 1); g.stroke(); }
     }
+    if(x >= 1) S.whole = true;
+  }
+  function paintSweep(ctx){
+    const a = 1 - smooth(clamp01((t - sweep.born - sweep.draw - sweep.hold)/sweep.fade));
+    if(a <= 0.004) return;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.62*a; ctx.drawImage(swept.c, B.x, B.y, B.w, B.h);
   }
 
-  // ---- the figure: one colour, loose brush strokes, no face ----
-  const TONES = [0.9, 0.97, 1.04, 1.11].map(k => 'rgb(' + C.VIOLET.map(v => Math.min(255, Math.round(v*k))).join(',') + ')');   // the one colour, a little lighter and darker: paint, not a flat fill
-  const INK = 'rgb(' + C.VIOLET.join(',') + ')';
-  // a brush stroke: a bundle of bristles along a line. Each bristle has its own weight and dry ends, and now and then a gap.
-  function brush(g, pts, width, alpha, seed, dry, taper){
-    const R = rng(seed), line = through(pts, 0.02), L = line.length, hair = 0.0075, n = Math.max(4, Math.round(width/(hair*0.62)));
-    for(let b = 0; b < n; b++){
-      const off = (b/(n - 1) - 0.5)*width, a0 = Math.floor(R()*L*0.14), a1 = L - Math.floor(R()*L*dry);
-      g.strokeStyle = TONES[Math.floor(R()*TONES.length)]; g.globalAlpha = alpha*(0.35 + R()*0.65); g.lineWidth = hair*(0.7 + R()*0.9);
-      const gap = R() < 0.3 ? a0 + Math.floor(R()*(a1 - a0)) : -1, gapN = L*0.07;
-      g.beginPath(); let pen = false;
-      for(let i = a0; i < a1; i++){
-        if(gap >= 0 && i >= gap && i < gap + gapN){ pen = false; continue; }
-        const p = line[i], q = line[Math.min(L - 1, i + 1)], r = line[Math.max(0, i - 1)], dx = q[0] - r[0], dy = q[1] - r[1], d = Math.hypot(dx, dy) || 1;
-        const o = off*(taper ? Math.sin(Math.PI*clamp01(i/(L - 1)))*0.55 + 0.45 : 1), x = p[0] - dy/d*o, y = p[1] + dx/d*o;
-        if(pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
+  // ---- the figure: one colour, all of her brush strokes, no face ----
+  // She is painted the way a hand paints a figure on film: a stroke down for each lock of her hair, for her
+  // head, her back, each fold of the dress, her arms last. A stroke is a bundle of bristles, each with its own
+  // ends and dry gaps, so the film shows through. All the bristles of one shade are laid in one go.
+  const TONES = [0.84, 0.94, 1.02, 1.1].map(k => 'rgb(' + C.VIOLET.map(v => Math.min(255, Math.round(v*k))).join(',') + ')');   // the one colour, a little lighter and darker: paint, not a flat fill
+  const HAIR = 0.0058, bins = [[], [], [], []], dry = [], row = [0, 0, 0];
+  let pen = null;   // the pose being painted: how far she is there, which way she is going, the hand's seed
+  function stroke(pts, width, seed, rank, rough, tint, leaves){   // (tint: 0 her hair, a little deeper; 1 the dress; 2 her skin, a little lighter)
+    // her strokes come one after another (rank: 0 first .. 1 last) and leave the same way, each along its own length
+    const on = clamp01(pen.here*3.2 - (pen.way > 0 ? rank : 1 - (leaves === undefined ? rank : leaves))*2.2); if(on <= 0) return;
+    const line = through(pts, 0.03), L = line.length - 1, a = pen.way > 0 ? 0 : 1 - on, b = pen.way > 0 ? on : 1, R = rng(seed), Q = rng(seed*31 + pen.boil*977), n = Math.max(4, Math.round(width/0.0041));
+    rough = rough === undefined ? 1 : rough;
+    for(let k = 0; k < n; k++){
+      const side = k/(n - 1) - 0.5, off = side*width + (Q() - 0.5)*0.002, edge = Math.abs(side)*2, tone = bins[Math.min(3, tint + Math.floor(R()*R()*2.6))];
+      const i0 = Math.max(a*L, Q()*L*(0.05 + 0.1*edge)*rough), i1 = Math.min(b*L, L*(1 - (R()*0.6 + Q()*0.4)*(0.1 + 0.22*edge)*rough)), gap = Q() < (0.16 + 0.5*edge*edge)*rough ? i0 + Q()*(i1 - i0) : 1e9, gapN = L*(0.05 + Q()*0.16);
+      if(i1 - i0 < 0.3) continue;
+      let down = false;
+      for(let i = i0; ; i = Math.min(i1, Math.floor(i) + 1)){
+        if(i >= gap && i < gap + gapN) down = false;
+        else {
+          const j = Math.min(L - 1, Math.floor(i)), v = i - j, p = line[j], q = line[j + 1], r = line[Math.max(0, j - 1)], s = line[Math.min(L, j + 2)], dx = s[0] - r[0], dy = s[1] - r[1], d = Math.hypot(dx, dy) || 1;
+          tone.push(down ? 1 : 0, lerp(p[0], q[0], v) - dy/d*off, lerp(p[1], q[1], v) + dx/d*off); down = true;
+        }
+        if(i >= i1) break;
       }
-      g.stroke();
+    }
+    if(rough && width > 0.02 && on > 0.6){   // a dry place: a thin line the brush missed
+      const i0 = Math.floor(L*(0.1 + Q()*0.5)), i1 = Math.min(L, i0 + Math.ceil(L*(0.2 + Q()*0.3))), off = (R() - 0.5)*width*0.9;
+      for(let i = i0; i <= i1; i++) dry.push(i > i0 ? 1 : 0, line[i][0] + off, line[i][1]);
     }
   }
-  // Her picture, painted for a pose: `reach` 0..1 (the near arm), `sway` (the hem and the scarf, as she drifts),
-  // `trail` 0..1 (how far they stream behind her), `gone` 0..1 (the ending: the strokes that have left).
-  function paintFigure(reach, sway, trail, gone){
-    const g = fig.g, q = fig.q;
+  function run(g, bin){ g.beginPath(); for(let i = 0; i < bin.length; i += 3) if(bin[i]) g.lineTo(bin[i + 1], bin[i + 2]); else g.moveTo(bin[i + 1], bin[i + 2]); g.stroke(); }
+  function flush(g){   // what has been asked for so far, laid on her picture
+    g.globalCompositeOperation = 'source-over'; g.lineWidth = HAIR; g.globalAlpha = 0.93;
+    for(let i = 0; i < 4; i++){ if(bins[i].length){ g.strokeStyle = TONES[i]; run(g, bins[i]); } bins[i].length = 0; }
+    if(dry.length){ g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.globalAlpha = 0.55; g.lineWidth = 0.0026; run(g, dry); dry.length = 0; g.globalCompositeOperation = 'source-over'; }
+  }
+  function clear(g, pts, width, k){   // a little film shows round a limb that crosses her, so it is seen
+    if(pen.here < 0.98) return;
+    const line = through(pts, 0.03); g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.globalAlpha = k; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath(); g.moveTo(line[0][0], line[0][1]); for(let i = 1; i < line.length; i++) g.lineTo(line[i][0], line[i][1]); g.stroke(); g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
+  }
+  // P: yaw (-1 to the left .. 0 to us .. 1 to the right), look (how much farther her head is turned), kind and w (what
+  // her arm is doing, and how much), arm (which), since (for how long), sway, trail, held, here, way, boil
+  function paintFigure(P){
+    const g = fig.g, q = fig.q; pen = P;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     g.clearRect(0, 0, fig.c.width, fig.c.height);
-    g.setTransform(q, 0, 0, q, -FIG.X0*q, -FIG.Y0*q);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const here = rank => gone < rank, body = Math.pow(1 - gone, 1.5), wave = k => Math.sin(sway + k)*0.012;
-    const back = i => BODY[i][1] - (i > 4 ? (i - 4)*(0.012 + 0.036*trail) : 0) + (i > 3 ? wave(i*0.9)*(i - 3) : 0), front = i => BODY[i][2] + (i > 4 ? wave(i*0.9 + 1)*(i - 4)*0.6 : 0);
-    // under the strokes: her shape, flat and thin, so she is a body and not a bundle of strings
-    const edge = [];
-    for(let i = 0; i < BODY.length; i++) edge.push([front(i), BODY[i][0]]);
-    for(let i = BODY.length - 1; i >= 0; i--) edge.push([back(i), BODY[i][0]]);
-    edge.push(edge[0]);
-    g.fillStyle = INK; g.globalAlpha = 0.5*body;
-    g.beginPath(); const E = through(edge, 0.03); g.moveTo(E[0][0], E[0][1]); for(let i = 1; i < E.length; i++) g.lineTo(E[i][0], E[i][1]); g.fill();
-    g.fillRect(-0.016, -0.875, 0.034, 0.05);                                                 // her neck
-    g.globalAlpha = 0.82*Math.pow(1 - gone, 0.6);
-    g.beginPath(); g.ellipse(0.008, -0.918, 0.046, 0.055, 0, 0, 6.3); g.fill();              // her head: one plain shape. No face
-    g.beginPath(); g.ellipse(-0.052, -0.95, 0.027, 0.025, -0.5, 0, 6.3); g.fill();           // her hair, gathered up behind
-    // the coat's strokes, from the shoulders down to the hem and a little past it
-    for(let i = 0; i < 9; i++){
-      const k = i/8, rank = 0.5 + 0.34*(1 - Math.abs(k - 0.5)*2);
-      if(!here(rank)) continue;
-      const P = [];
-      for(const j of [1, 3, 5, 6, 7]) P.push([lerp(back(j), front(j), 0.08 + 0.84*k), BODY[j][0] + (j === 1 ? 0.012 + Math.abs(k - 0.5)*0.03 : j === 7 ? -0.05 + ((i*37) % 10)*0.008 : 0)]);
-      brush(g, P, 0.06, 0.6, 40 + i, 0.24, true);
+    g.setTransform(q, 0, 0, q, -FIG.X0*q, -FIG.Y0*q); g.lineCap = 'round'; g.lineJoin = 'round';
+    const turn = P.yaw*1.2, cs = Math.cos(turn), sn = Math.sin(turn), dir = P.yaw < 0 ? -1 : 1, W = P.w, on = k => P.kind === k ? W : 0;
+    const lean = 0.012*Math.sin(P.sway*0.5) + dir*0.01*P.trail;
+    // a place on her: y, how far across (-1..1), and forward or back
+    const at = (y, k) => { const r = bodyAt(y, row), low = clamp01((y + 0.62)/0.62); return r[2]*sn + k*Math.hypot(r[0]*cs, r[1]*sn) + lean*clamp01((-y - 0.3)/0.5) - dir*P.trail*0.045*low*low + Math.sin(P.sway - low*2.4)*0.011*low; };
+    // her head: a little over her shoulders, turned its own way, and tilted into her hand
+    const hturn = Math.max(-1.45, Math.min(1.45, turn + P.look)), hc = Math.cos(hturn), hs = Math.sin(hturn), tip = 0.16*on('hair')*-dir + 0.1*on('heart')*dir + 0.03*Math.sin(P.sway*0.5), tc = Math.cos(tip), ts = Math.sin(tip), nx = at(-0.85, 0), ny = -0.86;
+    const top = (a, d, y) => { const x = a*hc + d*hs, v = y - ny; return [nx + x*tc - v*ts, ny + x*ts + v*tc]; };   // (a: to her side, d: forward, y: up)
+    // locks of hair: from the crown, down her back or beside her face, to between her shoulders
+    const locks = front => { for(let i = 0; i < 13; i++){
+      const b = (-1 + i/6)*1.62, sb = Math.sin(b), cb = Math.cos(b), z = -(0.052*sb)*hs - 0.05*cb*hc;   // (where it is, seen from us: before her head, or behind it)
+      if((z > -0.016) !== front) continue;
+      const wave = Math.sin(P.sway*0.9 + i)*0.008*(1 + P.trail), end = -0.66 + ((i*37) % 10)*0.013 + (front ? 0.015 : 0);
+      const p3 = top(0.07*sb, -0.076*cb, -0.79), p4 = top(0.074*sb, -0.088*cb, end);
+      stroke([top(0.004*sb, 0.018 - 0.012*cb, -0.985), top(0.045*sb, 0.006 - 0.052*cb, -0.966), top(0.06*sb, -0.068*cb, -0.885), [p3[0] + wave, p3[1]], [p4[0] + wave*2.2 - dir*0.02*P.trail, p4[1]]], 0.032, 300 + i, 0.02 + i*0.012, 0.9, 0);
+    } };
+    // her arms. Each: its shoulder, where its hand is, which way its elbow goes
+    const limb = s => {
+      const S = [at(-0.79, 0) + s*0.082*cs, -0.788], mine = s === P.arm ? 1 : 0, swing = Math.sin(P.sway*0.9)*0.02*P.trail*s;
+      let hx = S[0] + s*0.03*cs + dir*0.02 + swing, hy = -0.492, bend = -dir;
+      const to = (x, y, k) => { hx += (x - hx)*k; hy += (y - hy)*k; }, mid = at(-0.7, 0);
+      if(mine){
+        to(S[0] + dir*0.292, -0.785 - 0.075*P.held, on('reach'));
+        to(mid + dir*0.02, -0.735, on('heart'));
+        to(mid + dir*0.05, -0.655, on('fold'));
+        if(on('hair') > 0){   // up to her temple, her elbow forward, and slowly down through her hair; and again
+          const c = (P.since % 4.2)/4.2, down = c < 0.22 ? 0 : c < 0.74 ? smooth((c - 0.22)/0.52) : 1 - smooth((c - 0.74)/0.26), a = top(dir*0.05*(1 - Math.abs(hs)), 0.0, -0.945), b = top(dir*0.055*(1 - Math.abs(hs)), -0.066, -0.75);
+          to(lerp(a[0], b[0], down), lerp(a[1], b[1], down), on('hair'));
+        }
+      } else { to(mid - dir*0.012, -0.61, on('fold')); }
+      const dx = hx - S[0], dy = hy - S[1], far = UPPER + FORE - 0.004, d = Math.max(0.03, Math.hypot(dx, dy)), r = Math.min(1, far/d), ex = dx*r, ey = dy*r, D = d*r, along = (UPPER*UPPER - FORE*FORE + D*D)/(2*D), out = Math.sqrt(Math.max(0, UPPER*UPPER - along*along))*bend;
+      const H = [S[0] + ex, S[1] + ey], E = [S[0] + ex/D*along + ey/D*out, S[1] + ey/D*along - ex/D*out];
+      return { S: S, E: E, H: H, near: -s*sn };
+    };
+    const arm = (A, seed, rank) => {   // two strokes of the brush, one for the arm (it is round at the elbow) and a dab for her hand
+      const dx = A.H[0] - A.E[0], dy = A.H[1] - A.E[1], d = Math.hypot(dx, dy) || 1, mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+      const line = [[A.S[0], A.S[1] - 0.008], mix(A.S, A.E, 0.45), mix(A.S, A.E, 0.84), mix(A.E, A.H, 0.18), mix(A.E, A.H, 0.6), A.H];
+      stroke(line.slice(0, 4), 0.04, seed, rank, 0.35, 1, 0.2); stroke(line.slice(1), 0.03, seed + 1, rank + 0.03, 0.4, 2, 0.24);
+      stroke([[A.H[0] - dx/d*0.02, A.H[1] - dy/d*0.02], A.H, [A.H[0] + dx/d*0.024, A.H[1] + dy/d*0.024]], 0.021, seed + 2, rank + 0.06, 0.9, 2, 0.28);
+      return line;
+    };
+    const arms = [limb(-1), limb(1)].sort((a, b) => a.near - b.near), over = P.kind === 'fold' || P.kind === 'heart' || P.kind === 'hair';
+    // back to front: hair behind her head, the far arm, the dress, her head, the hair before it, the near arm
+    locks(false);
+    arm(arms[0], 400, 0.62);
+    for(let i = 0; i < 12; i++){   // the dress, from her waist: two lengths of brush to a fold, not lined up
+      const k = -0.9 + i*1.8/11, cutAt = -0.33 + ((i*53) % 10)*0.012, r = 0.34 + ((i*7) % 12)*0.022;
+      stroke([[at(-0.625, k*0.92), -0.625 + (i % 3)*0.008], [at(-0.5, k), -0.5], [at(cutAt, k), cutAt]], 0.03, 500 + i, r, 0.7, 1);
+      stroke([[at(cutAt - 0.05, k), cutAt - 0.05], [at(-0.17, k), -0.17], [at(-0.03, k*1.02), -0.028 + ((i*29) % 7)*0.004]], 0.034, 520 + i, r + 0.14, 0.9, 1);
     }
-    for(let i = 0; i < 6; i++){   // the hem let go: wisps trailing behind her
-      if(!here(0.1 + i*0.04)) continue;
-      const k = (i + 0.5)/6, x = lerp(back(6), front(6), k*0.7), tx = 0.05 + 0.09*trail + (i % 3)*0.02;
-      brush(g, [[x, -0.15 + (i % 2)*0.03], [x - tx*0.5 + wave(i), -0.07], [x - tx + wave(i + 2)*2, 0.0 + (i % 3)*0.01]], 0.028, 0.36, 80 + i, 0.5, true);
-    }
-    if(here(0.86)){ brush(g, [[0.0, -0.832], [0.065, -0.818], [0.112, -0.778]], 0.05, 0.62, 120, 0.1, true); brush(g, [[0.0, -0.832], [-0.07, -0.818], [-0.116, -0.778]], 0.05, 0.62, 121, 0.1, true); }   // her shoulders
-    if(here(0.4)){   // her scarf: a thin ribbon from her neck, down her back. As she goes it lifts a little behind her and sways (never out level: there it reads as an arm)
-      const P = [[0.02, -0.842]], hang = [[-0.085, -0.815], [-0.125, -0.74], [-0.138, -0.65], [-0.13, -0.56], [-0.14, -0.48]], out = [[-0.1, -0.835], [-0.21, -0.81], [-0.32, -0.825], [-0.43, -0.8], [-0.54, -0.815]], k = 0.3*trail;
-      for(let i = 0; i < 5; i++) P.push([lerp(hang[i][0], out[i][0], k) + Math.sin(sway*1.2 - i*1.5)*0.006*(i + 1)*trail, lerp(hang[i][1], out[i][1], k)]);
-      brush(g, P, 0.02, 0.5, 170, 0.3, true);
-    }
-    if(here(0.46)) brush(g, [[-0.092, -0.78], [-0.1, -0.63], [-0.088 + wave(5)*0.5, -0.5]], 0.03, 0.4, 180, 0.2, true);             // the far arm, in her coat
-    if(here(0.58)){                                                                                                                // the near arm: at rest, or reaching
-      const hx = lerp(0.118, 0.4, reach), hy = lerp(-0.49, -0.76, reach), ex = lerp(0.112, 0.235, reach), ey = lerp(-0.645, -0.705, reach);
-      const dx = hx - ex, dy = hy - ey, d = Math.hypot(dx, dy) || 1;
-      g.strokeStyle = INK; g.globalAlpha = 0.42*body; g.lineWidth = 0.028; g.beginPath(); g.moveTo(0.086, -0.785); g.quadraticCurveTo(ex, ey, hx, hy); g.stroke();
-      brush(g, [[0.094, -0.786], [ex, ey], [hx, hy]], 0.034, 0.66, 190, 0.12, false);
-      brush(g, [[hx - dx/d*0.01, hy - dy/d*0.01], [hx + dx/d*0.045 + 0.012*reach, hy + dy/d*0.045 - 0.012*reach]], 0.022, 0.6, 195, 0.3, true);   // her hand: a dab, the way her arm goes
-    }
-    // the hem melts away downward
-    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1;
-    g.drawImage(ramp, FIG.X0, -0.36, FIG.W, 0.39);
-    g.fillStyle = '#000'; g.fillRect(FIG.X0, 0.028, FIG.W, 0.1);
-    g.globalCompositeOperation = 'source-over';
-    // her soft edge: the same picture, small, drawn under her
-    fig.sg.setTransform(1, 0, 0, 1, 0, 0); fig.sg.globalCompositeOperation = 'copy'; fig.sg.drawImage(fig.c, 0, 0, fig.soft.width, fig.soft.height); fig.sg.globalCompositeOperation = 'source-over';
+    for(let i = 0; i < 7; i++){ const k = -0.84 + i*0.28; stroke([[at(-0.795, k*0.86), -0.805 + Math.abs(k)*0.022], [at(-0.71, k), -0.71], [at(-0.6, k*0.94), -0.6 + (i % 2)*0.012]], 0.032, 540 + i, 0.24 + i*0.02, 0.55, 1); }   // her back and breast
+    for(const s of [-1, 1]) stroke([[nx, -0.838], [lerp(nx, at(-0.79, 0) + s*0.086*cs, 0.55), -0.822], [at(-0.79, 0) + s*0.09*cs, -0.785]], 0.03, 560 + s, 0.2, 0.4, 1);   // her shoulders
+    for(const s of [-1, 1]) stroke([[at(-0.03, s*0.36) + 0.0, -0.034], [at(-0.01, s*0.4) + dir*0.018, -0.008], [at(0, s*0.42) + dir*0.04, 0.004]], 0.02, 570 + s, 0.92, 1, 2);   // her feet, under the hem
+    stroke([[nx, -0.89], [nx, -0.81]], 0.034, 580, 0.16, 0.2, 2);                                                                                                         // her neck
+    flush(g);
+    for(let i = 0; i < 6; i++){ const k = -1 + i*0.4, a = 0.036*k*Math.max(0.3, hc), d = 0.014 + 0.034*k*hs; stroke([top(a*0.75, d*0.85, -0.974 + Math.abs(k)*0.012), top(a*1.12, d*1.15, -0.925), top(a*0.66, 0.014 + (d - 0.014)*0.72, -0.868 - Math.abs(k)*0.014)], 0.026, 600 + i, 0.12 + i*0.01, 0.25, 2); }   // her head: a few strokes down. No face
+    locks(true);
+    flush(g);
+    const near = arm(arms[1], 440, 0.7); if(over) clear(g, near.slice(1), 0.046, 0.75);
+    flush(g);
   }
-  function stepFigure(dt, f, reduce, phase, S){
-    const moving = !reduce && (phase === 'play' || phase === 'end');
-    her.move += ((moving ? 1 : 0) - her.move)*ease(dt, 1.2);
+  function stepFigure(dt, f, reduce, phase, S, beat, onBeat){
+    const playing = phase === 'play' || phase === 'end', moving = !reduce && playing;
+    // is she here? Painted in as a song begins; gone from part way; back for its last big chorus, and then she stays
+    const song = f.song, long = song && song.len >= C.STAY_S, at = song ? song.at/song.len : 0, was = her.cue;
+    if(!S.chorus) her.sung = -1; else if(her.sung < 0) her.sung = at;      // (how far into the song the chorus now sung began: she does not come in on the tail of one)
+    if(playing && !(S.gone > 0)){
+      if(long && !her.left && at >= C.LEAVE_AT && at < C.BACK_AT - 0.08 && !S.chorus && onBeat && her.here >= 1){ her.left = true; her.leftAt = t; }
+      if(her.left && !her.back && t - her.leftAt > C.AWAY_S && ((S.chorus && her.sung >= C.BACK_AT) || at >= C.BACK_BY)) her.back = true;
+      if(her.left && !her.back && at < C.LEAVE_AT - 0.02){ her.left = false; }                  // (the song was taken back to before she left)
+      her.cue = her.left && !her.back;
+    }
+    if(her.cue !== was && !her.cue){ her.th = -C.REST_AT; her.yaw = -0.6; her.kind = 'rest'; her.w = 0; her.next = 1; her.beats = 3; }   // (she comes back on the other side)
+    const want = her.cue ? 0 : 1 - S.gone;
+    if(S.gone > 0){ if(her.here > want){ her.way = -1; her.here = Math.max(want, her.here - dt/2); } if(S.gone >= 0.999) her.here = 0; }
+    else if(reduce) her.here = want > her.here ? Math.min(want, her.here + dt/3) : Math.max(want, her.here - dt/3);
+    else if(want > her.here){ if(playing && her.wait <= 0){ her.way = 1; her.here = Math.min(1, her.here + dt/(C.IN_BEATS*beat)); } }
+    else if(want < her.here){ her.way = -1; her.here = Math.max(0, her.here - dt/(C.OUT_BEATS*beat)); }
+    if(onBeat && her.wait > 0) her.wait--;
+    if(her.here >= 1) her.way = 1;
+    her.gone = 1 - her.here;
+    if(her.here <= 0 && !reduce && her.cue) return;                                             // (nobody there: nothing to move)
+    // what she does, a few beats at a time, beginning on a beat
+    const right = (her.x - B.x)/B.w < 0.5 ? 1 : -1;                                             // the way to the drawing, from where she is
+    if(reduce){ her.kind = 'reach'; her.w = 0.85; her.arm = -right; her.held = 0; }
+    else if(playing){
+      her.held += (sstep(0.3, 0.6, f.voice || 0) - her.held)*ease(dt, 0.8);
+      if(onBeat && her.here >= 1 && --her.beats <= 0) her.aim = 0;
+      if(her.aim === 0 && her.w < 0.03 && her.beats <= 0 && onBeat && her.here >= 1){
+        her.next = (her.next + 1) % C.GESTURES.length; her.kind = C.GESTURES[her.next]; her.beats = C.GESTURE_BEATS[her.kind]; her.aim = 1; her.since = 0;
+        if(her.kind === 'reach' && S.chorus) her.beats += 3;
+        her.dir = her.kind === 'reach' ? right : 0; her.arm = (her.dir || (her.yaw < 0 ? -1 : 1)) > 0 ? -1 : 1;    // (the arm nearer to us)
+      }
+      her.w += (her.aim - her.w)*ease(dt, 0.5); her.since += dt;
+    }
+    const busy = her.w*(her.kind === 'rest' ? 0 : 1);
+    her.move += ((moving && her.here > 0.7 ? 1 - 0.8*busy : 0) - her.move)*ease(dt, 1.1);
     if(!moving && her.move < 0.01) her.move = 0;                 // (she comes to rest, and then is still)
     if(reduce) her.th = C.REST_AT; else her.th += dt*Math.PI*2/C.ROUND_S*her.move;
     const near = (Math.cos(her.th) + 1)/2, tallR = small ? C.TALL_SMALL : C.TALL, floor = small ? C.FLOOR_SMALL : C.FLOOR;
-    her.z = Math.cos(her.th);
+    const was_z = her.z; her.z = Math.cos(her.th);
+    if(many.length || her.z >= 0) her.front = true; else if(was_z >= 0 || her.here < 0.02 || !playing) her.front = false;   // (the small ones never shine through her; and she changes place with the chalk only at the side of the stage, never in the middle of it)
     her.x = B.x + B.w*(0.5 + (small ? C.ROUND_SMALL : C.ROUND)*Math.sin(her.th));
     her.y = B.y + B.h*lerp(floor[0], floor[1], near);
     her.tall = U*lerp(tallR[0], tallR[1], near);
-    // she faces the way she goes: left to right on the near side, back again on the far side. At either end she turns
-    const turn = Math.max(-1, Math.min(1, Math.cos(her.th)/0.22));
-    her.face = (turn < 0 ? -1 : 1)*Math.max(0.45, Math.abs(turn));
-    // she reaches out when the drawing is ahead of her, and further on a held note
-    const ahead = (0.5 - (her.x - B.x)/B.w)/(small ? C.ROUND_SMALL : C.ROUND)*(her.face < 0 ? -1 : 1);
-    her.held += (sstep(0.3, 0.6, f.voice || 0) - her.held)*ease(dt, 0.8);
-    const want = reduce ? 0.85 : sstep(0.08, 0.34, ahead)*(1 - sstep(0.86, 1.0, ahead))*(0.6 + 0.4*her.held);
-    her.reach = reduce ? want : her.reach + (want - her.reach)*ease(dt, 1.2);
-    her.gone += (S.gone - her.gone)*ease(dt, S.gone > her.gone ? 0.6 : 1.5);
-    if(her.gone < 0.002 && S.gone === 0) her.gone = 0;
-    // her picture: again when her pose has moved, and no more often than FIG_HZ
-    const sway = reduce ? 0 : t*1.1, trail = reduce ? 0 : her.move, lost = reduce ? 0 : her.gone;
-    const key = Math.round(her.reach*24) + '|' + (reduce ? 0 : Math.floor(t*C.FIG_HZ)) + '|' + Math.round(lost*40) + '|' + Math.round(trail*8);
-    if(key !== fig.key){ fig.key = key; paintFigure(her.reach, sway, trail, lost); }
+    // she faces the way she goes; standing, a little to us; reaching, the drawing. She turns through facing us
+    const goes = her.z < 0 ? -1 : 1, face = reduce ? right*0.75 : her.dir && busy > 0.02 ? her.dir*0.85 : (moving ? goes*(her.kind === 'fold' || her.kind === 'heart' ? 0.5 : 0.8) : right*0.6);
+    her.yaw = reduce ? face : her.yaw + (face - her.yaw)*ease(dt, 0.7);
+    const look = reduce ? 0 : her.kind === 'look' ? -1.5*(her.yaw < 0 ? -1 : 1)*her.w : 0; her.look = look;
+    // her picture: again FIG_HZ times a second while there is anything to move
+    const n = Math.floor(t*C.FIG_HZ), key = reduce ? 'still' : (playing || her.move > 0 ? n : 0) + '|' + Math.round(her.here*60);
+    if(her.here > 0 && key !== fig.key){
+      fig.key = key;
+      paintFigure({ yaw: her.yaw, look: look, kind: her.kind, w: smooth(clamp01(her.w)), arm: her.arm, since: her.since, sway: reduce ? 0 : t*1.1, trail: reduce ? 0 : her.move, held: her.held, here: reduce ? 1 : her.here, way: her.way, boil: reduce ? 0 : Math.floor(n/C.FIG_BOIL) % 7 });
+    }
   }
   function paintHer(ctx, reduce){
-    const a = (reduce ? 1 - her.gone : 1)*lerp(0.66, 0.92, (her.z + 1)/2);
-    if(a <= 0.01 || (!reduce && her.gone >= 0.995)) return;
-    const s = her.tall/fig.q;
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.translate(her.x, her.y); ctx.scale(her.face*s, s);
-    ctx.globalAlpha = a*0.55; ctx.drawImage(fig.soft, FIG.X0*fig.q, FIG.Y0*fig.q, fig.c.width, fig.c.height);
-    ctx.globalAlpha = a; ctx.drawImage(fig.c, FIG.X0*fig.q, FIG.Y0*fig.q);
-    ctx.restore();
+    if(her.here <= 0.005) return;
+    const a = (reduce ? her.here : 1)*lerp(0.8, 0.96, (her.z + 1)/2), s = her.tall/fig.q;
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+    ctx.drawImage(fig.c, her.x + FIG.X0*her.tall, her.y + FIG.Y0*her.tall, fig.c.width*s, fig.c.height*s);
   }
 
   // ---- chalk ----
-  // What is in the path is stroked a few times: its light, from wide and faint to near (HALO: each a width, in
-  // chalk widths, and how strong), and then the chalk itself.
-  const HALO = [[11, 0.02], [7, 0.034], [4.2, 0.055], [2.4, 0.09]];
-  let layWhat = null, layBucket = 0, layHand = 0;
-  function layOne(ctx){ const o = layWhat, s = U*o.size; trace(ctx, T[o.kind].hands[layHand % T[o.kind].hands.length], B.x + B.w*o.ax, B.y + B.h*o.ay, s, s, Math.cos(o.tilt), Math.sin(o.tilt), o.drawn === undefined ? 99 : o.drawn); }
-  function layMany(ctx, reduce){
+  let layHand = 0;
+  function layOne(g, o, hw){ const H = T[o.kind].hands; trace(g, H[layHand % H.length], B.x + B.w*o.ax, B.y + B.h*o.ay, U*o.size, Math.cos(o.tilt), Math.sin(o.tilt), o.drawn === undefined ? 99 : o.drawn, hw); }
+  const depth = m => m.far < 0.45 ? 0 : m.far < 0.75 ? 1 : 2, FAR_WIDE = [0.68, 0.6, 0.52], FAR_LIT = [1, 0.88, 0.76];
+  function layMany(g, which, hw){
     for(const m of many){
-      if(m.s <= 0 || m.done <= 0 || (m.far < 0.45 ? 0 : m.far < 0.75 ? 1 : 2) !== layBucket) continue;
-      const D = T[m.kind === 'bird' ? 'bird' + Math.max(0, Math.min(FLAPS - 1, Math.round((m.flap + 1)/2*(FLAPS - 1)))) : m.kind];
-      trace(ctx, D.hands[(layHand + m.i) % D.hands.length], m.x, m.y, m.s, m.s, Math.cos(m.tilt), Math.sin(m.tilt), m.done);
+      if(depth(m) !== which) continue;
+      const D = poseOf(m), H = D.hands[(layHand + m.i) % D.hands.length], N = H.lines.length, cs = Math.cos(m.tilt)*m.s, sn = Math.sin(m.tilt)*m.s, k = m.g, F = m.from, half = hw*lerp(1, FAR_WIDE[which], k);
+      for(let i = 0; i < N; i++){
+        const L = H.lines[i], n = L.length/2;
+        for(let j = 0; j < n; j++){
+          let x = L[j*2]*cs - L[j*2 + 1]*sn, y = L[j*2]*sn + L[j*2 + 1]*cs;
+          if(k < 1){ const u = Math.min(GRAIN - 1.001, (i + j/(n - 1))/N*(GRAIN - 1)), a = Math.floor(u), v = u - a; x = lerp(lerp(F[a*2], F[a*2 + 2], v), x, k); y = lerp(lerp(F[a*2 + 1], F[a*2 + 3], v), y, k); }
+          PB[j*2] = m.x + x; PB[j*2 + 1] = m.y + y;
+        }
+        lay(g, n, H.wide[i], 0, half);
+      }
     }
   }
-  function chalk(ctx, lay, width, lit, reduce){
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#fff';
-    for(const H of HALO){ ctx.globalAlpha = H[1]*lit*glow.v; ctx.lineWidth = width*H[0]; ctx.beginPath(); lay(ctx, reduce); ctx.stroke(); }
-    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = chalkPat;
-    ctx.globalAlpha = Math.min(1, 0.95*lit); ctx.lineWidth = width; ctx.beginPath(); lay(ctx, reduce); ctx.stroke();
+  // The light round the chalk: its lines, stroked wide and faint, then nearer and stronger, on a picture HALO_N
+  // small. Shown large it has no edge anywhere. (How bright it is, the glow, is set where it is shown.)
+  function paintHalo(){
+    const g = halo.g, k = halo.k;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, halo.c.width, halo.c.height);
+    g.setTransform(k, 0, 0, k, -B.x*k, -B.y*k); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const rings = (a, layIt) => { if(a > 0.01) for(const H of HALO){ g.globalAlpha = Math.min(1, H[1]*a); g.lineWidth = U*H[0]; g.beginPath(); layIt(); g.stroke(); } };
+    if(old) rings(old.a, () => layOne(g, old, 0));
+    rings(one.a, () => layOne(g, one, 0));
+    for(let d = 0; many.length && d < 3; d++) rings(FAR_LIT[d]*0.6, () => layMany(g, d, 0));   // (a small shape's lines stand close: less light each, or it clots)
   }
+  function chalk(ctx, a, layIt){ ctx.globalAlpha = Math.min(1, a); ctx.beginPath(); layIt(); ctx.fill(); }
 
   // ---- a frame ----
   function beatS(f){   // a beat, in seconds, for the drawing's pace: the page's when it has one, never rushed
-    let b = (kickBeat || f.beatMs || 857)/1000;
+    let b = (f.beatMs || kickBeat || 857)/1000;
     if(!(b > 0.2)) b = 0.857;
     while(b < C.BEAT_S[0]) b *= 2;
     return Math.min(C.BEAT_S[1], b);
   }
   function step(dt, now, f, reduce){
     const phase = mind.step(dt, f), S = mind.S, beat = beatS(f), playing = phase === 'play' || phase === 'end';
-    if(!one) begin(C.FIRST, 99);                                    // before any song: one finished drawing, resting on the film
     restBeat = beat;
-    if(prev === 'rest' && playing){                                 // a song begins: its first drawing
-      shownAt = {}; songAt = t; foldedAt = -1e9;
+    if(!one) begin(C.FIRST, 99);                                    // before any song: one finished drawing, resting on the film
+    if(prev === 'rest' && playing){                                 // a song begins: its first drawing, and she is painted in
+      shownAt = {}; shownFor = {}; songAt = t; foldedAt = -1e9; her.left = her.back = her.cue = false; pulse.at = 0; pulse.from = now; pulse.sure = 0;
       if(reduce){ if(one.kind !== C.FIRST) begin(C.FIRST, 99); }
-      else { begin(C.FIRST); if(f.beatMs > 0 && f.beatAt > 0) one.wait = (f.beatMs - (((now - f.beatAt) % f.beatMs) + f.beatMs) % f.beatMs)/1000; }   // (its first stroke starts on a beat)
+      else { begin(C.FIRST, undefined, 1); her.here = 0; her.way = 1; her.wait = 2; her.th = C.REST_AT; her.kind = 'rest'; her.w = 0; her.aim = 0; her.next = -1; her.beats = 5; }
     }
     prev = phase;
-    // the beats that came since the last frame
+    // the kicks that came since the last frame, and the beat
     let big = false, kicked = false;
     for(const k of kicks){
       kicked = true; kickN++; lastKick = t;
@@ -666,39 +857,48 @@ function create(doc){
       usual = kickN === 1 ? r : usual + (r - usual)*0.15;
       if(S.chorus && t - lastBurst > (C.CHORUS_BEATS - 0.5)*beat) big = true;   // (the beat that is CHORUS_BEATS after the last burst, not the one after it)
       if(!reduce && now - liftAt >= C.KICK_MIN_MS){ lift = 1; liftAt = now; }
+      if(!reduce && now - pressAt >= C.TURN_MS){ press = 1; pressAt = now; }
     }
     kicks.length = 0;
-    lift *= Math.exp(-dt/0.38);
+    lift *= Math.exp(-dt/0.38); press *= Math.exp(-dt/0.2);
+    const onBeat = playing && stepPulse(now, kicked, beat*1000, f.beatAt);
+    // What an eye checks against an ear (a stroke, a fold, a new drawing) waits, where hits are being heard, one beat
+    // for one: a beat that passed in silence is let go by.
+    let cue = onBeat;
+    if(onBeat){ if(!kicked && t - lastKick < 3.2*beat && !pulse.waited) { cue = false; pulse.waited = true; } else pulse.waited = false; }
+    if(onBeat && S.chorus && t - lastKick > 4*beat && t - lastBurst > (C.CHORUS_BEATS - 0.5)*beat) big = true;   // (a song with no kicks to hear: its choruses still burst, on the beat)
 
     if(reduce){
       // a still picture: the drawing whole, and a new one by a slow fade when the song changes section
       if(many.length){ many.length = 0; manyMode = 'none'; }
-      sweeps.length = 0; dust.length = 0;
-      one.drawn = one.n; one.wait = 0;
+      sweep = null; dust.length = 0; press = 0;
+      one.drawn = one.upTo = one.n;
       one.a = Math.min(1, one.a + dt/2);
       shownAt[one.kind] = t;
-      if(phase === 'play' && S.chorus !== wasChorus && t - changedAt > C.CHANGE_S){ begin(mind.pick(one.kind, ago()), 99); one.a = 0; if(old) old.a = 1; }
+      if(phase === 'play' && S.chorus !== wasChorus && t - changedAt > C.CHANGE_S){ begin(next(), 99); one.a = 0; if(old) old.a = 1; }
       wasChorus = S.chorus;
       if(old){ old.a -= dt/2; if(old.a <= 0) old = null; }
     } else {
       const whole = one.drawn >= one.n;
       if(whole && wholeAt > t) wholeAt = t;
-      shownAt[one.kind] = t;
-      if(playing && one.wait > 0) one.wait -= dt;
-      else if(playing && !whole) one.drawn = Math.min(one.n, one.drawn + dt/(manyMode === 'back' ? C.FOLD_S/one.n : S.chorus ? beat/3 : beat));   // (a chorus come in on a drawing half done: the hand hurries, three strokes a beat)
+      shownAt[one.kind] = t; if(phase === 'play') shownFor[one.kind] = (shownFor[one.kind] || 0) + dt;
+      // the hand: a stroke is begun on a beat (in a chorus two), and is done before the next
+      if(cue && !whole && manyMode === 'none'){
+        if(one.hold > 0) one.hold--;
+        else if(one.drawn >= one.upTo - 1e-6){ const many = S.chorus ? 2 : 1; one.upTo = Math.min(one.n, Math.round(one.drawn) + many); one.pace = many/(beat*C.STROKE); }
+      }
+      if(playing && one.drawn < one.upTo) one.drawn = Math.min(one.upTo, one.n, one.drawn + dt*one.pace);
       if(manyMode === 'none' && whole && phase === 'play'){
         one.rested += dt;
-        if(one.rested > C.REST_BEATS*beat && !S.chorus) begin(mind.pick(one.kind, ago()));           // rested long enough: the next drawing, by the song's feeling
+        if(cue && one.rested > (C.REST_BEATS - 0.5)*beat && !S.chorus) begin(next(), undefined, C.RUB_BEATS - 1);           // rested long enough: the next drawing, by the song's feeling
       }
       const ready = manyMode === 'out' || (manyMode === 'none' && whole && one.drawn >= one.n && t - wholeAt > (S.chorus ? 0 : C.SEEN_BEATS*beat) && t - foldedAt > C.AFTER_FOLD_BEATS*beat);
       if(big && phase === 'play' && ready && t - lastBurst > C.BURST_GAP_BEATS*beat) burst();
-      if(manyMode === 'out' && (phase === 'end' || phase === 'rest' || (t - manySince > C.HOLD_BEATS*beat && phase === 'play' && (S.calm || S.sinceChorus > C.HOLD_BEATS*beat)))) fold();
-      // the one drawing is only a trace of itself while it is out as many
-      const aim = manyMode === 'out' ? C.SMUDGE : 1;
-      one.a += (aim - one.a)*ease(dt, aim < one.a ? 0.25 : 0.5);
-      if(old){ old.a -= dt/C.RUB_S*0.5; if(old.a <= 0) old = null; }
-      if(many.length) stepMany(dt, reduce);
-      if(S.chorus && phase === 'play' && sweeps.length < C.SWEEPS && t - lastSweep > C.SWEEP_BEATS*beat && (kicked || t - lastKick > 2*beat)) sweep(beat);
+      if(manyMode === 'out' && (phase === 'rest' || (cue && (phase === 'end' || (t - manySince > C.HOLD_BEATS*beat && phase === 'play' && (S.calm || S.sinceChorus > C.HOLD_BEATS*beat)))))) fold();
+      if(old){ old.a -= dt/C.RUB_S*old.from; if(old.a <= 0) old = null; }
+      if(many.length) stepMany(dt);
+      if(S.chorus && phase === 'play' && !sweep && t - lastSweep > (C.SWEEP_BEATS - 0.5)*beat && (kicked || (onBeat && t - lastKick > 2*beat))) newSweep(beat);
+      if(sweep) stepSweep();
     }
 
     // light: the chalk's glow by the bass, the film's own slight flicker. Both calm.
@@ -708,23 +908,24 @@ function create(doc){
     if(reduce){ const want = C.GLOW[0] + C.GLOW[1]*0.5 + 0.2*(S.chorus ? 1 : 0); glow.v = Math.abs(want - glow.v) < 0.002 ? want : glow.v + (want - glow.v)*ease(dt, 2); light.v = 0.97; }   // (steady, and then exactly still)
     else {
       calm(glow, C.GLOW[0] + C.GLOW[1]*swell + C.GLOW[2]*lift, now, dt, 0.09);
-      if(now >= lightNext){ lightAim = lerp(C.FILM[0], C.FILM[1], rnd()); lightNext = now + C.TURN_MS + rnd()*400; }
-      calm(light, Math.min(1, lightAim + 0.02*lift), now, dt, 0.12);
+      if(now >= lightNext){ lightAim = lerp(C.FILM[0], C.FILM[1], rnd()); lightNext = now + C.TURN_MS + rnd()*700; }
+      calm(light, Math.min(1, lightAim + 0.015*lift), now, dt, 0.2);
     }
-    // the film's own wear, FILM_HZ times a second: the grain moves, the gate weaves, a speck or a scratch
+    // the film's own wear, FILM_HZ times a second: the grain moves, the gate weaves, dust, a hair, a scratch
     const tk = reduce ? 0 : Math.floor(t*C.FILM_HZ);
     if(tk !== tick){
       tick = tk;
       if(reduce){ gx = gy = weave = 0; specks.length = 0; scratch = null; }
       else {
-        gx = Math.floor(rnd()*160); gy = Math.floor(rnd()*160); weave = (rnd() - 0.5)*0.9;
-        specks.length = 0; const n = rnd() < 0.5 ? 0 : 1 + Math.floor(rnd()*2);
-        for(let i = 0; i < n; i++) specks.push({ x: B.x + B.w*rnd(), y: B.y + B.h*rnd(), r: 0.5 + rnd()*1.5, k: rnd() < 0.6 ? 0 : 255, o: rnd()*3 });
+        gx = Math.floor(rnd()*GRAIN_N); gy = Math.floor(rnd()*GRAIN_N); weave += ((rnd() - 0.5)*1.4 - weave)*0.4;
+        specks.length = 0; const n = rnd() < 0.45 ? 0 : 1 + Math.floor(rnd()*3);
+        for(let i = 0; i < n; i++) specks.push({ x: B.x + B.w*rnd(), y: B.y + B.h*rnd(), r: 0.35 + rnd()*rnd()*1.5, k: rnd() < 0.55 ? 0 : 255, o: rnd()*3, long: rnd() < 0.12 ? U*(0.012 + rnd()*0.02) : 0 });
         if(scratch && --scratch.left <= 0) scratch = null;
-        if(!scratch && rnd() < 0.035) scratch = { x: B.x + B.w*(0.1 + rnd()*0.8), y: B.y + B.h*rnd()*0.3, len: B.h*(0.4 + rnd()*0.5), a: 0.06 + rnd()*0.07, left: 2 + Math.floor(rnd()*5) };
+        if(!scratch && rnd() < 0.03) scratch = { x: B.x + B.w*(0.1 + rnd()*0.8), y: B.y + B.h*rnd()*0.3, len: B.h*(0.3 + rnd()*0.5), a: 0.05 + rnd()*0.06, left: 2 + Math.floor(rnd()*5) };
+        else if(scratch) scratch.x += (rnd() - 0.5)*1.2;
       }
     }
-    stepFigure(dt, f, reduce, phase, S);
+    stepFigure(dt, f, reduce, phase, S, beat, onBeat);
   }
   function paint(ctx, f, reduce){
     if(patFor !== ctx){ patFor = ctx; grainPat = ctx.createPattern(grainTile, 'repeat'); chalkPat = ctx.createPattern(chalkTile, 'repeat'); }
@@ -733,29 +934,38 @@ function create(doc){
     // the film
     ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(B.x, B.y, B.w, B.h);
     ctx.globalAlpha = light.v; ctx.drawImage(plate, B.x, B.y - 1 + weave, B.w, B.h + 2);
-    if(sweeps.length) paintSweeps(ctx);
-    if(her.z < 0) paintHer(ctx, reduce);                         // far: behind the chalk
+    if(sweep) paintSweep(ctx);
+    const gs = 1.15/fine;                                        // (the grain as fine as the screen shows, near enough)
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(-gx, -gy); ctx.fillStyle = grainPat; ctx.fillRect(B.x + gx, B.y + gy, B.w, B.h); ctx.restore();
-    // the chalk
+    ctx.save(); ctx.translate(B.x - gx*gs, B.y - gy*gs); ctx.scale(gs, gs); ctx.fillStyle = grainPat; ctx.fillRect(gx, gy, B.w/gs, B.h/gs); ctx.restore();
+    if(!her.front) paintHer(ctx, reduce);                        // far: behind the chalk
+    // the chalk: its light, and then the chalk itself
     layHand = reduce ? 0 : Math.floor(t*C.BOIL_HZ);
-    if(old){ layWhat = old; chalk(ctx, layOne, lw*(reduce ? 1 : 1.5), old.a, reduce); }
-    layWhat = one; chalk(ctx, layOne, lw, one.a, reduce);
+    if(!reduce || halo.at !== -1 || one.a < 1 || old){ if(!small || manyMode === 'back' || (halo.at++ & 1) === 0 || reduce) paintHalo(); if(reduce) halo.at = -1; else if(halo.at < 0) halo.at = 0; }   // (a phone paints it every second frame; Reduce Motion, only when the drawing changes)
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, glow.v*0.8); ctx.drawImage(halo.c, B.x, B.y, B.w, B.h);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = chalkPat;
+    const half = lw/2*(1 + C.PRESS*press);
+    if(old) chalk(ctx, old.a, () => layOne(ctx, old, half*(reduce ? 1 : 1 + 0.8*(1 - old.a/old.from))));
+    chalk(ctx, one.a*0.98, () => layOne(ctx, one, half));
     const tip = TIP.on && one.a > 0.5 && !reduce, tx = TIP.x, ty = TIP.y;
-    if(many.length) for(layBucket = 0; layBucket < 3; layBucket++) chalk(ctx, layMany, lw*[1, 0.86, 0.72][layBucket], [1, 0.85, 0.7][layBucket], reduce);
+    for(let d = 0; many.length && d < 3; d++) chalk(ctx, FAR_LIT[d], () => layMany(ctx, d, half));
     if(tip){   // the chalk's tip, and a little dust falling from it
-      const r = lw*5; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9; ctx.drawImage(tipGlow, tx - r, ty - r, r*2, r*2);
-      if(t - dustAt > 0.07 && dust.length < 22){ dustAt = t; dust.push({ x: tx + (rnd() - 0.5)*lw*3, y: ty, vx: (rnd() - 0.5)*6, vy: 6 + rnd()*14, life: 1 }); }
+      const r = lw*4; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.75; ctx.drawImage(tipGlow, tx - r, ty - r, r*2, r*2);
+      if(t - dustAt > 0.06 && dust.length < 26){ dustAt = t; dust.push({ x: tx + (rnd() - 0.5)*lw*2, y: ty, vx: (rnd() - 0.5)*7, vy: 5 + rnd()*14, life: 1, r: 0.7 + rnd()*0.9 }); }
     }
     if(dust.length){
-      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff';
-      for(let i = dust.length - 1; i >= 0; i--){ const d = dust[i]; d.life -= (f.dt || 0.016)*0.9; if(d.life <= 0){ dust.splice(i, 1); continue; } d.x += d.vx*(f.dt || 0.016); d.y += d.vy*(f.dt || 0.016); d.vy += 30*(f.dt || 0.016); ctx.globalAlpha = 0.55*d.life; ctx.fillRect(d.x, d.y, 1.2, 1.2); }
+      const dt = f.dt || 0.016; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff';
+      for(let i = dust.length - 1; i >= 0; i--){ const d = dust[i]; d.life -= dt*0.8; if(d.life <= 0){ dust.splice(i, 1); continue; } d.x += d.vx*dt; d.y += d.vy*dt; d.vy += 26*dt; ctx.globalAlpha = 0.6*d.life; ctx.fillRect(d.x, d.y, d.r, d.r); }
     }
-    if(her.z >= 0) paintHer(ctx, reduce);                        // near: in front of it
+    if(her.front) paintHer(ctx, reduce);                         // near: in front of it
     // the film's wear, the tube's dark corners, and everything outside the glass
     ctx.globalCompositeOperation = 'source-over';
-    for(const s of specks){ ctx.globalAlpha = s.k ? 0.4 : 0.5; ctx.fillStyle = s.k ? '#fff' : '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r*0.7, s.o, 0, 6.3); ctx.fill(); }
-    if(scratch){ ctx.globalAlpha = scratch.a; ctx.fillStyle = '#fff'; ctx.fillRect(scratch.x, scratch.y, 0.7, scratch.len); }
+    for(const s of specks){
+      ctx.globalAlpha = s.k ? 0.4 : 0.5;
+      if(s.long){ ctx.strokeStyle = s.k ? '#fff' : '#000'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.quadraticCurveTo(s.x + Math.cos(s.o)*s.long, s.y + Math.sin(s.o)*s.long, s.x + Math.cos(s.o + 0.9)*s.long*1.5, s.y + Math.sin(s.o + 0.9)*s.long*1.5); ctx.stroke(); continue; }
+      ctx.fillStyle = s.k ? '#fff' : '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r*0.7, s.o, 0, 6.3); ctx.fill();
+    }
+    if(scratch){ ctx.globalAlpha = scratch.a; ctx.fillStyle = '#fff'; ctx.fillRect(scratch.x, scratch.y, 0.6, scratch.len); }
     ctx.globalAlpha = 1; ctx.drawImage(vig, B.x, B.y, B.w, B.h);
     ctx.fillStyle = '#0b0b0b'; ctx.beginPath(); ctx.rect(0, 0, w, h); roundInto(ctx, B.x, B.y, B.w, B.h, B.r); ctx.fill('evenodd');
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.beginPath(); roundInto(ctx, B.x - 0.5, B.y - 0.5, B.w + 1, B.h + 1, B.r); ctx.stroke();
@@ -770,24 +980,25 @@ function create(doc){
   }
   function kick(hit, beatMs){ kicks.push({ ratio: hit && hit.ratio }); if(beatMs > 0) kickBeat = beatMs; if(kicks.length > 8) kicks.shift(); }
   function fresh(){
-    mind = createMind(); prev = 'rest'; one = old = null; many.length = 0; manyMode = 'none'; sweeps.length = 0; dust.length = 0; kicks.length = 0;
-    usual = spread = kickN = 0; bassUsual = -1; wholeAt = foldedAt = -1e9; shownAt = {}; songAt = t; lastBurst = lastSweep = lastKick = changedAt = -1e9; bursts = folds = 0; lift = 0; wasChorus = false;
-    her.th = C.REST_AT; her.move = her.reach = her.gone = her.held = 0; fig.key = '';
+    mind = createMind(); prev = 'rest'; one = old = null; many.length = 0; manyMode = 'none'; sweep = null; dust.length = 0; kicks.length = 0;
+    usual = spread = kickN = 0; bassUsual = -1; wholeAt = foldedAt = -1e9; shownAt = {}; shownFor = {}; songAt = t; lastBurst = lastSweep = lastKick = changedAt = -1e9; bursts = folds = 0; lift = press = 0; wasChorus = false; pulse.at = pulse.sure = pulse.n = 0; pulse.kickAt = -1e9; halo.at = 0;
+    Object.assign(her, { th: C.REST_AT, move: 0, yaw: 0.6, held: 0, here: 1, way: 1, wait: 0, left: false, back: false, cue: false, gone: 0, look: 0, kind: 'rest', next: -1, beats: 5, w: 0, aim: 0, arm: -1, dir: 0, since: 0, front: false, sung: -1 }); fig.key = '';
   }
   function leave(){
-    plate = drop(plate); vig = drop(vig); grainTile = drop(grainTile); chalkTile = drop(chalkTile); tipGlow = drop(tipGlow); ramp = drop(ramp);
-    fig.c = drop(fig.c); fig.soft = drop(fig.soft); fig.g = fig.sg = null; fig.key = '';
-    grainPat = chalkPat = patFor = null; w = h = 0; last = null; sweeps.length = 0; dust.length = 0;
+    plate = drop(plate); vig = drop(vig); grainTile = drop(grainTile); chalkTile = drop(chalkTile); tipGlow = drop(tipGlow);
+    fig.c = drop(fig.c); fig.g = null; fig.key = ''; halo.c = drop(halo.c); halo.g = null; halo.at = 0; swept.c = drop(swept.c); swept.g = null;
+    grainPat = chalkPat = patFor = null; w = h = 0; last = null; sweep = null; dust.length = 0;
   }
   function state(){
     const S = mind.S;
-    return { phase: S.phase, chorus: S.chorus, calm: S.calm, kind: one ? one.kind : '', drawn: one ? one.drawn : 0, strokes: one ? one.n : 0, a: one ? one.a : 0, old: old ? old.kind : '',
-             many: many.length, manyMode: manyMode, out: many.filter(m => m.u >= 1 && manyMode === 'out').length, far: many.map(m => m.far), sizes: many.map(m => m.size), places: many.map(m => [m.hx, m.hy]), spots: many.map(m => [m.x, m.y, m.s]),
-             bursts: bursts, folds: folds, sweeps: sweeps.length, glow: glow.v, light: light.v, size: S.size, heard: S.heard, feel: mind.feeling(), bands: [S.bass, S.voice, S.treble], usual: S.usual.slice(), marks: [S.lo, S.hi, S.sect, S.peak],
-             her: { x: her.x, y: her.y, z: her.z, face: her.face, reach: her.reach, gone: her.gone, tall: her.tall, move: her.move },
+    return { phase: S.phase, chorus: S.chorus, calm: S.calm, kind: one ? one.kind : '', drawn: one ? one.drawn : 0, upTo: one ? one.upTo : 0, strokes: one ? one.n : 0, a: one ? one.a : 0, old: old ? old.kind : '', oldA: old ? old.a : 0,
+             many: many.length, manyMode: manyMode, out: many.filter(m => m.u >= 1 && manyMode === 'out').length, far: many.map(m => m.far), sizes: many.map(m => m.size), places: many.map(m => [m.hx, m.hy]), spots: many.map(m => [m.x, m.y, m.g*m.s]), bent: many.map(m => m.g),
+             bursts: bursts, folds: folds, sweeps: sweep ? 1 : 0, glow: glow.v, press: press, light: light.v, size: S.size, heard: S.heard, feel: mind.feeling(), had: had(), beats: pulse.n, bands: [S.bass, S.voice, S.treble], usual: S.usual.slice(), marks: [S.lo, S.hi, S.sect, S.peak],
+             her: { x: her.x, y: her.y, z: her.z, yaw: her.yaw, does: her.kind, w: her.w, reach: her.kind === 'reach' ? her.w : 0, gone: her.gone, tall: her.tall, move: her.move },
              glass: B ? { x: B.x, y: B.y, w: B.w, h: B.h, r: B.r } : null, pictures: pictures() };
   }
-  return { frame: frame, kick: kick, fresh: fresh, leave: leave, state: state };
+  fresh();
+  return { frame: frame, kick: kick, fresh: fresh, leave: leave, state: state, pose: P => { paintFigure(P); return fig.c; } };
 }
 
 const api = { create: create, createMind: createMind, glassFor: glassFor, shapes: shapes, calm: calm, KINDS: KINDS, C: C };
