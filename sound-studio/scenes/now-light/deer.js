@@ -230,11 +230,13 @@ function createDeerWalk(h){
   const OVER = [[-0.45, 0.82, 0.4, 0.82, 0.16, 30], [0.36, 0.95, 0.7, 1.35, 0.1, 13], [0.7, 1.4, 0.95, 1.3, 0.05, 6], [0.62, 1.55, 0.55, 2.25, 0.16, 16], [0.36, 0.6, 0.38, 0.05, 0.04, 8], [-0.42, 0.62, -0.46, 0.05, 0.04, 8], [-1.6, 0.42, -1.05, 0.42, 0.1, 13], [-1.1, 0.5, -0.95, 0.72, 0.06, 6]];
   function clear(){ S.on = false; P.on = false; P.a = 0; P.forest = 0; }
   function begin(o, share){
-    const short = o.right - o.left < N.TRAIN.SHORT_VIEW; S.size = (short ? D.SHORT.SIZE : 1)*N.DEPTH.deer.SIZE; S.pace = short ? D.SHORT.PACE : Math.max(D.PACE[0], Math.min(D.PACE[1], (o.right - o.left)/D.RUN_S));
+    const short = o.right - o.left < N.TRAIN.SHORT_VIEW; S.size = (short ? D.SHORT.SIZE : 1)*N.DEPTH.deer.SIZE;
+    // (where the tape curls far off, the view counts many more frames on the right: he does not go out there after them)
+    const right = Math.min(o.right, o.c + D.NEAR); S.pace = short ? D.SHORT.PACE : Math.max(D.PACE[0], Math.min(D.PACE[1], (right - o.left)/D.RUN_S));
     const k = base.filmH*D.SIZE*S.size, first = base.U0 + 0.4 + (FRONT + 2)*k/base.pitch;                    // (the first place he can be with all of him, and his fawn, on the strip)
     S.on = true; S.phase = 'run'; S.bt = 0; S.age = 0; S.motes = 0; S.speed = S.pace; P.gait = P.fawn = 0.1; P.raise = G.still ? 1 : 0; P.reach = W.REACH; P.run = 0;
-    const to = o.c + (short ? D.SHORT.TO : D.TO)*(o.right - o.c);
-    S.head = Math.min(lastU - 0.2, Math.max(first, G.still ? o.c + 0.25*(o.right - o.c) + k/base.pitch : to - S.pace*D.WALK_S)); S.head0 = S.head; S.to = Math.max(S.head + 0.5, to);
+    const to = o.c + (short ? D.SHORT.TO : D.TO)*(right - o.c);
+    S.head = Math.min(lastU - 0.2, Math.max(first, G.still ? o.c + 0.25*(right - o.c) + k/base.pitch : to - S.pace*D.WALK_S)); S.head0 = S.head; S.to = Math.max(S.head + 0.5, to);
     let i = 0; const n = Math.round(D.SPRAY*share);
     for(let j = 0; j < n; j++){ let w = (j + 0.5)/n*100, b = OVER[0]; for(const q of OVER){ if(w < q[5]){ b = q; break; } w -= q[5]; }
       const u = r(), X = mix(b[0], b[2], u) + (r() - 0.5)*2*b[4], Y = mix(b[1], b[3], u) + (r() - 0.5)*2*b[4]; hold(i++, 0, X, Math.max(0.03, Y), (r() - 0.5)*0.08, mix(D.PUFF[0], D.PUFF[1], r()), 0.3, Math.max(0, Math.min(1, (1.1 - X)/2.9))); }
