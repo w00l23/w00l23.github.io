@@ -173,6 +173,31 @@ function skySparks(seed, small){
   for(let i = 0; i < c; i++) out.push({ a: (r() - 0.5)*3.4, e: 0.04 + 0.95*r(), R: 160 + r()*110, px: Q.SPARK_PX[0] + (Q.SPARK_PX[1] - Q.SPARK_PX[0])*r()*r(), phase: r() });
   return out;
 }
+// The lower sky's stars, under the strip's height (as skySparks', but below).
+function lowerStars(seed, small){
+  const Q = NOWLIGHT.NEB.LOWER, r = rng(seed || 20261221), out = [], c = small ? Q.STARS_SMALL : Q.STARS;
+  for(let i = 0; i < c; i++) out.push({ a: (r() - 0.5)*3.4, e: -0.03 - 0.85*r(), R: 160 + r()*110, px: Q.STAR_PX[0] + (Q.STAR_PX[1] - Q.STAR_PX[0])*Math.pow(r(), 3), phase: r(), b: 0.35 + 0.65*r() });
+  return out;
+}
+// Which part of the song this is, for the lower sky. step(dt, o): o.mood the switch, o.playing, o.warm (the page has read this song), o.energy, o.song.
+// big 0..1 (a quiet part, a big one), heard 0..1 (whether there is a song to follow at all), both eased.
+function createLowerSky(){
+  const Q = NOWLIGHT.NEB.LOWER, S = { big: 0, heard: 0, part: 0, held: 0, sure: 0, song: null };
+  function step(dt, o){
+    dt = Math.max(0, Math.min(0.1, dt || 0));
+    const on = o.mood && o.playing && o.warm ? 1 : 0, id = o.song ? o.song.id : '', e = clamp01(+o.energy || 0);
+    if(id !== S.song){ S.song = id; S.part = 0; S.held = 0; S.sure = 0; }   // a new song begins quiet (the sky itself turns, it never cuts)
+    if(on){
+      S.sure = (S.part ? e < Q.BIG[0] : e > Q.BIG[1] && S.held <= 0) ? S.sure + dt : 0;
+      if(S.part) S.held += dt; else if(e < Q.BIG[1] - 0.05) S.held = 0;   // (once let go of for its length, a big part must settle before another can begin)
+      if(S.sure >= Q.SURE_S || (S.part && S.held > Q.HOLD_S)){ S.part = 1 - S.part; S.sure = 0; }
+    }
+    S.big += (S.part - S.big)*(1 - Math.exp(-dt/(S.part > S.big ? Q.RISE_S : Q.FALL_S)));
+    S.heard += (on - S.heard)*(1 - Math.exp(-dt/Q.RISE_S)); if(!on && S.heard < 0.004) S.heard = 0;
+    return S;
+  }
+  return { state: S, step: step };
+}
 function skyRainVS(){ const B = NOWLIGHT.NEB, Q = B.MOOD; return [
   'attribute vec4 aRain; attribute vec2 aEnd; uniform float uTime, uLevel, uAsp; uniform vec4 uStrip; uniform vec3 uBand; varying float vA;',
   'void main(){',
@@ -205,7 +230,7 @@ function nebPetals(B){
 }
 function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec2 uBill; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; uniform vec4 uMood; uniform vec2 uMoodFx; varying vec2 vUv;',
+  'uniform vec2 uOff0, uOff1, uOff2, uRes; uniform float uAsp, uScale, uSwell, uWide, uRay, uRayAng, uStar; uniform vec3 uPetal; uniform vec2 uBill; uniform vec4 uStrip; uniform vec3 uBand; uniform vec3 uDeep, uViolet, uTeal, uNight, uRViolet, uRose; uniform vec3 uCore; uniform float uLook; uniform vec4 uMood; uniform vec2 uMoodFx; uniform vec2 uLower; varying vec2 vUv;',
   'float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }',
   'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }',
   'float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int k = 0; k < ' + octaves + '; k++){ s += a*n(p); p = p*2.03 + vec2(11.3, 5.9); a *= 0.5; } return s; }',
@@ -263,6 +288,16 @@ function nebFS(octaves){ const B = NOWLIGHT.NEB; return [
   '  float dk = mix(' + GL(B.DARK) + ', ' + GL(B.ROSE_DARK) + ', uLook), sh = dk + (1.0 - dk)*smoothstep(a, b + ' + GL(B.RISE) + ', above) + (' + GL(B.BELOW) + ' - dk)*smoothstep(a, b + ' + GL(B.FALL) + ', -above);',
   '  sh *= 1.0 - ' + GL(B.DUST_STRIP) + '*uLook*dn*(1.0 - sh);',   // (Rose: the fade to dark by the strip is ragged dust)
   '  col *= mix(sh, ' + GL(B.WIDE) + ', uWide)*(1.0 - ' + GL(B.WORDS) + '*uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(vUv.y - uBand.x))));',   // (nebWords)
+  // the lower sky's northern lights: two folded curtains, their feet low on the screen, fading as they rise toward the strip (uLower: how much, their clock)
+  '  float room = uStrip.y + uStrip.z*(vUv.x - uStrip.x) - 1.15*uStrip.w;',
+  '  if(uLower.x > 0.002 && vUv.y < room && room > 0.02){ float x = vUv.x*uAsp, y = vUv.y/room; vec3 au = vec3(0.0);',
+  '    for(int k = 0; k < 3; k++){ float fk = float(k), t = uLower.y*(1.0 + 0.3*fk)*(k == 1 ? -1.0 : 1.0), lx = x + 0.10*y*sin(x*1.7 + t + fk);',   // (each sheet leans a little, its own way)
+  '      float w1 = sin(lx*2.3 + 1.9*fk + t), w2 = sin(lx*5.3 - 1.4*t + 4.1*fk + 1.3*w1), foot = 0.16 + 0.17*fk + 0.13*w1 + 0.055*w2, up = y - foot;',
+  '      float sx = lx*(1.0 + 0.25*fk) + 0.16*w1 + 0.05*w2, st = 0.45*n(vec2(sx*8.0 + 5.0*fk, t*1.3)) + 0.33*n(vec2(sx*19.0 + 2.0, 4.0 - t*1.7)) + 0.22*n(vec2(sx*47.0, 8.0 + t*2.3));',   // its rays: broad, middling and fine
+  '      float tall = 0.10 + 0.62*st*st + 0.12*(0.5 + 0.5*w2), body = smoothstep(-0.07, 0.05, up)*exp(-max(up, 0.0)/tall)*(0.30 + 1.25*smoothstep(0.28, 0.74, st));',
+  '      body *= (0.30 + 0.70*smoothstep(-0.7, 0.8, sin(lx*1.35 - 0.8*t + 2.4*fk)))*(1.0 - 0.27*fk);',                 // (brighter here, fainter there)
+  '      vec3 ac = mix(mix(vec3(' + B.LOWER.COLS[0].map(GL).join(', ') + '), vec3(' + B.LOWER.COLS[1].map(GL).join(', ') + '), smoothstep(0.0, 0.20, up)), vec3(' + B.LOWER.COLS[2].map(GL).join(', ') + '), smoothstep(0.18, 0.6, up)); au += ac*body; }',
+  '    col += au*uLower.x*(1.0 - smoothstep(0.72, 1.0, y))*(1.0 - ' + GL(B.WORDS) + '*uBand.z*(1.0 - smoothstep(uBand.y, uBand.y + ' + GL(B.WORDS_SOFT) + ', abs(vUv.y - uBand.x)))); }',
   '  gl_FragColor = vec4(sqrt(max(col, 0.0)) + (h(vUv*uRes + 0.37) - 0.5)/255.0, 1.0);',     // (kept as its root, with a grain: the dark of it has no steps when it is laid over the sky)
   '}'].join('\n'); }
 const NEB_LAY_FS = ['precision mediump float; uniform sampler2D tNeb; uniform float uLevel; varying vec2 vUv;',
@@ -293,8 +328,8 @@ function createNebula(rig){
   // whole sky before anything else is drawn; while it is on, Stardust's haze
   // gives way to it.
   const NB = N.NEB;
-  const sky = createSkyMood();
-  const neb = { on: 0, built: false, t: 0, td: 0, rain: null, sparks: null, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, billT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
+  const sky = createSkyMood(), lower = createLowerSky();
+  const neb = { on: 0, built: false, t: 0, td: 0, rain: null, sparks: null, low: null, eye: 0, swell: createNebSwell(), ray: 0, rayAng: 0.6, petal: 0, petalT: 0, billT: 0, voiceAvg: -1, treb: 0, trebAvg: 0, baby: null, warm: 0, warmTo: 0, probeAt: -1e9, probe: null, rgb: [0, 0, 0],
                 off: [0, 0, 0, 0], yaw: null, pitch: 0, c: -1, turn: 0, rt: null, pass: null, lay: null, stars: null, w: 0, h: 0, level: 0, col: new Float32Array(9), colR: new Float32Array(9), look: -1,
                 strip: [0.5, 0.3, 0, 0.14], band: [0.5, 0.1, 0], small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   const nebV = new THREE.Vector3(), nebV2 = new THREE.Vector3();
@@ -306,7 +341,7 @@ function createNebula(rig){
     const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() });
     const mat = new THREE.ShaderMaterial({ vertexShader: NEB_VS, fragmentShader: nebFS(neb.small ? NB.OCTAVES_SMALL : NB.OCTAVES), depthTest: false, depthWrite: false,
       uniforms: { uOff0: v2(), uOff1: v2(), uOff2: v2(), uRes: v2(), uAsp: { value: 1 }, uScale: { value: NB.SCALE }, uSwell: { value: 0 }, uRay: { value: 0 }, uRayAng: { value: 0.6 }, uStar: { value: 0 }, uBill: v2(), uPetal: { value: new THREE.Vector3(0, 1.1, 0.15) }, uWide: { value: 0 },
-                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 }, uMood: { value: new THREE.Vector4() }, uMoodFx: { value: new THREE.Vector2(1, 0) } } });
+                  uStrip: { value: new THREE.Vector4(0.5, 0.3, 0, 0.14) }, uBand: v3(), uDeep: v3(), uViolet: v3(), uTeal: v3(), uNight: v3(), uRViolet: v3(), uRose: v3(), uCore: v3(), uLook: { value: 0 }, uMood: { value: new THREE.Vector4() }, uMoodFx: { value: new THREE.Vector2(1, 0) }, uLower: v2() } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     neb.pass = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat: mat };
     neb.pass.scene.add(quad);
@@ -342,6 +377,17 @@ function createNebula(rig){
       const mat = new THREE.ShaderMaterial({ vertexShader: NEB_STAR_VS, fragmentShader: NEB_STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
         blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
       neb.sparks = new THREE.Points(geo, mat); neb.sparks.frustumCulled = false; neb.sparks.renderOrder = 0; neb.sparks.visible = false; scene.add(neb.sparks); }
+    // the lower sky's stars, under the strip
+    { const list = lowerStars(0, neb.small), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), phase = new Float32Array(c), tw = new Float32Array(c), col = new Float32Array(c*3), C = NB.LOWER.STAR_COL;
+      for(let i = 0; i < c; i++){ const s = list[i];
+        pos.set([Math.sin(s.a)*Math.cos(s.e)*s.R, Math.sin(s.e)*s.R, -Math.cos(s.a)*Math.cos(s.e)*s.R], i*3);
+        size[i] = s.px; phase[i] = s.phase; tw[i] = 0.6; col.set([C[0]*s.b, C[1]*s.b, C[2]*s.b], i*3); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1)); geo.setAttribute('aTw', new THREE.BufferAttribute(tw, 1)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.ShaderMaterial({ vertexShader: NEB_STAR_VS, fragmentShader: NEB_STAR_FS, uniforms: { uTime: { value: 0 }, uTwinkle: { value: 1 }, uDpr: { value: 1 }, uLevel: { value: 0 } },
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+      neb.low = new THREE.Points(geo, mat); neb.low.frustumCulled = false; neb.low.renderOrder = 0; neb.low.visible = false; scene.add(neb.low); }
     neb.probe = doc.createElement('canvas'); neb.probe.width = neb.probe.height = 8;
     // the baby stars in the core: points on the screen round the core's place, each with a level of its own
     { const list = nebBabies(), c = list.length, pos = new Float32Array(c*3), size = new Float32Array(c), lv = new Float32Array(c);
@@ -386,10 +432,11 @@ function createNebula(rig){
     if(neb.on !== to){ neb.on += (to - neb.on)*(1 - Math.exp(-dt/NB.FADE_S)); if(Math.abs(to - neb.on) < 0.004) neb.on = to; }
     if(to && !neb.built) nebBuild();
     const mw = sky.step(dt, o, reduce);                    // Mood sky: the song's mood, as four shares (all 0 with its switch off, or no song)
+    const lw = lower.step(dt, o);                           // the lower sky: a quiet part of the song, or a big one
     if(!neb.built) return;
     const seen = neb.on > 0.002;
     neb.lay.visible = neb.stars.visible = neb.babies.visible = seen;
-    if(!seen){ neb.yaw = null; neb.rain.visible = neb.sparks.visible = false; return; }
+    if(!seen){ neb.yaw = null; neb.rain.visible = neb.sparks.visible = neb.low.visible = false; return; }
     if(!reduce){ neb.t += dt; neb.td += dt*skyPace(mw); }  // its own clock, and its drift's (the mood sets the clouds' pace): they stand still with Reduce Motion
     const sz = nebSize(canvas.width, canvas.height, neb.small);
     if(sz[0] !== neb.w || sz[1] !== neb.h){ neb.w = sz[0]; neb.h = sz[1]; neb.rt.setSize(neb.w, neb.h); neb.turn = 0; }
@@ -478,6 +525,10 @@ function createNebula(rig){
       const sp = Q.SPARK_LEVEL*mw[1]*neb.on*dimBy, pu = neb.sparks.material.uniforms;
       neb.sparks.visible = sp > 0.002;
       if(neb.sparks.visible){ pu.uTime.value = neb.t; pu.uTwinkle.value = reduce ? 0 : 1; pu.uDpr.value = cam.dpr; pu.uLevel.value = sp; } }
+    // the lower sky: its stars in a quiet part, its northern lights in a big one (none through the ending's wide view, and none under the orca's ocean: that moment is hers, and her water mirrors the sky)
+    { const Q = NB.LOWER, room = (1 - cam.wide)*(1 - sstep(0, 0.5, rig.sea || 0)), all = lw.heard*neb.on*dimBy*room, lu = neb.low.material.uniforms, st = Q.STAR_LEVEL*all*(1 - sstep(0.1, 0.8, lw.big));
+      u.uLower.value.set(Q.LIGHTS*lw.heard*room*sstep(0.02, 1, lw.big), 20 + neb.t*Q.DRIFT);
+      neb.low.visible = st > 0.004; if(neb.low.visible){ lu.uTime.value = neb.t; lu.uTwinkle.value = reduce ? 0 : 1; lu.uDpr.value = cam.dpr; lu.uLevel.value = st; } }
     neb.lay.material.uniforms.uLevel.value = neb.level;
     const su = neb.stars.material.uniforms; su.uTime.value = neb.t; su.uTwinkle.value = reduce ? 0 : 1; su.uDpr.value = cam.dpr; su.uLevel.value = neb.on;
     // the clouds' own picture (when the page is short of time: every second frame; they are slow)
@@ -486,9 +537,9 @@ function createNebula(rig){
       renderer.setRenderTarget(neb.rt); renderer.render(neb.pass.scene, neb.pass.cam); renderer.setRenderTarget(null);
     }
   }
-  return { neb: neb, sky: sky, step: nebStep };
+  return { neb: neb, sky: sky, lower: lower, step: nebStep };
 }
 
 Object.assign(parts, { nebWarmth, nebColours, nebShade, nebWords, createNebSwell, nebBabies, nebSize, nebStars, SKY_MOODS, skyKey, skyScores, skyBlend, createSkyMood,
-                       skyPace, skyRain, skySparks, nebFS, createNebula });
+                       skyPace, skyRain, skySparks, createLowerSky, lowerStars, nebFS, createNebula });
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);
