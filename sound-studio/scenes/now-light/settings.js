@@ -69,6 +69,9 @@ const NOWLIGHT = {
   // The lantern bridge's boat (boatUnderBridge, in cards.js): when it comes and when it is lost in the mist, in shares of the light's way over
   // the card; AWAY: how far off it gets; GREET: how much brighter the bridge's lanterns are as it goes under
   BRIDGE: { BOAT: [0.03, 0.97], AWAY: 2.7, GREET: 0.5 },
+  // The whale moon bay (whaleBay, in cards.js), in shares of the light's way over the card: when the drops running off the tail thin out, when it
+  // slips under, when the whale comes up to breathe in the moonlight, when the tail rises again, and when it is all as the picture has it
+  WHALEBAY: { STILL: [0.05, 0.14], SINK: [0.13, 0.40], BREATH: [0.41, 0.61], RISE: [0.60, 0.85], BACK: [0.86, 0.96], MIST: 0.6 },   // ← MIST: how bright its breath is
   // The lantern pond's fish of light (pondFish, in cards.js): when it comes out of the dark and when it is lost among the mirrored stars, in
   // shares of the light's way over the card; LIGHT: how bright; BEATS: strokes of its tail in eight seconds; GREET: how much brighter a lantern is as it passes under
   POND: { FISH: [0.03, 0.97], LIGHT: 1, BEATS: 5, GREET: 0.5 },
