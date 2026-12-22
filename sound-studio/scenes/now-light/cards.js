@@ -716,6 +716,52 @@ const POND_LANTERNS = [[[98, 232], [103, 227], [111, 225.3], [119, 227], [124.5,
                        [[222.6, 191], [226, 188.3], [229, 187.5], [232.4, 188.4], [235.6, 191], [233.6, 201], [229, 202.8], [224.6, 201]]];
 const POND_BOXES = POND_LANTERNS.map(P => boxOf(P, 1));
 const POND_RISE = [[150, 172, 0.8, 0], [252, 170, 0.95, 1.6], [196, 172, 0.7, 3.2]];   // the lanterns a big drop lets go: from where on the water, their size, and how many seconds after it
+// The observatory's dome. In the picture its curved shutter stands a little way open; while the light is on the card the shutter glides
+// aside over the round of the dome (its foot goes far, its top hardly moves), more stars show, a brass telescope stands in the opening
+// and the windows are warm; then a soft beam of starlight rises to the Milky Way, and the stars there wake. It all closes again before the
+// light goes: at the beginning and the end of its story the card is its picture, just as it is.
+const DOME = {
+  SHUTTER: [[274.7, 125.3], [275, 116.1], [276.5, 109.8], [279.2, 103.3], [282.8, 98.2], [286.9, 94.6], [295.6, 94.3], [299.1, 95.8], [300.9, 99.4], [296.5, 97.7], [292.3, 99.1], [288.7, 102.4], [285.7, 107.1], [283.7, 113.1], [282.9, 119.6], [282.8, 125.6]],   // the shutter, in the picture: up its near edge (EDGE points of it), over its top, down its far edge
+  EDGE: 6, INSIDE: [[263.7, 123.9], [264.6, 116.1], [266.7, 108.9], [270.3, 103], [275, 99.4], [281, 98.6]],   // ...and the opening's other side
+  STARS: [[279, 118, 0.7], [283.5, 109, 0.9], [287, 119.5, 0.6], [281, 104.5, 0.5], [284.5, 114.5, 0.5], [288.5, 112, 0.45]],
+  WINDOWS: [[293.3, 143.8, 2.1, 5.2], [310, 143.6, 1.4, 4.8], [254.2, 143.8, 0.8, 4.8]],
+  WAKE: [[211, 42], [196, 57], [222, 33], [205, 28], [184, 66], [229, 49], [214, 61], [173, 78]],              // the stars that wake where the beam ends
+};
+function openDome(g, ph, m, pic){
+  const D = NOWLIGHT.DOME, a = m.a, open = a*sstep(D.OPEN[0], D.OPEN[1], m.w)*(1 - sstep(D.SHUT[0], D.SHUT[1], m.w)); if(open <= 0.003) return;
+  const beam = a*sstep(D.BEAM[0], D.BEAM[1], m.w)*(1 - sstep(D.BEAM[2], D.BEAM[3], m.w))*(0.86 + 0.14*(m.voice || 0));
+  // the shutter glides: a lean, its top held nearly still
+  const far = D.FAR*open, lean = far*0.88/31, slide = p => [p[0] + far*0.12 + lean*(p[1] - 94.5), p[1]];
+  const to = (P, go) => P.forEach((p, i) => { i || go ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+  const edge = DOME.SHUTTER.slice(0, DOME.EDGE), now = edge.map(slide);
+  // what it uncovers: the night behind it
+  g.save(); g.beginPath(); to(edge.map(p => [p[0] - 1.5, p[1] - 0.5])); to(now.slice().reverse(), true); g.closePath(); g.clip();
+  const sky = g.createLinearGradient(0, 95, 0, 126); sky.addColorStop(0, 'rgb(40,36,88)'); sky.addColorStop(1, 'rgb(29,24,68)'); g.fillStyle = sky; g.fillRect(262, 90, 60, 40);
+  for(const q of DOME.STARS) softLight(g, q[0], q[1], 1.6, '235,232,255', q[2]);
+  g.restore();
+  // the opening: a glow from inside, and the telescope, coming up as it opens
+  g.save(); g.beginPath(); to(DOME.INSIDE); to(now.slice().reverse(), true); g.closePath(); g.clip();
+  lighter(g); softLight(g, 276, 127, 24, '255,196,120', 0.6*open); softLight(g, 274, 112, 22, '190,190,255', 0.5*beam); plain(g);
+  { const up = 11*(1 - sstep(0.35, 1, open)); g.translate(282, 126 + up); g.rotate(-0.6);
+    const tube = g.createLinearGradient(-1.8, 0, 1.8, 0); tube.addColorStop(0, 'rgb(196,150,92)'); tube.addColorStop(0.35, 'rgb(142,96,58)'); tube.addColorStop(1, 'rgb(52,34,38)');
+    g.fillStyle = 'rgb(34,22,34)'; g.fillRect(-2.2, -12.4, 4.4, 15); g.fillRect(-1.7, -19.6, 3.4, 9); g.fillStyle = tube; g.fillRect(-1.8, -12, 3.6, 15); g.fillRect(-1.3, -19, 2.6, 8);
+    g.fillStyle = 'rgb(52,34,38)'; g.fillRect(-1.9, -12.3, 3.8, 0.7); g.fillRect(-1.9, -5.5, 3.8, 0.6); g.fillStyle = 'rgb(206,164,108)'; g.fillRect(-1.7, -19.8, 3.4, 1.1); }
+  g.restore();
+  // the shutter itself, where it is now
+  g.save(); g.transform(1, 0, lean, 1, far*0.12 - lean*94.5, 0); g.beginPath(); to(DOME.SHUTTER); g.closePath(); g.clip(); g.drawImage(pic, 262*pic.width/400, 90*pic.height/300, 44*pic.width/400, 40*pic.height/300, 262, 90, 44, 40); g.restore();
+  lighter(g);
+  for(const q of DOME.WINDOWS){ g.fillStyle = 'rgba(255,186,96,' + (0.6*open).toFixed(3) + ')'; g.beginPath(); g.moveTo(q[0] - q[2], q[1] + q[3]); g.lineTo(q[0] - q[2], q[1] - q[3] + q[2]); g.quadraticCurveTo(q[0] - q[2], q[1] - q[3], q[0], q[1] - q[3]); g.quadraticCurveTo(q[0] + q[2], q[1] - q[3], q[0] + q[2], q[1] - q[3] + q[2]); g.lineTo(q[0] + q[2], q[1] + q[3]); g.closePath(); g.fill(); softLight(g, q[0], q[1], 5 + 4*q[2], '255,160,70', 0.34*open); }
+  // the beam: light in light, widest and faintest where it ends, leaning a very little to and fro
+  if(beam > 0.004){
+    g.save(); g.translate(277.5, 111); g.rotate(D.LEAN + 0.025*Math.sin(TAU*ph)); const L = D.LONG, n = 12, gr = g.createLinearGradient(0, 0, 0, -L), al = k => (k*beam*D.LIGHT).toFixed(3);
+    gr.addColorStop(0, 'rgba(226,218,255,' + al(0.02) + ')'); gr.addColorStop(0.14, 'rgba(214,212,255,' + al(0.062) + ')'); gr.addColorStop(0.5, 'rgba(188,186,255,' + al(0.045) + ')'); gr.addColorStop(1, 'rgba(180,170,255,0)'); g.fillStyle = gr;
+    for(let k = 1; k <= n; k++){ const w = k/n, w0 = 6*w, w1 = 34*Math.pow(w, 1.3); g.beginPath(); g.moveTo(-w0, 0); g.lineTo(-w1, -L); g.lineTo(w1, -L); g.lineTo(w0, 0); g.closePath(); g.fill(); }   // (twelve, one in another: too many to see an edge)
+    for(let j = 0; j < 9; j++){ const u = frac(ph + j/9), sx = Math.sin(j*2.4)*(5 + 18*u) + 2*Math.sin(TAU*(ph + j*0.37)); softLight(g, sx, -8 - (L - 20)*u, 2.2 + 1.2*Math.sin(j*1.7), '240,236,255', 0.9*beam*Math.sin(Math.PI*u)); }   // specks of starlight, rising in it
+    g.restore();
+  }
+  plain(g);
+  twinkles(g, DOME.WAKE, ph, 0.9*beam, 0.9);
+}
 const PATH_LANTERNS = [[104, 250, 1, 0], [215, 220, 0.52, 0.37], [290, 199, 0.4, 0.71]];   // x, y, size, and where in its flicker each is
 const BRIDGE_LANTERNS = [[91.5, 147.5, 1], [119.5, 147.5, 1.1], [276, 149, 0.7], [307.6, 148.5, 0.95]], BRIDGE_MIRROR = [[91.5, 270, 0.9], [119.5, 282, 1], [306.5, 256, 0.8]];
 const BRIDGE_WATER = [158, 206, 262, 241], BRIDGE_DEEP = [84, 241, 322, 296];   // the water under its arch, and the water before it, where its reflection lies
@@ -1226,8 +1272,9 @@ const ALIVE = {
         lighter(g); softLight(g, x + 7*z, y + 10*z, 22*z, '255,190,100', 0.4*al); plain(g);
       });
     } },
-  // an observatory on a hill: the lanterns by its path flicker as candles do, slowly, and light the stones; one shooting star crosses
-  '26-observatory': { paint: function(g, ph, m){
+  // an observatory on a hill: the lanterns by its path flicker as candles do, slowly, and light the stones; its dome opens, lets a beam
+  // of starlight out and closes again (openDome); one shooting star crosses
+  '26-observatory': { paint: function(g, ph, m, c, pic){
     const a = m.a, p = m.pulse;
     lighter(g);
     for(const q of PATH_LANTERNS){
@@ -1237,6 +1284,7 @@ const ALIVE = {
       g.save(); g.translate(q[0] + 34*q[2], q[1] + 16*q[2]); g.scale(1, 0.34); softLight(g, 0, 0, 58*q[2], '255,130,50', 0.24*a*f); g.restore();   // ...on the stones
     }
     plain(g);
+    openDome(g, ph, m, pic);
     shoot(g, 236, 30, 148, 96, (m.w - 0.45)/0.16, a, 60);
     twinkles(g, [[219, 19], [147, 112], [216, 108], [269, 115], [380, 85]], ph, 0.7*a, 0.7);
   } },
