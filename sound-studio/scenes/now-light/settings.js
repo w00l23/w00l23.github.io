@@ -201,6 +201,17 @@ const NOWLIGHT = {
     DUST_GROW: 0.5,       // ...growing this much wider as it goes
     DRAG_S: 0.5,          // what it was moving with leaves it over about this long: then it only drifts
     STILL: { IN_S: 3, HOLD_S: 5, OUT_S: 4, SHARE: 0.5 },   // Reduce Motion: a ghost stands still, fades in, stays and fades out over these, with this share of its puffs
+    // How far off each ghost lives. SIZE and PACE: of its own numbers below (REACH: it sails this share of its way, so its visit is not longer); LIGHT: how bright; FOG: how far its colour goes toward
+    // the sky's; SOFT: how far its edges are blurred (pixels of its picture); SWAY: parallax, how much of the tape's dancing up
+    // or down it does not follow (below 0: it moves more than the tape, being nearer). Its feet stay with the strip.
+    DEPTH: {
+      boat:  { SIZE: 0.7,  PACE: 0.8, REACH: 0.85, LIGHT: 0.93, FOG: 0.16, SOFT: 1.3, SWAY: 0.35 },   // ← far
+      train: { SIZE: 0.88, PACE: 0.9,  LIGHT: 0.97, FOG: 0.09, SOFT: 0.7, SWAY: 0.18 },   // ← middle
+      deer:  { SIZE: 0.88, PACE: 1,    LIGHT: 0.97, FOG: 0.09, SOFT: 0.7, SWAY: 0.18 },
+      whale: { SIZE: 1,    PACE: 1,    LIGHT: 1,    FOG: 0,    SOFT: 0,   SWAY: 0 },      // ← as she was: her size and pace stay
+      rider: { SIZE: 1.2,  PACE: 1,    LIGHT: 1.25, FOG: 0,    SOFT: 0,   SWAY: -0.2 },   // ← near
+    },
+    SWAY_MAX: 0.07,       // the most a ghost is moved off the strip by parallax, in film heights
     TRAIN: {
       SIZE: 0.9,          // the engine's length, in film heights
       ACROSS: 0.43,       // its rails: this far up the film from its middle (0.5: its top edge), behind the sprocket holes
@@ -245,6 +256,11 @@ const NOWLIGHT = {
       LIGHT: 0.95,        // ← how bright the smoke round him is, against RIDER_BONES...
       WISP: 0.3,          // ...and how much of that shows while he is whole (he is painted: horse, cape and man)
       BODY: 1,            // how bright the painting of him is
+      // Once, being near, it swings round in front of the tape and goes back, all before it reaches the light's card (it never goes
+      // over that one): ACROSS: its hooves come down to here; IN: it swings down over this many seconds of its run; OUT: it starts back
+      // this many seconds short of the card; RATE: the most of the way it swings in a second; GROW: this much bigger down there; SEE: how much
+      // of it shows there (see-through); DIM: how much of the picture behind it is held back.
+      FRONT: { ACROSS: -0.42, IN: 1, OUT: 1.1, RATE: 1.2, GROW: 0.1, SEE: 0.6, DIM: 0.25 },
       HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
       ROAD: { AT: 1, IN: 1.5, HOLD: 4.5, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -3.6, 0.5], STEPS: 96,   // ← for a moment the tape under it becomes its road: slow lava laid
         BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
