@@ -600,6 +600,19 @@ const NOWLIGHT = {
       HOT_RICH: 0.4, HOT_GAIN: 1.08, HOT_PACE: 2.0,    // ← this much more colour · this much brighter · the clouds drift this many times faster
       SHIMMER: 0.06, SHIMMER_HZ: 1.1,
     },
+    // The lower sky 🌌, under the strip (with the Mood sky's switch): it was empty, and now it follows the song's parts too. In a quiet part
+    // many small stars come out there; in a big part they give way to slow northern lights, rising from below. The Nebula above is not touched.
+    LOWER: {
+      BIG: [0.34, 0.72],    // the page's own reading of the song's size (o.energy; 0.5 its usual): over the second a big part has begun, under the first a quiet one.
+                            // (It leaps as a part begins and is back at its usual in ten seconds or so; the part is remembered until the other begins.)
+      SURE_S: 0.9,          // ...for this long, so that one loud chord or one breath is not taken for a new part
+      HOLD_S: 75,           // ...but a big part is not believed for longer than this
+      RISE_S: 5, FALL_S: 7, // ← seconds: how slowly the lights come, and go
+      LIGHTS: 0.72,        // ← how bright the northern lights are
+      COLS: [[0.10, 0.52, 0.62], [0.36, 0.20, 0.92], [0.85, 0.16, 0.56]],   // from their foot up: teal, violet, rose
+      DRIFT: 0.09,          // how slowly their folds move
+      STARS: 1600, STARS_SMALL: 1100, STAR_PX: [3.4, 11], STAR_LEVEL: 1, STAR_COL: [0.74, 0.80, 1.0],   // ← the quiet part's stars
+    },
   },
 };
 // The water's shape: the numbers its shader and silkWater/silkGold below share.

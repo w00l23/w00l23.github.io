@@ -475,6 +475,7 @@ function create(THREE, doc, random){
     starMat.uniforms.uTime.value = cam.t; starMat.uniforms.uTwinkle.value = reduce ? 0 : 0.3;
     ghostSide.paintedStep(o, e);
     trail.step(dt, o, L, on, e, reduce);
+    { const g = ghostSide.ghosts, W = g.whale; rig.sea = g.active && g.kind === 'whale' && W.on ? clamp01(W.sea*g.shown) : 0; }   // (the orca's ocean: the lower sky makes way for it)
     nebula.step(dt, o, L, on, e, reduce);
     lyricStars.step(dt, o, L, on, e, reduce);
     dust.step(dt, gapMs, o, L, e, reduce);
@@ -506,7 +507,7 @@ function create(THREE, doc, random){
            dotsAt: () => dust.dust.dial.at(), dotsBack: i => dust.dust.dial.back(i),   // Stardust's dial: the step it is on, and given back to one (createDial)
            debug: { frames: film.frames, deal: film.deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: film.silk, renderer: renderer,
                     ghosts: ghostSide.ghosts, ghostClock: ghostSide.clock, ghost: ghostSide.ghost, boatClock: ghostSide.boatClock, ghostStart: ghostSide.start, inView: inView,
-                    dust: dust.dust, neb: nebula.neb, sky: nebula.sky, trail: trail.trail, stars: lyricStars.stars } };
+                    dust: dust.dust, neb: nebula.neb, sky: nebula.sky, lower: nebula.lower, trail: trail.trail, stars: lyricStars.stars } };
 }
 
 const api = Object.assign(parts, { create: create });
