@@ -66,6 +66,10 @@ const NOWLIGHT = {
   // beats: a sparkle on one of the light's card's own small lights
   POP: { GAP_S: 0.55, LIFE_S: 1.8, SPOTS: 10 },
   // what a card may take from the song besides the glow (createMoments): the voice, the beats' rings, a big drop
+  // The observatory card's dome (openDome, in cards.js), in shares of the light's way over the card: when its shutter opens and shuts, and
+  // when its beam comes (BEAM: comes from, all there, goes from, gone). FAR: how far the shutter's foot glides; LONG, LEAN, LIGHT: the beam's
+  // length, how it leans (radians) and how bright it is
+  DOME: { OPEN: [0.06, 0.36], SHUT: [0.84, 0.99], BEAM: [0.28, 0.5, 0.74, 0.9], FAR: 14, LONG: 100, LEAN: -0.62, LIGHT: 1.3 },
   MOMENT: {
     VOICE_AVG_S: 6, VOICE_GAIN: 5, VOICE_MID: 0.35,   // the voice is read against its own last VOICE_AVG_S seconds, this many times over, about VOICE_MID
     VOICE_S: [0.35, 0.9],                             // ← seconds: how softly it comes up, and lets go (and it may turn only once in TURN_MS)
