@@ -69,6 +69,9 @@ const NOWLIGHT = {
   // The lantern bridge's boat (boatUnderBridge, in cards.js): when it comes and when it is lost in the mist, in shares of the light's way over
   // the card; AWAY: how far off it gets; GREET: how much brighter the bridge's lanterns are as it goes under
   BRIDGE: { BOAT: [0.03, 0.97], AWAY: 2.7, GREET: 0.5 },
+  // The lantern pond's fish of light (pondFish, in cards.js): when it comes out of the dark and when it is lost among the mirrored stars, in
+  // shares of the light's way over the card; LIGHT: how bright; BEATS: strokes of its tail in eight seconds; GREET: how much brighter a lantern is as it passes under
+  POND: { FISH: [0.03, 0.97], LIGHT: 1, BEATS: 5, GREET: 0.5 },
   // The stone arch's door (archDoor, in cards.js), in shares of the light's way over the card: when its runes light, one band after another; when
   // the curtain of light comes, and the world behind it; when the small orca swims by; and when it shuts. RUNE: how bright the runes are with
   // nobody singing; LIGHT: the curtain; LONG: the orca, in the card's own units (it is 400 wide)
