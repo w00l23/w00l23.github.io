@@ -235,6 +235,11 @@ const parts = node ? require('./settings.js') : root.NowLightParts;
 const { NOWLIGHT, createLight, createDealer, SCENES, stripBase, createDance, rng, STAR_VS, STAR_FS, createTrail, createGhostSide, createFilm, createNebula,
         createDust, createLyricStars, createFinale, lightOnStrip, clamp01, endingOrder, sstep, overLight } = parts;
 
+// A canvas whose 2D painting is kept in ordinary memory (willReadFrequently); its 3D, if it is asked for that, is as it was.
+function plainCanvas(el){
+  const get = el.getContext;
+  el.getContext = function(kind, o){ return get.call(el, kind, kind === '2d' ? Object.assign({ willReadFrequently: true }, o) : o); };
+}
 function create(THREE, doc, random){
   THREE = THREE || root.THREE; doc = doc || root.document;
   if(!THREE || !doc) throw new Error('Now Light needs three.js and a page');
@@ -242,8 +247,14 @@ function create(THREE, doc, random){
   // not kept), so dispose() can give their memory back at once. Safari on an
   // iPhone counts canvas memory against a fixed cap and frees it only when it
   // collects garbage, and coming back to Now Light builds them all again.
+  // On a small screen each one is also painted in ordinary memory (plainCanvas):
+  // the light's card and a ghost are painted and handed to the 3D scene many
+  // times a second, and a phone waits for its graphics chip each time a canvas
+  // kept there is handed over. All of them, since one drawn into another would
+  // bring the wait back; but one that is only a step on the way (chip) stays there.
+  const small = Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < NOWLIGHT.SMALL_SIDE;
   const page = doc, made = [];
-  doc = { createElement(tag){ const el = page.createElement(tag); if(typeof WeakRef === 'function' && String(tag).toLowerCase() === 'canvas') made.push(new WeakRef(el)); return el; },
+  doc = { createElement(tag, chip){ const el = page.createElement(tag); if(String(tag).toLowerCase() === 'canvas'){ if(small && !chip) plainCanvas(el); if(typeof WeakRef === 'function') made.push(new WeakRef(el)); } return el; },
           get head(){ return page.head; } };
   const N = NOWLIGHT, n = N.FRAMES;
   const canvas = doc.createElement('canvas');
@@ -282,7 +293,6 @@ function create(THREE, doc, random){
     return geo;
   }
   const cam = { c: -1, last: 0, t: 0, w: 0, h: 0, dpr: 0, turn: 0, wide: 0, sway: new THREE.Vector3() };   // sway: how far the strip's dance has moved the eye   // c: the place on the strip the eye is at, in frames; wide: how far it has drawn back for the ending
-  const small = Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE;
   const dustU = { value: 0 };                                // Stardust: how far its switch has eased in (the film's and the frames' own lines give way to the dots by this)
   const fog = new THREE.Vector2(N.FOG[0], N.FOG[1]), warm = new THREE.Vector3(N.LIGHT[0], N.LIGHT[1], N.LIGHT[2]), lineCol = new THREE.Vector3(N.LINE[0], N.LINE[1], N.LINE[2]);
   const gV = new THREE.Vector3();
