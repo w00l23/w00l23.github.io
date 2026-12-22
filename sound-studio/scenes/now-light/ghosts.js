@@ -1387,5 +1387,5 @@ function createGhostSide(rig){
   return { ghosts: ghosts, clock: gclock, boatClock: bclock, ghost: ghost, start: ghostStart, step: step, paintedStep: paintedStep };
 }
 
-Object.assign(parts, { GHOST_CELL, ghostCell, GHOST_TRAIN, GHOST_RIDER, RIDER_BONES, GALLOP, gallopAt, riderPose, ghostClock, boatClock, createGhosts, createGhostSide });
+Object.assign(parts, { GHOST_CELL, ghostCell, GHOST_TRAIN, GHOST_RIDER, RIDER_BONES, GALLOP, gallopAt, riderPose, ghostClock, boatClock, createGhosts, createGhostSide, ghostPainter, LIVE_PX });
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);
