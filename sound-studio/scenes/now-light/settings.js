@@ -425,7 +425,7 @@ const NOWLIGHT = {
     // the song's end: the dots drift apart like dust, and gather back into the strip, before the last note's wave
     DRIFT: { AT: [0.62, 0.66], OUT_S: 2.8, HOLD_S: 0.5, IN_S: 3.0, BACK_S: 1.0, FAR: 2.4, SWIRL: 0.3, DIM: 0.4 },   // it begins as the ending passes AT (a share of it; a skip to later than that: none) · seconds apart, held, and gathering · seconds to gather if the song is skipped back · how far a dot goes (the scene's units), how far it wanders there, and how much it dims
     // the pace guard: when frames run long the dots are thinned first, before the page makes the picture smaller
-    DIAL: { SHARES: [1, 0.7, 0.5, 0.35], SLOW: 1.14, CLEAN: 1.045, DOWN_S: 1, UP_S: 10, EASE_S: 0.8 },   // the share of the dots drawn, step by step · a frame's gap over SLOW times the screen's own for DOWN_S: a step down; under CLEAN for UP_S: a step up (a step up that does not hold waits twice as long)
+    DIAL: { SHARES: [1, 0.7, 0.5, 0.35], SHARES_SMALL: [1, 0.7], SLOW: 1.14, CLEAN: 1.045, DOWN_S: 1, UP_S: 10, EASE_S: 0.8 },   // the share of the dots drawn, step by step · a frame's gap over SLOW times the screen's own for DOWN_S: a step down; under CLEAN for UP_S: a step up (a step up that does not hold waits twice as long). SHARES_SMALL: a small screen's, never under 0.7: it draws fewer to begin with, and there hiding more of them gains next to nothing
   },
   // Nebula 🌌 (a switch: the page says o.neb, and which look in o.nebLook; without it the sky is as it was, to the pixel)
   NEB: {
