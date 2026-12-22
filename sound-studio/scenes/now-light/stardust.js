@@ -145,21 +145,22 @@ function createDrift(){
 // since the last frame; paceMs: the screen's own (the page says; 60 a second
 // without it). Slow for DOWN_S: a step down. Clean for UP_S: a step up, and a
 // step up that does not hold makes the next one wait twice as long.
-function createDial(){
-  const A = NOWLIGHT.DUST.DIAL, S = { i: 0, ms: 0, slow: 0, calm: 0, need: A.UP_S, upAt: -1e9, t: 0 };
+// small: a small screen's shorter list of shares.
+function createDial(small){
+  const A = NOWLIGHT.DUST.DIAL, SH = small ? A.SHARES_SMALL : A.SHARES, S = { i: 0, ms: 0, slow: 0, calm: 0, need: A.UP_S, upAt: -1e9, t: 0 };
   function step(dt, gapMs, paceMs){
     dt = Math.max(0, Math.min(0.1, dt || 0)); S.t += dt;
     const pace = paceMs > 0 ? paceMs : 1000/60;
-    if(!(gapMs > 0 && gapMs < 250)) return A.SHARES[S.i];  // (the scene has been away: no reading)
+    if(!(gapMs > 0 && gapMs < 250)) return SH[S.i];  // (the scene has been away: no reading)
     S.ms = S.ms ? S.ms + (gapMs - S.ms)*0.08 : gapMs;
     if(S.ms > pace*A.SLOW){
       S.calm = 0; S.slow += dt;
-      if(S.slow >= A.DOWN_S && S.i < A.SHARES.length - 1){ if(S.t - S.upAt < 4) S.need = Math.min(80, S.need*2); S.i++; S.slow = 0; }
+      if(S.slow >= A.DOWN_S && S.i < SH.length - 1){ if(S.t - S.upAt < 4) S.need = Math.min(80, S.need*2); S.i++; S.slow = 0; }
     } else if(S.ms < pace*A.CLEAN){
       S.slow = 0;
       if(S.i > 0){ S.calm += dt; if(S.calm >= S.need){ S.calm = 0; S.i--; S.upAt = S.t; } }
     } else { S.slow = 0; S.calm = Math.max(0, S.calm - dt); }
-    return A.SHARES[S.i];
+    return SH[S.i];
   }
   // at(): the step it is on. back(i): given back to step i at once, if that is more of the dots than now (the page lends the
   // ending's steps down: see nowLightEndingLends), with its wait for a step up as at first; a step down soon after doubles it again.
@@ -365,7 +366,7 @@ function createDust(rig){
   // own curve, so they dance with it; they keep the film's depth (a near part
   // of the strip hides a far one's dots) and are drawn after the frames.
   const DU = N.DUST;
-  const dust = { on: 0, t: 0, share: 1, shown: 0, built: false, shim: createShimmer(), drift: createDrift(), dial: createDial(), glints: null, view: [0, 0], viewAt: -1e9,
+  const dust = { on: 0, t: 0, share: 1, shown: 0, built: false, shim: createShimmer(), drift: createDrift(), dial: createDial(rig.small), glints: null, view: [0, 0], viewAt: -1e9,
                  dots: null, stars: null, haze: null, gl: null, count: 0, small: Math.min(root.innerWidth || 1e4, root.innerHeight || 1e4) < N.SMALL_SIDE };
   function dustBuild(){
     dust.built = true;
