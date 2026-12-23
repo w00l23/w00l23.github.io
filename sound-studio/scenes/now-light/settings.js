@@ -190,7 +190,7 @@ const NOWLIGHT = {
   },
   // The camera: the eye feels the song (createShots). It glides from one shot to the next, slowly, and never cuts.
   CAMERA: {
-    ON: 1,                // ← 0: the eye holds the one view it always had (every song's opening, its ending, and Reduce Motion)
+    ON: 0,                // ← 1: the shots. 0, as the user likes it best: the eye holds the one view it always had
     // A shot, on a wide screen and on an upright phone. near: how far from the film, as a share of EYE_DIST. card: 1, it stands
     // before the light's card; 0, before the eye's own place on the strip. side, up: where it stands, along the strip and above
     // it; ahead, aim: where it looks. (rest: the view it always had.)

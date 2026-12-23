@@ -310,7 +310,7 @@ function createFilm(rig){
           let c = null, first = null;                    // first: the picture as the graphics chip shrinks it. On a small screen c is a plain copy of it, dot for dot
           try{
             const r = coverRect(img.naturalWidth, img.naturalHeight);
-            first = c = doc.createElement('canvas', true); c.width = small ? NEAR : Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
+            first = c = doc.createElement('canvas', true); c.width = small && N.CAMERA.ON ? NEAR : Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
             const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
             g.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
             if(small){ c = doc.createElement('canvas'); c.width = first.width; c.height = first.height; c.getContext('2d').drawImage(first, 0, 0); }
