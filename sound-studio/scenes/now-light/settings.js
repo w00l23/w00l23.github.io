@@ -115,6 +115,7 @@ const NOWLIGHT = {
   PHOTO_KEEP: 42,        // ← how many photos are kept (the latest): two films' worth, so each song's film can be of different ones
   STARS: 260,            // far stars behind the strip
   PIC: 512, PIC_SMALL: 256,   // a frame's picture, in pixels each way (the second on a small screen)
+  PIC_NEAR: 384, NEAR_KEPT: 3,   // ← ...and there, the light's card while the eye is near it (CAMERA); the last few painted so stay so, the others are made small again
   SMALL_SIDE: 620,       // the screen's short side, in points, under which it is "small"
   MAX_DPR: 2,            // the scene is never drawn finer than this...
   PIXELS: 3.2e6, PIXELS_SMALL: 2.0e6,   // ...nor with more pixels than this
@@ -186,6 +187,28 @@ const NOWLIGHT = {
     ENDS: [0.3, 5],       // the strip's two ends do not dance: still within the first of these (in frames) of either end, the whole dance from the second on
     END: [0.02, 0.3],     // through this part of the ending it eases back into its arc
     EYE: 0.5, EYE_S: 2.5, // the eye goes with the strip's movement where it stands by this share, and this slowly
+  },
+  // The camera: the eye feels the song (createShots). It glides from one shot to the next, slowly, and never cuts.
+  CAMERA: {
+    ON: 1,                // ← 0: the eye holds the one view it always had (every song's opening, its ending, and Reduce Motion)
+    // A shot, on a wide screen and on an upright phone. near: how far from the film, as a share of EYE_DIST. card: 1, it stands
+    // before the light's card; 0, before the eye's own place on the strip. side, up: where it stands, along the strip and above
+    // it; ahead, aim: where it looks. (rest: the view it always had.)
+    SHOTS: {
+      verse:  { WIDE: { near: 0.55, card: 1, side: 0,   up: 0.2, ahead: 0,    aim: 1.05 }, TALL: { near: 0.66, card: 1, side: 0,    up: 0.3, ahead: 0,     aim: 1.1 } },    // close: the light's card and its story
+      chorus: { WIDE: { near: 0.88, card: 0, side: 8.4, up: 3.0, ahead: -0.5, aim: 1.4 },  TALL: { near: 1.15, card: 0, side: 7,    up: 3.2, ahead: -0.3,  aim: 1.9 } },    // from the side: the film sweeps down from the clouds and comes near
+      solo:   { WIDE: { near: 0.42, card: 1, side: -4,  up: 0.2, ahead: 1.2,  aim: 0.95 }, TALL: { near: 0.64, card: 1, side: -2.8, up: 0.2, ahead: -0.25, aim: 1.15 } },   // low beside the film, looking along it at the cards to come
+      orca:   { WIDE: { near: 0.66, card: 0, side: 0,   up: 0.3, ahead: 1.6,  aim: 1.45 }, TALL: { near: 0.85, card: 0, side: 0,    up: 0.4, ahead: 0.6,   aim: 1.6 } },    // near her
+    },
+    GLIDE_S: 2.8,         // ← a glide is all but over in about two and a half times this
+    STAY_S: 9,            // a shot stays at least this long
+    IN_S: 5,              // a song opens at rest, this long
+    LONG_S: { verse: 38, chorus: 26, solo: 30 }, AWAY_S: 16,   // ← a part longer than this looks away for AWAY_S, and comes back: a chorus goes near the cards, the others draw back to rest
+    BREATH: 0.05, BREATH_S: 41,   // in a shot it is never quite still: this much nearer and farther, once in so long
+    CARD_S: 1.5,          // it follows the light's card over about this long
+    SKY_WORDS: 0.3,       // lifted, the page's words are before the clouds: they are dimmed behind them by this share only of what they are at rest
+    SKY: 0.25,            // the clouds slide with its turns by this share only: they are to stay as they are
+    WORDS: [0.455, 0.49], // the page's words keep above this line (a share of the screen from its top; wide, upright), so a near card is clear of them
   },
   // The ghost side: apparitions just behind the film (a switch: the page says o.ghost; none without it)
   GHOST: {
@@ -1401,11 +1424,67 @@ function createDance(base){
   return { state: D, step: step, at: at };
 }
 
+// THE CAMERA'S SHOTS. step(dt, o) once a frame; o: { playing, reduce, warm, loud, solo, ghost, ending, here, lightU, c, tall, snap }:
+//   loud, solo   the dance's own reading of the song (a chorus; a solo), so the eye and the strip move as one
+//   ghost        the kind of ghost that is there, or ''
+//   lightU, c    where the light is, and the eye's own place on the strip; tall 0..1: how upright the screen is
+//   snap         the eye has just been put somewhere (it is dark): begin again at rest
+// It gives { near, card, side, up, ahead, aim } (NOWLIGHT.CAMERA), k (the card's place it stands before), and off: 0 when
+// it is the view at rest exactly. A pause holds the shot it is in.
+const SHOT_PARTS = ['near', 'card', 'side', 'up', 'ahead', 'aim'];
+function createShots(){
+  const N = NOWLIGHT, K = N.CAMERA, REST = { near: 1, card: 0, side: 0, up: N.EYE_UP, ahead: 0, aim: N.AIM_UP };
+  const S = Object.assign({ shot: 'rest', since: 0, played: 0, part: '', long: 0, away: 0, k: -1, kV: 0, off: 0, glides: 0 }, REST), V = {};
+  function still(){ Object.assign(S, REST, { shot: 'rest', since: 0, played: 0, part: '', long: 0, away: 0, off: 0, k: -1, kV: 0 }); for(const p of SHOT_PARTS) V[p] = 0; return S; }
+  still();
+  function ease(from, v, to, tau, dt){ const w = 2/tau, e = from - to, c = v + w*e, ew = Math.exp(-w*dt); return [to + (e + c*dt)*ew, (v - w*c*dt)*ew]; }   // (a soft spring, as the dance's: it never sets off or stops all at once)
+  function choose(o){
+    if(o.ending > 0.001) return 'rest';                     // (the ending has a way of its own: it begins from rest)
+    if(o.warm === false || S.played < K.IN_S) return 'rest';
+    if(o.ghost === 'whale') return 'orca';
+    const part = o.solo ? 'solo' : o.loud ? 'chorus' : 'verse';
+    return part === 'verse' && o.ghost ? 'rest' : part;     // (any other ghost: a near eye makes room for it)
+  }
+  function step(dt, o){
+    dt = Math.max(0, Math.min(0.1, dt || 0)); o = o || {};
+    if(!K.ON || o.reduce || o.snap || !(o.here > 0.04)) return still();
+    S.since += dt;
+    if(o.playing){
+      S.played += dt;
+      let want = choose(o);
+      // a long part: it draws back a while, and goes in again
+      if(!K.LONG_S[want]) S.long = S.away = 0;
+      else {
+        if(want !== S.part) S.long = S.away = 0;            // (another part of the song: its own time)
+        S.part = want;
+        if(S.away > 0) S.away -= dt; else if((S.long += dt) > K.LONG_S[want]){ S.long = 0; S.away = K.AWAY_S; }
+        if(S.away > 0) want = want === 'chorus' && !o.ghost ? 'verse' : 'rest';
+      }
+      if(want !== S.shot){
+        const now = S.shot === 'rest' && !(S.away > 0) || want === 'orca' || o.ending > 0.001 || !!o.ghost && S.shot === 'verse';   // (a near eye makes room for a ghost at once)
+        if(now || S.since >= K.STAY_S){ S.shot = want; S.since = 0; S.glides++; }
+      }
+    }
+    const to = K.SHOTS[S.shot], tall = clamp01(o.tall || 0); let off = 0;
+    for(const p of SHOT_PARTS){
+      let aim = to ? to.WIDE[p] + (to.TALL[p] - to.WIDE[p])*tall : REST[p];
+      if(p === 'near' && to) aim *= 1 + K.BREATH*Math.sin(S.since*2*Math.PI/K.BREATH_S);
+      const q = ease(S[p], V[p], aim, K.GLIDE_S, dt); S[p] = q[0]; V[p] = q[1];
+      off = Math.max(off, Math.abs(S[p] - REST[p]), Math.abs(V[p]));
+    }
+    if(!to && off < 1e-4){ Object.assign(S, REST); for(const p of SHOT_PARTS) V[p] = 0; off = 0; }
+    S.off = off;
+    if(S.k < 0){ S.k = o.lightU; S.kV = 0; } else { const q = ease(S.k, S.kV, o.lightU, K.CARD_S, dt); S.k = q[0]; S.kV = q[1]; }
+    return S;
+  }
+  return { state: S, step: step };
+}
+
 const GL = v => v.toFixed(5);                 // a number, as the shader reads one
 
 Object.assign(parts, { NOWLIGHT, SILK_F, clamp01, sstep, rng, trailLen, trailAt, paceFor, frameLook, journeyPlan, journeyAt, journeyStory, createLight, createMoments,
                        storyAt, lightOnStrip, photoPlan, createBag, createDealer, coverRect, photoEdges, endingOrder, endingLit, endingEye, overLight, eyeEase, createEyeEase,
                        createFinale, silkPhases, silkLevels, silkWater, silkGold, silkSpecks, silkDustAt, PATH, FRAME_W, WIN_V, TAIL, STRIP_M, pathCurve, crAt, stripBase,
-                       SHAPES, createDance, GL });
+                       SHAPES, createDance, createShots, GL });
 if(node) module.exports = parts;
 })(typeof window !== 'undefined' ? window : this, typeof module === 'object' && !!module.exports);

@@ -84,8 +84,8 @@
 //               calm, so the card can be read; no part of the strip turns
 //               more than 35 degrees from how it lies at rest; its two ends,
 //               where the light goes out and comes up, do not dance
-//   the eye     stands where it stood, and goes with the strip's movement
-//               only in part, and slowly: it never turns for the dance
+//   the eye     goes with the strip's movement only in part, and slowly (it has
+//               shots of its own: see THE EYE)
 //   the ending  it eases back into its arc before the eye draws back
 // With Reduce Motion the strip holds its arc and does not dance.
 //
@@ -174,6 +174,18 @@
 // the light's, so the light's frame is always near and facing us and the
 // strip runs away into the dark on both sides. At the strip's end the light
 // goes out, the picture dips to dark, and it comes up again at the beginning.
+// That is its view at rest. As the song goes it glides, slowly and never with
+// a cut, from one shot to the next (createShots, in settings.js; the numbers
+// are NOWLIGHT.CAMERA; CAMERA.ON 0: always at rest):
+//   a verse     near the light's card
+//   a chorus    from the side: the film sweeps down from the clouds
+//   a solo      low beside the film, looking along it
+//   the orca    near her (any other ghost: a near eye makes room for it)
+//   at rest     a song's first seconds, a while in any long part, the ending
+// The clouds turn with it only in a small part, so they stay as they are. The
+// page's words glide up a little, clear of a near card (api.wordsY). On a
+// phone the light's card is painted finer while the eye is near (PIC_NEAR).
+// With Reduce Motion the eye keeps its view at rest.
 //
 // STARDUST ✨ (a switch, on at first: o.dust). The strip is drawn as sparkle
 // dots tracing its lines: the film's two edges, each sprocket hole, each
@@ -238,7 +250,7 @@
 'use strict';
 if(node) for(const part of ['settings', 'cards', 'film', 'crows', 'deer', 'ghosts', 'stardust', 'nebula', 'lyric-stars']) require('./' + part + '.js');
 const parts = node ? require('./settings.js') : root.NowLightParts;
-const { NOWLIGHT, createLight, createDealer, SCENES, stripBase, createDance, rng, STAR_VS, STAR_FS, createTrail, createGhostSide, createFilm, createNebula,
+const { NOWLIGHT, createLight, createDealer, SCENES, stripBase, createDance, createShots, rng, STAR_VS, STAR_FS, createTrail, createGhostSide, createFilm, createNebula,
         createDust, createLyricStars, createFinale, lightOnStrip, clamp01, endingOrder, sstep, overLight } = parts;
 
 // A canvas whose 2D painting is kept in ordinary memory (willReadFrequently); its 3D, if it is asked for that, is as it was.
@@ -302,8 +314,15 @@ function create(THREE, doc, random){
   const dustU = { value: 0 };                                // Stardust: how far its switch has eased in (the film's and the frames' own lines give way to the dots by this)
   const fog = new THREE.Vector2(N.FOG[0], N.FOG[1]), warm = new THREE.Vector3(N.LIGHT[0], N.LIGHT[1], N.LIGHT[2]), lineCol = new THREE.Vector3(N.LINE[0], N.LINE[1], N.LINE[2]);
   const gV = new THREE.Vector3();
-  function inView(){                                         // how far of the strip is on the screen, either side of the eye's place (in frames)
-    const edge = dir => { let k = 0; for(; k < 7; k += 0.5){ at(cam.c + dir*(k + 0.5), 0.5, gV).project(camera); if(!(Math.abs(gV.x) < 1 && Math.abs(gV.y) < 1.2 && gV.z < 1)) break; } return cam.c + dir*k; };
+  // the camera's shots; the eye and what it looks at as they would be at rest (eye0, aim0); and which way the clouds take it to look (yaw, pitch; null: as it does)
+  const shots = createShots(), eye0 = new THREE.Vector3(), aim0 = new THREE.Vector3(), restCam = new THREE.PerspectiveCamera(), sky = { yaw: null, pitch: 0 }, bV = new THREE.Vector3();
+  function inView(rest){                                     // how far of the strip is on the screen, either side of the eye's place (in frames). rest: as it is with the eye at rest, whatever its shot (a ghost's way is laid by that)
+    let by = camera, mid = cam.c;
+    if(shots.state.off){
+      if(rest){ by = restCam; by.projectionMatrix.copy(camera.projectionMatrix); by.projectionMatrixInverse.copy(camera.projectionMatrixInverse); by.position.copy(eye0); by.lookAt(aim0); by.updateMatrixWorld(true); }
+      else { let best = 9; for(let U = cam.c - 3; U <= cam.c + 3; U += 0.5){ at(U, 0, gV).project(camera); if(gV.z < 1 && Math.abs(gV.x) < best){ best = Math.abs(gV.x); mid = U; } } }   // (a shot may look past the eye's place)
+    }
+    const edge = dir => { let k = 0; for(; k < 7; k += 0.5){ at(mid + dir*(k + 0.5), 0.5, gV).project(by); if(!(Math.abs(gV.x) < 1 && Math.abs(gV.y) < 1.2 && gV.z < 1)) break; } return mid + dir*k; };
     return [Math.max(-1, edge(-1)), Math.min(n + 1, edge(1))];
   }
 
@@ -358,7 +377,7 @@ function create(THREE, doc, random){
   // one part reads of another (the clouds, the frames, the ending: put here as each is made, since the ghosts, made
   // first, look at them only once a frame is drawn). They are made in this order, and drawn by their renderOrder.
   const rig = { THREE: THREE, doc: doc, renderer: renderer, scene: scene, camera: camera, canvas: canvas, cam: cam, small: small, light: light, dealer: dealer, film0: film0,
-                base: base, dance: dance, strip: strip, at: at, ribbon: ribbon, inView: inView, fog: fog, warm: warm, lineCol: lineCol, dustU: dustU, lost: () => lost };
+                base: base, dance: dance, strip: strip, at: at, ribbon: ribbon, inView: inView, fog: fog, warm: warm, lineCol: lineCol, dustU: dustU, sky: sky, shots: shots.state, lost: () => lost };
   const trail = createTrail(rig), ghostSide = createGhostSide(rig), film = createFilm(rig);
   rig.frames = film.frames;
   const nebula = createNebula(rig);
@@ -454,14 +473,29 @@ function create(THREE, doc, random){
     if(first) cam.sway.copy(lp); else cam.sway.lerp(lp, 1 - Math.exp(-dt/N.DANCE.EYE_S));
     fp.addScaledVector(cam.sway, N.DANCE.EYE);
     const tall = clamp01(cam.h/Math.max(1, cam.w) - 1);   // 0 on a screen as wide as tall or wider, 1 at twice as tall
-    eye.copy(fp).addScaledVector(out, N.EYE_DIST + (N.EYE_DIST_TALL - N.EYE_DIST)*tall); eye.y += N.EYE_UP;
-    if(!reduce){ eye.addScaledVector(along, N.DRIFT[0]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[0])); eye.y += N.DRIFT[1]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[1]); }
+    const dist = N.EYE_DIST + (N.EYE_DIST_TALL - N.EYE_DIST)*tall, driftA = reduce ? 0 : N.DRIFT[0]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[0]), driftY = reduce ? 0 : N.DRIFT[1]*Math.sin(cam.t*Math.PI*2/N.DRIFT_S[1]);
+    eye.copy(fp).addScaledVector(out, dist); eye.y += N.EYE_UP;
+    if(!reduce){ eye.addScaledVector(along, driftA); eye.y += driftY; }
     aim.copy(fp); aim.y += N.AIM_UP;
+    // ...or, as the song goes, in one of its shots (createShots): near the card, off to the side, low along the film
+    const gh = ghostSide.ghosts, S = shots.step(dt, { playing: !!o.playing, reduce: reduce, warm: o.warm, loud: dance.state.loud, solo: dance.state.shape === 'spiral', ghost: gh.active ? gh.kind : '',
+                                                     ending: e, here: on.here, lightU: on.U, c: cam.c, tall: tall, snap: first });
+    if(S.off){
+      eye0.copy(eye); aim0.copy(aim);
+      at(S.k, 0, bV); fp.lerp(bV, S.card);
+      eye.copy(fp).addScaledVector(out, dist*S.near).addScaledVector(along, S.side + driftA*S.near); eye.y += S.up + driftY*S.near;
+      aim.copy(fp).addScaledVector(along, S.ahead); aim.y += S.aim;
+    }
     // ...and through the ending it draws back, slowly, until the whole film is in view (not with Reduce Motion)
     const wideTo = reduce ? 0 : sstep(N.END_WIDE[0], N.END_WIDE[1], e);
     if(first) cam.wide = wideTo; else cam.wide += (wideTo - cam.wide)*(1 - Math.exp(-dt/1.2));
     if(cam.wide < 0.0005 && wideTo === 0) cam.wide = 0;
-    if(cam.wide > 0){ wholeFilm(); const w = cam.wide*cam.wide*(3 - 2*cam.wide); eye.lerp(end.eye, w); aim.lerp(end.aim, w); }
+    if(cam.wide > 0){ wholeFilm(); const w = cam.wide*cam.wide*(3 - 2*cam.wide); eye.lerp(end.eye, w); aim.lerp(end.aim, w); if(S.off){ eye0.lerp(end.eye, w); aim0.lerp(end.aim, w); } }
+    if(S.off){                                             // the clouds go with the eye at rest, and with a shot's turn only in part (CAMERA.SKY)
+      const way = (a, b) => { bV.subVectors(b, a).normalize(); return [Math.atan2(bV.x, -bV.z), Math.asin(Math.max(-1, Math.min(1, bV.y)))]; }, q0 = way(eye0, aim0), q1 = way(eye, aim);
+      let dy = q1[0] - q0[0]; if(dy > Math.PI) dy -= 2*Math.PI; else if(dy < -Math.PI) dy += 2*Math.PI;
+      sky.yaw = q0[0] + dy*N.CAMERA.SKY; sky.pitch = q0[1] + (q1[1] - q0[1])*N.CAMERA.SKY;
+    } else sky.yaw = null;
     camera.position.copy(eye); camera.lookAt(aim);
     at(on.U, 0, lp);
     const back = tmpT.copy(lp).sub(eye).normalize();       // the glow sits a little behind the film, as seen from the eye
@@ -506,8 +540,9 @@ function create(THREE, doc, random){
   }
   film.pictures();
   return { frame: frame, kick: function(ratio){ light.kick(ratio); ghostSide.ghosts.beat(); ghostSide.crows.beat(); }, setPhotos: film.setPhotos, dispose: dispose, ok: () => !lost, light: light.state, canvas: canvas,
+           wordsY: () => shots.state.off && !end.on ? N.CAMERA.WORDS[0] + (N.CAMERA.WORDS[1] - N.CAMERA.WORDS[0])*clamp01(cam.h/Math.max(1, cam.w) - 1) : 0,   // the page's words keep above this line while the eye is in a shot (0: they need not)
            dotsAt: () => dust.dust.dial.at(), dotsBack: i => dust.dust.dial.back(i),   // Stardust's dial: the step it is on, and given back to one (createDial)
-           debug: { frames: film.frames, deal: film.deal, dealer: dealer, camera: camera, cam: cam, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: film.silk, renderer: renderer,
+           debug: { frames: film.frames, deal: film.deal, dealer: dealer, camera: camera, cam: cam, shots: shots.state, end: end, at: at, atRest: atRest, dance: dance, pitch: pitch, filmH: filmH, silk: film.silk, renderer: renderer,
                     crows: ghostSide.crows, ghosts: ghostSide.ghosts, ghostClock: ghostSide.clock, ghost: ghostSide.ghost, boatClock: ghostSide.boatClock, ghostStart: ghostSide.start, inView: inView,
                     dust: dust.dust, neb: nebula.neb, sky: nebula.sky, lower: nebula.lower, trail: trail.trail, stars: lyricStars.stars } };
 }

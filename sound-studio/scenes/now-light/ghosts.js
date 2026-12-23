@@ -1480,7 +1480,7 @@ function createGhostSide(rig){
   const crows = createCrowSide(rig);
   let lastFlock = false;
   const taken = () => ghosts.active || crows.flock.state.active || cam.c < 0;
-  function ghostStart(kind, reduce, look){ const v = inView(); ghost.same = 1; if(kind === 'crows') return crows.start({ reduce: !!reduce }); return ghosts.start(kind, { c: cam.c, left: v[0], right: v[1], reduce: !!reduce, look: look }); }
+  function ghostStart(kind, reduce, look){ const v = inView(true); ghost.same = 1; if(kind === 'crows') return crows.start({ reduce: !!reduce }); return ghosts.start(kind, { c: cam.c, left: v[0], right: v[1], reduce: !!reduce, look: look }); }
   function step(dt, o, e, reduce){
     const GS = N.GHOST, D = dance.state, to = o.ghost ? 1 : 0;
     if(ghost.on !== to){ ghost.on += (to - ghost.on)*(1 - Math.exp(-dt/GS.FADE_S)); if(Math.abs(to - ghost.on) < 0.004) ghost.on = to; }

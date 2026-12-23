@@ -164,7 +164,17 @@ function createFilm(rig){
   film.frustumCulled = false; film.renderOrder = 2; scene.add(film);
 
   // the frames
-  const PX = small ? N.PIC_SMALL : N.PIC;
+  const PX = small ? N.PIC_SMALL : N.PIC, NEAR = small ? N.PIC_NEAR : N.PIC, near = [];   // near: the frames painted at NEAR, the oldest first
+  function grain(f, px){                                   // a frame's picture, made of this many pixels (what was on it is gone: it is painted next)
+    const c = f.pg.canvas; if(c.width === px) return;
+    c.width = c.height = px; f.pg.setTransform(px/400, 0, 0, px/300, 0, 0);
+  }
+  function comeNear(f){                                    // the light's card, with the eye near it: finer
+    if(NEAR === PX || near[near.length - 1] === f) return;
+    const i = near.indexOf(f); if(i >= 0) near.splice(i, 1);
+    near.push(f); grain(f, NEAR);
+    if(near.length > N.NEAR_KEPT){ const g = near.shift(); grain(g, PX); paint(g, g.a); }
+  }
   const frames = [], edge = { c: null, g: null, big: null, kept: new WeakMap() };
   for(let i = 0; i < n; i++){
     const S = { scene: SCENES[film0[i].s], v: film0[i].v };
@@ -206,7 +216,7 @@ function createFilm(rig){
     else if(f.card) paintCard(f.pg, f.card, f.S.scene.alive, f.cut, f.ph, life);
     else if(f.S.scene.paint){ f.pg.save(); deepen(f.pg, life); f.S.scene.paint(f.pg, f.ph, f.S.v, life); if(a > 0.01 && f.S.scene.more) f.S.scene.more(f.pg, f.gph, life); sparkle(f.pg, life.pops, a); f.pg.restore(); }
     else { f.pg.fillStyle = '#05060f'; f.pg.fillRect(0, 0, 400, 300); }   // a picture card whose picture is still on its way
-    if(wd.show && f.lines.length) paintWords(f.pg, f.lines, cam.t, wd.reduce, PX/400);   // its words, over its picture
+    if(wd.show && f.lines.length) paintWords(f.pg, f.lines, cam.t, wd.reduce, f.pg.canvas.width/400);   // its words, over its picture
     f.pic.needsUpdate = true; f.painted = true; f.at = cam.turn;
   }
   // A frame's own small lights (none known for a photo of yours).
@@ -300,7 +310,7 @@ function createFilm(rig){
           let c = null, first = null;                    // first: the picture as the graphics chip shrinks it. On a small screen c is a plain copy of it, dot for dot
           try{
             const r = coverRect(img.naturalWidth, img.naturalHeight);
-            first = c = doc.createElement('canvas', true); c.width = Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
+            first = c = doc.createElement('canvas', true); c.width = small ? NEAR : Math.round(PX*1.25); c.height = Math.round(c.width*0.75);
             const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
             g.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
             if(small){ c = doc.createElement('canvas'); c.width = first.width; c.height = first.height; c.getContext('2d').drawImage(first, 0, 0); }
@@ -356,6 +366,7 @@ function createFilm(rig){
   // and, of your photos, other ones). Done with the light out.
   function deal(){
     const sc = dealer.scenes(n), ph = dealer.photos(n, photos.length);
+    while(near.length) grain(near.shift(), PX);
     for(const f of frames){
       f.S = { scene: SCENES[sc[f.i].s], v: sc[f.i].v };
       wear(f);
@@ -464,6 +475,7 @@ function createFilm(rig){
         }
         { const lean = Math.max(-1, Math.min(1, f.tilt))*f.life;   // the lines lie on the picture as it is drawn just now (deepen)
           if(f.photo) u.uLens.value.set(1, 0); else u.uLens.value.set(1 + N.DEPTH.ZOOM*f.life, N.DEPTH.BACK*lean/400); }
+        if(here > 0.3 && rig.shots.near < 0.9) comeNear(f);
         if(here > N.ALIVE_MIN || !f.painted) paint(f, f.life);   // the light's card: every time
         else if(a > N.ALIVE_MIN){ f.a = f.life; late.push(f); }   // one the ending has lit: these take turns
         else if((cam.turn + f.i) % 2 === 0) paint(f, f.life);     // one letting go: every other time
