@@ -448,7 +448,7 @@ function createNebula(rig){
       const x0 = (nebV.x + 1)/2, y0 = (nebV.y + 1)/2, x1 = (nebV2.x + 1)/2, y1 = (nebV2.y + 1)/2;
       neb.strip[0] = (x0 + x1)/2; neb.strip[1] = (y0 + y1)/2; neb.strip[2] = Math.max(-1.5, Math.min(1.5, (y1 - y0)/(x1 - x0)));
       at(cam.c, 0.5, nebV).project(camera); at(cam.c, -0.5, nebV2).project(camera);
-      neb.strip[3] = Math.max(0.02, Math.min(0.4, Math.abs(nebV.y - nebV2.y)/4));
+      neb.strip[3] = Math.max(0.02, Math.min(0.4, Math.abs(nebV.y - nebV2.y)/4))*Math.min(1, rig.shots.near);   // (a near eye makes the film large: the dark round it stays the size it was, so she keeps her light)
     }
     u.uStrip.value.set(neb.strip[0], neb.strip[1], neb.strip[2], neb.strip[3]); u.uWide.value = cam.wide;
     // ...and where the page's own words are, if it shows any (o.band: their top and bottom, as shares of the screen from its top)
@@ -457,10 +457,10 @@ function createNebula(rig){
         if(neb.band[2] < 0.01){ neb.band[0] = y; neb.band[1] = hh; } else { neb.band[0] += (y - neb.band[0])*k; neb.band[1] += (hh - neb.band[1])*k; }
         neb.band[2] += (1 - neb.band[2])*k;
       } else { neb.band[2] += (0 - neb.band[2])*k; if(neb.band[2] < 0.004) neb.band[2] = 0; }
-      u.uBand.value.set(neb.band[0], neb.band[1], neb.band[2]); }
+      u.uBand.value.set(neb.band[0], neb.band[1], neb.band[2]*(1 - (1 - N.CAMERA.SKY_WORDS)*Math.min(1, rig.shots.off))); }
     // the eye's turn and travel: each depth slides by its share (a leap, to a new song or back from away, moves nothing)
     camera.getWorldDirection(nebV);
-    const yaw = Math.atan2(nebV.x, -nebV.z), pitch = Math.asin(Math.max(-1, Math.min(1, nebV.y)));
+    const turned = rig.sky.yaw !== null, yaw = turned ? rig.sky.yaw : Math.atan2(nebV.x, -nebV.z), pitch = turned ? rig.sky.pitch : Math.asin(Math.max(-1, Math.min(1, nebV.y)));   // (in one of the camera's shots: only a share of its turn)
     if(neb.yaw !== null){
       let dy = yaw - neb.yaw; if(dy > Math.PI) dy -= 2*Math.PI; else if(dy < -Math.PI) dy += 2*Math.PI;
       const dc = cam.c - neb.c, dp = pitch - neb.pitch, most = Math.max(0.02, 3*dt);
