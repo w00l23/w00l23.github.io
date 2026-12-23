@@ -174,9 +174,10 @@
 // the light's, so the light's frame is always near and facing us and the
 // strip runs away into the dark on both sides. At the strip's end the light
 // goes out, the picture dips to dark, and it comes up again at the beginning.
-// That is its view at rest. As the song goes it glides, slowly and never with
+// That is its view, and the only one it has now: CAMERA.ON is 0. With it at 1
+// that view is the one at rest: as the song goes it glides, slowly and never with
 // a cut, from one shot to the next (createShots, in settings.js; the numbers
-// are NOWLIGHT.CAMERA; CAMERA.ON 0: always at rest):
+// are NOWLIGHT.CAMERA):
 //   a verse     near the light's card
 //   a chorus    from the side: the film sweeps down from the clouds
 //   a solo      low beside the film, looking along it
