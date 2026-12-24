@@ -196,11 +196,11 @@ function createGhosts(base, dance, seed){
   const G = { pos: new Float32Array(POOL*3), size: new Float32Array(POOL), alpha: new Float32Array(POOL), gold: new Float32Array(POOL),
               qpos: new Float32Array(QUADS*12), quv: new Float32Array(QUADS*8), qalpha: new Float32Array(QUADS*4), quads: 0, maxQuads: QUADS,
               active: false, kind: '', still: false, phase: '', bass: 0, beatAt: -1e9, plume: 0, t: 0, bt: 0, show: 0, shown: 0, head: 0, to: 0, pace: 0, cars: 0, c: 0, U: 0, bound: 0, live: 0, events: 0,
-              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0, u: 0, unit: 0, bass: 0, front: 0, grow: 1 },
-              boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0 },
+              rider: { on: false, gait: null, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0, u: 0, unit: 0, rk: 1, bass: 0, front: 0, grow: 1 },
+              boat: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, road: 0, run: 0, u: 0, unit: 0, rk: 1, bass: 0 },
               whale: { on: false, o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], k: 0, a: 0, sea: 0, run: 0, rise: 0, pitch: 0, calf: 0, wake: 0, u: 0, unit: 0 } };
   const RD = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, hoof: 0, fire: 0, flare: 0, tailY: -1, gait: 0, size: 1, age: 0 }, FR = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0], lean: 0 };
-  const BT = { on: false, head: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
+  const BT = { on: false, head: 0, head0: 0, age: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, lanterns: 0, glints: 0, size: 1 };
   const WH = { on: false, head: 0, head0: 0, to: 0, pace: 0, phase: 'run', bt: 0, wake: 0, spout: 0, drips: 0, size: 1, age: 0 }, WN = N.WHALE, FI = RN.FIRE, WA = N.WHALE.WATER;
   // each puff: 0 gone, 1 held to a part of the ghost, 2 let go (dust)
   const mode = new Uint8Array(POOL), part = new Uint8Array(POOL), f32 = () => new Float32Array(POOL);
@@ -236,7 +236,7 @@ function createGhosts(base, dance, seed){
   }
   const reveal = lean => N.REST + (1 - N.REST)*sstep(0, N.LEAN, lean);   // how much of a ghost shows there
   function showing(dt, lean){ const to = reveal(lean); G.shown = dt > 0 ? G.shown + (to - G.shown)*(1 - Math.exp(-dt/N.REVEAL_S)) : to; return G.shown; }   // ...followed slowly: a ghost running along the strip does not shimmer for every small turn of it
-  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.front = 0; G.rider.grow = 1; G.rider.road = 0; G.rider.bass = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; DE.clear(); }
+  function clear(){ mode.fill(0); G.alpha.fill(0); G.size.fill(0); G.quads = 0; G.bound = 0; G.live = 0; G.plume = 0; G.beatAt = -1e9; spare = 0; TR.on = false; RD.on = false; G.rider.on = false; G.rider.a = 0; G.rider.front = 0; G.rider.grow = 1; G.rider.road = 0; G.rider.bass = 0; BT.on = false; G.boat.on = false; G.boat.a = 0; G.boat.road = 0; G.boat.bass = 0; WH.on = false; G.whale.on = false; G.whale.a = 0; G.whale.sea = 0; DE.clear(); }
   function beat(){ if(G.active && !G.still && G.t - G.beatAt >= T.WINDOW.GAP_S) G.beatAt = G.t; }   // a beat of the song: the windows flicker to it
   function hold(i, pt, x, y, z, size, bright, front){   // a puff, held to a part
     mode[i] = 1; part[i] = pt; lx[i] = x; ly[i] = y; lz[i] = z; s0[i] = size; a0[i] = bright; wob[i] = r()*TAU2; order[i] = front; G.gold[i] = 0;
@@ -324,12 +324,13 @@ function createGhosts(base, dance, seed){
   }
   // the boat: its places are shares of the square it is painted in, from its middle and up from its waterline
   function beginBoat(o, share){
+    o = Object.assign({}, o, { left: Math.max(o.left, o.c - BN.NEAR) });   // (where the tape curls far off, the view counts many more frames on the left: it does not begin out there, edge on to the eye)
     const short = o.right - o.left < T.SHORT_VIEW, S_ = BN.SHORT;
     BT.size = (short ? S_.SIZE : 1)*N.DEPTH.boat.SIZE;
     const how = short ? { PACE: [S_.PACE, S_.PACE], FLOOR: S_.PACE, RUN_S: BN.RUN_S, TO: S_.TO } : BN;
     const len = 0.8*base.filmH*BN.SIZE*BT.size/base.pitch;
-    BT.on = true; BT.phase = 'run'; BT.bt = 0; BT.wake = 0; BT.lanterns = 0; BT.glints = 0;
-    course(BT, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how); BT.pace *= N.DEPTH.boat.PACE; BT.to = BT.head + (BT.to - BT.head)*N.DEPTH.boat.REACH;
+    BT.on = true; BT.phase = 'run'; BT.bt = 0; BT.age = 0; BT.wake = 0; BT.lanterns = 0; BT.glints = 0;
+    course(BT, o, len, o.c + how.TO*(o.right - o.c) - (o.left - 0.3), how); BT.pace *= N.DEPTH.boat.PACE; BT.to = BT.head + (BT.to - BT.head)*N.DEPTH.boat.REACH; BT.head0 = BT.head;
     // the specks it will break into, unseen till then: over its hull, and over its two sails (wider the lower)
     let i = 0;
     for(let j = 0, n = Math.round(BN.SPRAY*share); j < n; j++){
@@ -572,11 +573,15 @@ function createGhosts(base, dance, seed){
     G.quads = 0;
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
     P.grow = 1 + FT.GROW*P.front; P.k = k; P.a = lit*RN.BODY*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RN.BREAK_S, RD.bt));
-    // its road, for a moment
-    P.run = (RD.head - RD.head0)*base.pitch;   // (how far it has run along the strip: the road keeps its place on the strip, so it flows back under it)
-    P.u = RD.head - H.front*perFrame; P.unit = perFrame;   // (where the road is laid from: its own place on the strip)
-    RD.age += dt; const RO = RN.ROAD, r0_ = RO.AT, r1_ = r0_ + RO.IN + RO.HOLD;
-    P.road = (G.still ? G.show : 1)*sstep(r0_, r0_ + RO.IN, RD.age)*(1 - sstep(r1_, r1_ + RO.OUT, RD.age))*(G.still || RD.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, RD.bt));   // (as it breaks up, its road fades slowly)
+    layRoad(P, RN.ROAD, RD, RD.head - H.front*perFrame, k, dt);   // its road, for a moment
+  }
+  // The lava on the tape under the flame horse (red) and the ghost ship (green), for a moment: P: the ghost's own state; RO: its numbers; tr: its run;
+  // u: its own place on the strip; rk: how long one of the lava's units is
+  function layRoad(P, RO, tr, u, rk, dt){
+    P.run = (tr.head - tr.head0)*base.pitch;   // (how far it has run along the strip: the road keeps its place on the strip, so it flows back under it)
+    P.u = u; P.unit = rk/base.pitch; P.rk = rk;   // (where the road is laid from)
+    tr.age += dt; const r0_ = RO.AT, r1_ = r0_ + RO.IN + RO.HOLD;
+    P.road = (G.still ? G.show : 1)*sstep(r0_, r0_ + RO.IN, tr.age)*(1 - sstep(r1_, r1_ + RO.OUT, tr.age))*(G.still || tr.phase === 'run' ? 1 : 1 - sstep(0, RO.OUT, tr.bt));   // (as it breaks up, its road fades slowly)
     const deep = G.still ? 0 : sstep(RO.BASS_AT[0], RO.BASS_AT[1], G.bass);
     P.bass += (deep - P.bass)*(1 - Math.exp(-dt/RO.BASS_S[deep > P.bass ? 0 : 1]));   // (the road's glow goes after the bass, soon up and slowly down: it swells, never flickers)
   }
@@ -630,6 +635,7 @@ function createGhosts(base, dance, seed){
     const P = G.boat; P.on = true;
     for(let c = 0; c < 3; c++){ P.o[c] = f.o[c]; P.x[c] = f.x[c]; P.y[c] = f.y[c]; }
     P.k = k; P.a = lit*BN.BODY*(G.still || BT.phase === 'run' ? 1 : 1 - sstep(0, BN.BREAK_S, BT.bt));
+    layRoad(P, BN.ROAD, BT, BT.head + (BN.ROAD.FROM_BOW - 0.4)*perFrame, k*BN.ROAD.UNIT, dt);   // slow green lava, for it to sail on
   }
   // her one slow breath: she rises a little, lets it go as a soft mist, and sinks back; her grandchild does the same a moment later.
   // t: seconds since hers (or its own) began. How far up (0..1), and how much mist is leaving (0..1), both eased: never a burst
@@ -880,7 +886,7 @@ const ROAD_VS = [
 // lip that wobbles, dark crust with glowing seams, hot spots that drift, embers rising, and
 // its hoofprints cooling behind it. All of it is slow. No edge is a line: the noise bends every one, and colour and cover
 // fade by the same mask, to nothing before the ribbon ends. (tNoise: roadNoise's tile, one lump to a unit at p/32)
-const ROAD_FS = ['precision highp float; uniform float uT, uRun, uFrom, uO, uDim, uBass; uniform vec4 uBox; uniform sampler2D tNoise; varying vec2 vUv;',
+const ROAD_FS = ['precision highp float; uniform float uT, uRun, uFrom, uO, uDim, uBass, uPrints; uniform mat3 uTint; uniform vec4 uBox; uniform sampler2D tNoise; varying vec2 vUv;',
   'float hsh(float n){ return fract(sin(n)*43758.5453); }',
   'float na(vec2 p){ return texture2D(tNoise, p/32.0).r; }',
   'float nb(vec2 p){ return texture2D(tNoise, p/32.0).g; }',
@@ -904,7 +910,7 @@ const ROAD_FS = ['precision highp float; uniform float uT, uRun, uFrom, uO, uDim
   '  c += vec3(1.0, 0.42, 0.15)*step(0.86, er)*smoothstep(0.12, 0.0, length(ef))*(0.5 + 0.5*sin(uT*0.7 + er*40.0))*smoothstep(0.05, 0.3, d)*smoothstep(1.6, 0.6, d);',   // (embers rising slowly)
   '  float cell = floor(x/0.75), fx = (fract(x/0.75) - 0.5)*0.75 + 0.1*(hsh(cell*5.3) - 0.5), r = hsh(cell*3.1);',   // (its hoofprints: where it has been, cooling behind it)
   '  float cool = step(0.2, r)*smoothstep(0.45, 0.1, X)*exp(min(0.0, X - 0.1)*0.55), pl = length(vec2(fx/0.2, (d - 0.07)/0.06));',
-  '  c += (vec3(1.0, 0.6, 0.25)*smoothstep(1.0, 0.0, pl)*1.8 + vec3(1.0, 0.25, 0.1)*smoothstep(2.5, 0.0, pl)*0.3)*cool;',
+  '  c += (vec3(1.0, 0.6, 0.25)*smoothstep(1.0, 0.0, pl)*1.8 + vec3(1.0, 0.25, 0.1)*smoothstep(2.5, 0.0, pl)*0.3)*cool*uPrints;',
   '  float haze = smoothstep(0.36, 0.0, -d)*(0.25 + 0.75*na(vec2(x*2.0 + uT*0.05, Y*3.0 - uT*0.25)));',   // (a heat haze just over it)
   '  float lava = smoothstep(-0.1, 0.07, d);',
   '  vec3 col = mix(vec3(1.0, 0.3, 0.1)*haze*0.38, c, lava); float a = mix(haze*0.18, mix(0.86, 0.6, smoothstep(0.4, 2.4, d)), lava);',
@@ -912,7 +918,7 @@ const ROAD_FS = ['precision highp float; uniform float uT, uRun, uFrom, uO, uDim
   '  float deep = smoothstep(3.35, 0.9, d + 1.4*n1 + 0.6*n2), Xw = X + 2.6*n1 + 1.2*n2;',
   '  float mask = deep*smoothstep(-10.5, -3.5, Xw)*smoothstep(1.15, 0.15, X + 0.7*n2 + 0.3*n1)*smoothstep(uFrom - 0.45, uFrom + 0.45, x + 0.9*n1 + 0.7*n2)',
   '    *smoothstep(0.0, 0.08, vUv.x)*smoothstep(1.0, 0.92, vUv.x)*smoothstep(0.0, 0.2, vUv.y)*smoothstep(1.0, 0.95, vUv.y);',   // (and nothing at all at the ribbon's own edges)
-  '  col *= mask; a *= mask;',
+  '  col = uTint*col*mask; a *= mask;',   // (red as it is mixed; under the ghost ship its red is turned to a haunted green)
   '  gl_FragColor = vec4(col*uO, a*min(1.0, uO*1.3)*uDim); }'].join('\n');
 // The lava's noise, worked out once: a tile that joins itself, 32 lumps a side, two of its own in red and green.
 function roadNoise(){
@@ -1363,7 +1369,7 @@ function createGhostSide(rig){
     U.uK.value = 0.5*Math.hypot(seaV1.x - seaV0.x, seaV1.y - seaV0.y);
     U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }
-  // the flame horse's road (built the first time it comes, and made ready while it is still faint)
+  // the lava road, the flame horse's or the ghost ship's (built the first time either comes, and made ready while it is still faint)
   let roadPic = null, roadReady = false;
   function roadPicture(){
     if(roadPic) return roadPic;
@@ -1372,7 +1378,7 @@ function createGhostSide(rig){
     for(let k = 0; k <= steps; k++){ at.set([k/steps, 0, 0, k/steps, 1, 0], k*6); if(k < steps){ const v = k*2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3)); geo.setIndex(idx);
     const noise = new THREE.DataTexture(roadNoise(), 256, 256, THREE.RGBAFormat); noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = noise.minFilter = THREE.LinearFilter; noise.needsUpdate = true;
-    const mat = new THREE.ShaderMaterial({ vertexShader: ROAD_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uFrom: { value: 0 }, uO: { value: 0 }, uBass: { value: 0 }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, tNoise: { value: noise },
+    const mat = new THREE.ShaderMaterial({ vertexShader: ROAD_VS, fragmentShader: ROAD_FS, uniforms: { uT: { value: 0 }, uRun: { value: 0 }, uFrom: { value: 0 }, uO: { value: 0 }, uBass: { value: 0 }, uPrints: { value: 1 }, uTint: { value: new THREE.Matrix3() }, uDim: { value: N.GHOST.DIM_BEHIND }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) }, tNoise: { value: noise },
       uP: rig.strip.uP, uA: rig.strip.uA, uSpan: rig.strip.uSpan, uAt: { value: new THREE.Vector3() }, uUnit: { value: RD_.SIZE }, uBack: { value: N.GHOST.BEHIND + RD_.BACK } },
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);   // (over the tape, under the pictures, as the orca's sea)
@@ -1380,12 +1386,14 @@ function createGhostSide(rig){
     return roadPic;
   }
   function roadStep(base){
-    if(ghosts.active && ghosts.kind === 'rider' && !roadReady){ roadReady = true; const R_ = roadPicture(); R_.mat.uniforms.uO.value = 0; R_.mesh.visible = true; renderer.compile(scene, camera); R_.mesh.visible = false; }
-    const R = ghosts.rider, RO = N.GHOST.RIDER.ROAD, a = ghosts.active && ghosts.kind === 'rider' && R.on ? base*R.road*RO.LIGHT : 0;
+    const ship = ghosts.kind === 'boat', here = ghosts.active && (ship || ghosts.kind === 'rider');
+    if(here && !roadReady){ roadReady = true; const R_ = roadPicture(); R_.mat.uniforms.uO.value = 0; R_.mesh.visible = true; renderer.compile(scene, camera); R_.mesh.visible = false; }
+    const GN = ship ? N.GHOST.BOAT : N.GHOST.RIDER, R = ship ? ghosts.boat : ghosts.rider, RO = GN.ROAD, a = here && R.on ? base*R.road*RO.LIGHT : 0;
     if(!(a > 0.002)){ if(roadPic) roadPic.mesh.visible = false; return; }
     const S = roadPicture(), U = S.mat.uniforms;
-    U.uT.value = ghosts.still ? 2 : ghosts.t; U.uRun.value = ghosts.still ? 0 : R.run/R.k; U.uFrom.value = ghosts.still ? RO.STILL_FROM : RO.FROM; U.uBass.value = R.bass*RO.BASS;
-    U.uAt.value.set(R.u, R.unit, N.GHOST.RIDER.ACROSS); U.uUnit.value = R.k/rig.base.filmH;
+    U.uT.value = ghosts.still ? 2 : ghosts.t*RO.FLOW; U.uRun.value = ghosts.still ? 0 : R.run/R.rk; U.uFrom.value = ghosts.still ? RO.STILL_FROM : RO.FROM; U.uBass.value = R.bass*RO.BASS;
+    U.uAt.value.set(R.u, R.unit, GN.ACROSS); U.uUnit.value = R.rk/rig.base.filmH; U.uBack.value = N.GHOST.BEHIND + GN.BACK;
+    U.uTint.value.fromArray(RO.TINT); U.uPrints.value = ship ? 0 : 1;   // (a ship leaves no hoofprints)
     U.uO.value = Math.min(1, a); S.mesh.visible = true;
   }
   // ...and with it the sky deepens to purple, pink clouds at its edges (behind the tape and the cards), and bubbles rise all over

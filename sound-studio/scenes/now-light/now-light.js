@@ -106,7 +106,7 @@
 // and low mist, small flowers of light waking where he has walked, and fireflies
 // over the whole screen. Or, rarely, a haunted ghost ship of
 // green glass, its sails ripped to rags that flow back like curtains, sailing along the strip as if on water, letting little
-// lanterns go that rise slowly behind it, and a wake of moonlight; or, in turn
+// lanterns go that rise slowly behind it, and a wake of moonlight, the tape under it turned to slow green lava; or, in turn
 // with it, a great sky whale, a grandmother orca with her grandchild over her back, swimming slowly by, both of glass (a purple neon
 // edge, a galaxy and tiny gold stars drifting inside), leaving the sea behind it on the strip: ribbons of water, bubbles rising
 // and drips; once she rises for one slow breath, a soft mist, and her grandchild after her; and for a moment the tape under her turns to the rolling sea of a little planet (its cards riding its swells; her reflection in it; the swells

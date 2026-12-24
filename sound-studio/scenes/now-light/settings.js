@@ -311,7 +311,7 @@ const NOWLIGHT = {
       FRONT: { ON: false, ACROSS: -0.42, IN: 1, OUT: 1.1, RATE: 1.2, GROW: 0.1, SEE: 0.6, DIM: 0.25 },
       HOOF: 30, TRAIL_S: 1.6,    // burning hoofprints a second, left where its lowest hoof is, each burning out in about this long
       ROAD: { AT: 0, IN: 1.35, HOLD: 5.65, OUT: 2.5, LIGHT: 1.7, BOX: [-11, 6, -3.6, 0.5], STEPS: 96,   // ← for a moment the tape under it becomes its road: slow lava laid
-        FROM: -0.7, STILL_FROM: -6, BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
+        FROM: -0.7, STILL_FROM: -6, FLOW: 1, TINT: [1, 0, 0, 0, 1, 0, 0, 0, 1], BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },   // on the strip's own curve. From this long after it comes, over this long, held this long, fading this long; this bright; where (its units), in this many pieces;
       // and this much more glow in its seams and hot spots at a full bass (up over the first of BASS_S, down over the second)
       FOAL: { SIZE: 0.56, AT: [0.38, -0.04], STRIDE: 1.3 },   // ← its foal, of the same red glass, running beside it: this big (of it), where (its units), strides a second
       // The flame horse: no rider now. A shadow of a horse (its body dark, an ember edge), a mane of fire, and a long tail of fire
@@ -331,11 +331,12 @@ const NOWLIGHT = {
     },
     BOAT: {               // the ghost ship (a pirate galleon, in teal ghost glass): rare, it sails along the strip as if on water
       FIRST_S: 30, GAP_S: 75, PATIENCE_S: 25,   // ← rare: the first this far into a song, then this long after the one before; it waits this long at the most for a quiet part
-      SIZE: 1.02,         // the side of the square it is painted in, in film heights (the boat fills about three quarters of it)
+      SIZE: 1.4,          // ← the side of the square it is painted in, in film heights (the boat fills about three quarters of it)
       ACROSS: 0.47,       // its waterline: this far up the film from its middle, just behind its top edge
       BACK: 0.45,         // ...and this much farther behind it than the train (the scene's units)
       RUN_S: 10, PACE: [0.45, 0.75], FLOOR: 0.4, TO: 0.75,   // as the train's, but it is in no hurry
       SHORT: { SIZE: 0.85, PACE: 0.3, TO: 0.85 },   // where the view is short (an upright phone) it is smaller and slower
+      NEAR: 2.6,          // ← the view's left edge is never counted farther than this from the light's card (frames): so it comes in where it can be seen
       IN_S: 1.6, BREAK_S: 1.6,
       CARRY: 0.2, RISE: 0.1, GOLD: 0.3,
       BODY: 0.95,         // how bright the painting of it is
@@ -343,6 +344,11 @@ const NOWLIGHT = {
       WAKE: 5,            // ...and this many a second off its stern as it sails
       // The lantern boat: as it sails it lets little lanterns go, which rise slowly into the sky behind it, and leaves a moonlit wake.
       LANTERNS: { RATE: 1.4, LIFE: [6, 8], SIZE: 0.1, LIGHT: 4, HALO: 0.3, HALO_LIGHT: 0.55, RISE: [0.045, 0.08], SWAY: 0.02 },   // ← lanterns a second; each this long, this large (of its size), its warm halo this large and bright, rising this fast
+      // Slow green lava on the tape under it: the flame horse's road (RIDER.ROAD, the same BOX and STEPS), its red turned to a haunted green (TINT: a colour matrix, column
+      // by column: what red, green and blue become). UNIT: the lava's unit, of the ship's square; FROM_BOW: laid from here (the square's side, from its middle), so
+      // it ends in mist about its bow; FLOW: how fast it moves (1: as the horse's)
+      ROAD: { AT: 0.3, IN: 2.4, HOLD: 30, OUT: 3, LIGHT: 1.7, UNIT: 0.52, FROM_BOW: -0.05, FROM: 0.5, STILL_FROM: -6, FLOW: 0.7,
+        TINT: [0, 0.46, 0.2, 0.3, 0.3, 0.22, 0, 0, 0.4], BASS: 0.25, BASS_AT: [0.15, 0.7], BASS_S: [0.2, 0.8] },
       GLINTS: { RATE: 40, LIFE: [3, 4], SIZE: [0.03, 0.05], LIGHT: 0.8 },   // ← specks of moonlight a second on its wake, along the waterline
     },
     WHALE: {              // the sky whale: it takes turns with the sailboat (whale first), and is in less of a hurry still
