@@ -221,6 +221,7 @@ const HALL_KEEP = 0.7, HALL_SHOW = 0.8;   // each room inside the room is this m
 let buf = null, bctx = null, soft = null, sctx = null, hallBuf = null, hallOld = null, hallEdge = null;   // (the hall keeps two and swaps them: a canvas drawn onto itself is a slow copy)
 let ghosts = [], ghostAt = 0, ghostN = 0;
 let still = null, stillGray = null, wantStill = false, haveStill = false, drain = 0;
+let streaks = null;   // the hall's lights' three fades, one a colour, a unit long
 let stars = null, glow = null, shaft = null, bubbles = null;
 let pulse = 0, shakeWant = 0, lastPaint = 0, wasBusy = false, hallOn = false, idleAt = 0;
 const FREE_AFTER_MS = 30000;   // the picture's buffers (about 11 MB) are given back once no effect has been held this long; made again on the next
@@ -456,9 +457,13 @@ function paintStars(ctx, W, H, dt, h, still_){
     for(let i = 0; i < STARS; i++) stars.push({ a: Math.random()*Math.PI*2, r: 0.12 + Math.random()*0.88, v: 0.07 + Math.random()*0.1, c: i % 3, w: 1.1 + Math.random()*1.3 });
   }
   const cx = W/2, cy = H/2, R = Math.hypot(W, H)/2;
-  const cols = ['rgba(236,240,255,', 'rgba(176,206,255,', 'rgba(204,188,255,'];
+  if(!streaks) streaks = ['236,240,255', '176,206,255', '204,188,255'].map(c => {   // bright at 0, the head, to nothing at 1
+    const g = ctx.createLinearGradient(0, 0, 1, 0);
+    g.addColorStop(0, 'rgba(' + c + ',1)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    return g;
+  });
+  const M = ctx.getTransform();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
   for(const s of stars){
     if(!still_){
       s.r -= s.v*s.r*dt;                              // falling away toward the far end, slower the farther it is
@@ -468,17 +473,15 @@ function paintStars(ctx, W, H, dt, h, still_){
     if(seen < 0.02) continue;
     const r1 = s.r*R, r0 = r1 + (0.015 + 0.075*h)*R*Math.min(1, s.r*1.4);   // the head, and the tail behind it (longer out at the edge)
     const ca = Math.cos(s.a), sa = Math.sin(s.a);
-    const x1 = cx + ca*r1, y1 = cy + sa*r1, x0 = cx + ca*r0, y0 = cy + sa*r0;
-    const g = ctx.createLinearGradient(x1, y1, x0, y0);
-    g.addColorStop(0, cols[s.c] + (0.55*h*seen).toFixed(3) + ')');
-    g.addColorStop(1, cols[s.c] + '0)');
-    ctx.strokeStyle = g;
-    ctx.lineWidth = s.w;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x0, y0);
-    ctx.stroke();
+    // Its colour's one fade, stretched from the head to the end of the tail (no gradient built per light).
+    const x = cx + ca*r1, y = cy + sa*r1, L = r0 - r1;
+    ctx.setTransform((M.a*ca + M.c*sa)*L, (M.b*ca + M.d*sa)*L, M.c*ca - M.a*sa, M.d*ca - M.b*sa, M.a*x + M.c*y + M.e, M.b*x + M.d*y + M.f);
+    ctx.globalAlpha = Math.min(1, 0.55*h*seen);
+    ctx.fillStyle = streaks[s.c];
+    ctx.fillRect(-0.4*s.w/L, -s.w/2, 1 + 0.4*s.w/L, s.w);
   }
+  ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 }
 // The water's light: a few wide soft shafts slanting down from the surface,

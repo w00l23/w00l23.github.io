@@ -102,6 +102,12 @@ const RHYTHM = {
   GAP_DIM: 0.55,              // in a long rest the lanes' own light drops by this share
   GAP_EASE_MS: 380,           // ...and the dim and the ring ease in and out over about this long
   GAP_RING_R: 20,             // the countdown ring's radius (px)
+  HIT_RING_MS: 320,           // a caught note's rings race out over this long
+  MISS_FLOOD_MS: 360,         // the violet flood up the lane of a missed one
+  VERDICT_MS: 550,            // the verdict's word floats up for this long...
+  VERDICT_POP_MS: 140,        // ...landing a little large and settling over this
+  NOTE_OUT_MS: 180,           // a judged note fades out over this long
+  CONFETTI_MAX: 300,          // pieces in the air at once: a hard cap keeps an iPhone smooth
 };
 // Offline chart analysis tunables (buildChart/detectOnsets and the chart
 // feeder in drawRhythm) — kept beside RHYTHM so every gameplay-feel number
@@ -289,7 +295,8 @@ function setDifficulty(name){
 }
 const diffBar = document.getElementById('difficulty');
 [['easy','Easy'],['normal','Normal'],['hard','Hard']].forEach(([name, labelTxt])=>{
-  const b = document.createElement('div');
+  const b = document.createElement('button');
+  b.type = 'button';
   b.className = 'shape-btn tech-btn' + (name === difficulty ? ' active' : '');
   b.dataset.diff = name;
   b.textContent = labelTxt;
@@ -301,12 +308,12 @@ RHYTHM.PERFECT_MS = DIFFICULTIES[difficulty].perfect;
 RHYTHM.GOOD_MS = DIFFICULTIES[difficulty].good;
 
 // The Zen switch sits in the same row, after Hard: on or off with any difficulty.
-const zenBtn = document.createElement('div');
+const zenBtn = document.createElement('button');
+zenBtn.type = 'button';
 zenBtn.id = 'zenBtn';
 zenBtn.className = 'shape-btn tech-btn';
 zenBtn.textContent = '\u263E Zen';
 zenBtn.title = 'the same notes with nothing counted: no score, no combo, no miss';
-zenBtn.setAttribute('role', 'button');
 zenBtn.onclick = ()=> setZen(!zenOn);
 diffBar.appendChild(zenBtn);
 function syncZenUI(){
@@ -358,7 +365,8 @@ function setInstrument(name){
 }
 const instBar = document.getElementById('instrument');
 [['all','All'],['drums','Drums'],['voice','Voice'],['bass','Bass'],['guitar','Guitar']].forEach(([name, labelTxt])=>{
-  const b = document.createElement('div');
+  const b = document.createElement('button');
+  b.type = 'button';
   b.className = 'shape-btn tech-btn' + (name === instrument ? ' active' : '');
   b.dataset.inst = name;
   b.textContent = labelTxt;
@@ -1861,7 +1869,7 @@ function drawRhythm(now){
         y = Math.min(y, g.hitY);       // head stays pinned on the line while held
       } else {
         const ref = (isHold && n.result !== 'miss') ? holdEnd : n.judgedAt;
-        const age = (gnow - ref)/(n.soft ? ZEN.MISS_FADE_MS : 180);
+        const age = (gnow - ref)/(n.soft ? ZEN.MISS_FADE_MS : RHYTHM.NOTE_OUT_MS);
         if(age >= 1) continue;
         alpha = (1 - age) * (n.result === 'miss' ? 0.5 : 1);
         if(isHold) y = Math.min(y, g.hitY);
@@ -1891,7 +1899,7 @@ function drawRhythm(now){
     pill(x + 9, y - 2, g.laneW - 18, 4, 2);
   }
   notes = notes.filter(n =>
-    (!n.judged || gnow - n.judgedAt < (n.soft ? ZEN.MISS_FADE_MS + 20 : 200)) ||
+    (!n.judged || gnow - n.judgedAt < (n.soft ? ZEN.MISS_FADE_MS : RHYTHM.NOTE_OUT_MS) + 20) ||
     (n.dur && n.result !== 'miss' && gnow < n.tArrive + n.dur + 200));
 
   // THE COUNT-IN, high over the lanes (the combo sits lower): 3 · 2 · 1, each
@@ -1949,7 +1957,7 @@ function drawRhythm(now){
     const cx = g.left + (fx.lane + 0.5)*g.laneW;
     ctx.globalCompositeOperation = 'lighter';
     if(hit){
-      const rp = Math.min(1, age/320);
+      const rp = Math.min(1, age/RHYTHM.HIT_RING_MS);
       const R = g.laneW*(fx.kind === 'perfect' ? 0.95 : 0.65);
       const hr = 10 + rp*R*1.3;
       ctx.globalAlpha = 0.85*(1 - rp);
@@ -1968,13 +1976,13 @@ function drawRhythm(now){
         ctx.stroke();
       }
     } else if(!page.reduceMotion && fx.kind !== 'empty'){   // an empty press gets the word only: no note was lost
-      const mp = Math.min(1, age/360);
+      const mp = Math.min(1, age/RHYTHM.MISS_FLOOD_MS);
       ctx.globalAlpha = 0.55*(1 - mp);
       ctx.fillStyle = grad.miss;
       ctx.fillRect(g.left + fx.lane*g.laneW + 1, g.hitY*0.45, g.laneW - 2, g.hitY*0.55 + 16);
       ctx.globalAlpha = 1;
     }
-    const tp = Math.min(1, age/550);
+    const tp = Math.min(1, age/RHYTHM.VERDICT_MS);
     const txt = sentence(fx.kind);
     // Narrow lanes (a phone): a word is wider than its lane, and two side by
     // side ran into each other. Every other lane's word floats one step
@@ -1984,7 +1992,7 @@ function drawRhythm(now){
     const ty = g.hitY - 30 - tp*26 - (narrow && (fx.lane & 1) ? JUDGE_STEP : 0);
     const room = (narrow ? g.laneW*1.9 : g.laneW) - 6;
     // whole-pixel sizes so the font string repeats frame to frame (parsed once, then cached)
-    const pop = Math.max(0, 1 - age/140);   // it lands a little large and settles
+    const pop = Math.max(0, 1 - age/RHYTHM.VERDICT_POP_MS);   // it lands a little large and settles
     const want = fx.kind === 'perfect' ? Math.round(20 + 6*pop) : Math.round(18 + 4*pop);
     const size = Math.max(9, Math.min(want, Math.floor(15*(room - 16)/judgeWordWidth(txt))));
     ctx.font = '800 ' + size + 'px ' + UI_FONT;
@@ -2000,7 +2008,7 @@ function drawRhythm(now){
     ctx.fillStyle = 'rgba(' + col + ',' + (1 - tp).toFixed(3) + ')';
     ctx.fillText(txt, cx, ty);
   }
-  hitFx = hitFx.filter(fx => now - fx.t0 < (fx.kind === 'zen' ? ZEN.GLOW_MS : 550));
+  hitFx = hitFx.filter(fx => now - fx.t0 < (fx.kind === 'zen' ? ZEN.GLOW_MS : RHYTHM.VERDICT_MS));
   // THE SPLASH: each key press leaves a soft ripple on the water line (the hit
   // line is the water's edge), in the lane's colour: two flat rings spreading,
   // and a pair of droplets that rise and fall. Painted on top, nothing of the water is touched.
@@ -2110,7 +2118,7 @@ function confetti(n){
   confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0); confettiDpr = dpr;
   const calm = page.reduceMotion;
   if(calm) n = Math.min(40, Math.round(n/3));
-  n = Math.min(n, 300 - confettiBits.length);   // a hard cap keeps iPhone smooth
+  n = Math.min(n, RHYTHM.CONFETTI_MAX - confettiBits.length);
   for(let i = 0; i < n; i++){
     const side = i % 2 ? 1 : -1;                    // two cannons, bottom corners
     confettiBits.push(calm ? {
