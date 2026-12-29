@@ -1518,16 +1518,12 @@ function create(doc, tools, first){
       const grow = Math.min(1, p.age/650);
       const a = (1-t)*(1-t)*0.9;
       if(a < 0.004) continue;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.scale(1, 0.26);
       // The pool is the same baked pool of colour the tips throw on the wall
       // (cordLightFor), squashed into the floor plane. It used to build a canvas
       // gradient per pool per frame — two dozen of them in a chorus.
       const rr = p.r*(0.35 + grow*1.65)*1.2;
       ctx.globalAlpha = a;
-      ctx.drawImage(cordLightFor(p.R|0, p.G|0, p.B|0), -rr, -rr, rr*2, rr*2);
-      ctx.restore();
+      ctx.drawImage(cordLightFor(p.R|0, p.G|0, p.B|0), p.x - rr, p.y - rr*0.26, rr*2, rr*0.52);   // (squashed as it is laid: nothing to save or restore)
     }
     }
   }

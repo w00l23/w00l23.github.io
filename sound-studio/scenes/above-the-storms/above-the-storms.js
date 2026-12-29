@@ -1243,7 +1243,7 @@ function create(doc, tools, first){
     const A = STORMS.AURORA*(level === undefined ? 1 : level), n = STORMS.AURORA_RAYS;   // (level: the ending thins it as the day comes)
     if(!(A > 0) || !storms.ray) return;
     const span = STORMS.AURORA_SPAN[G.tall ? 1 : 0], x0 = G.W*span[0], x1 = G.W*span[1], t = storms.t;
-    const sway = G.mn*STORMS.AURORA_SWAY*(1 + STORMS.AURORA_LOUD*storms.loud), tallest = G.mn*STORMS.AURORA_TALL, wide = (x1 - x0)/n*4.2;
+    const sway = G.mn*STORMS.AURORA_SWAY*(1 + STORMS.AURORA_LOUD*storms.loud), tallest = G.mn*STORMS.AURORA_TALL, wide = (x1 - x0)/n*4.2, M = ctx.getTransform();
     ctx.globalCompositeOperation = 'lighter';
     for(let i = 0; i < n; i++){
       const u = i/(n - 1), ends = Math.pow(Math.sin(Math.PI*u), 1.3);                        // it thins out toward both ends
@@ -1252,11 +1252,11 @@ function create(doc, tools, first){
       if(lim <= 0) continue;
       const tall = tallest*(0.34 + 0.66*fold*(0.45 + 0.55*fine))*ends*(0.8 + 0.2*ray) + 3, lean = 0.22 + 0.10*Math.sin(t*0.19 + u*3.3)*(1 + STORMS.AURORA_LOUD*storms.loud*0.5);
       ctx.globalAlpha = Math.min(1, A*0.5*ends*(0.45 + 0.55*fine)*ray);
-      ctx.save();
-      ctx.translate(x, G.C.y - Math.sqrt(lim) + 4); ctx.transform(1, 0, -lean, 1, 0, 0);    // its foot just under the limb, leaning as it climbs
+      const y = G.C.y - Math.sqrt(lim) + 4;                  // its foot just under the limb, leaning as it climbs (one transform set outright, no save()/restore() per ray)
+      ctx.setTransform(M.a, M.b, M.c - M.a*lean, M.d - M.b*lean, M.a*x + M.c*y + M.e, M.b*x + M.d*y + M.f);
       ctx.drawImage(storms.ray, -wide/2, -tall, wide, tall);
-      ctx.restore();
     }
+    ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   // Its pictures (some 30 MB on a phone, 85 on a Mac once all three views have

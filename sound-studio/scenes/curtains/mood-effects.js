@@ -520,6 +520,8 @@ function create(doc, tools, first){
     const bed = c.createLinearGradient(0, lh*0.45, 0, lh);   // a soft bed the puffs roll over
     bed.addColorStop(0, 'rgba(' + R + ',' + G + ',' + B + ',0)'); bed.addColorStop(1, 'rgba(' + R + ',' + G + ',' + B + ',0.55)');
     c.fillStyle = bed; c.fillRect(0, 0, w, lh);
+    // A puff's place, turn and stretch as one transform set outright: no save()/restore() per puff (the layer is only copied from afterwards).
+    const laid = (x, y, rot, wide) => { const co = Math.cos(rot)*SOFT_PX, si = Math.sin(rot)*SOFT_PX; c.setTransform(co*wide, si*wide, -si, co, x*SOFT_PX, y*SOFT_PX); };
     const wind = (1 + 0.6*lvl)*(reduceMotion ? 0.5 : 1);
     for(let i = puffs.length - 1; i >= 0; i--){
       const p = puffs[i];
@@ -531,11 +533,9 @@ function create(doc, tools, first){
       p.rot += p.spin*dt; p.bob += p.bobSpeed*dt;
       const y = (p.y + 0.012*Math.sin(p.bob))*h - top;
       const half = Math.min(p.r, 0.28)*mn*(1 + 0.10*lvl);   // capped so no puff reaches the layer's top edge
-      c.save();
-      c.translate(p.x*w, y); c.rotate(p.rot); c.scale(p.stretch, 1);
+      laid(p.x*w, y, p.rot, p.stretch);
       c.globalAlpha = 0.42*p.born*sstep(0, 1, p.fade);
       c.drawImage(tints[p.shape % tints.length], -half, -half, half*2, half*2);
-      c.restore();
     }
     // The shots, in front of the bed: each plume on its own clock, drag on its
     // speed (fast out of the nozzle, then drifting), swelling as it goes.
@@ -549,11 +549,9 @@ function create(doc, tools, first){
       p.x += p.vx*dt; p.y += p.vy*dt; p.r += p.grow*dt; p.rot += p.spin*dt;
       const env = sstep(0, 0.06, u)*(1 - sstep(0.4, 1, u));
       const half = Math.min(p.r, 0.26)*mn;         // capped like the bed's, for the layer's top edge
-      c.save();
-      c.translate(p.x*w, p.y*h - top); c.rotate(p.rot); c.scale(p.stretch, 1);
+      laid(p.x*w, p.y*h - top, p.rot, p.stretch);
       c.globalAlpha = Math.min(1, p.a*env);
       c.drawImage(tints[p.shape % tints.length], -half, -half, half*2, half*2);
-      c.restore();
     }
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';

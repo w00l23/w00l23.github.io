@@ -1881,6 +1881,12 @@ function create(doc){
     const shown = petalRide < 0.01 ? 0 : Math.min(wantN, Math.ceil(shareN + 5));
     const unit = Math.min(w, h)/900;                             // a petal's size goes with the screen
     ctx.globalCompositeOperation = 'lighter';
+    // A petal's place, turn and flutter as one transform set outright (over the one the frame came with): no save()/restore() per petal.
+    const M = ctx.getTransform();
+    const laid = (x, y, rot, wide) => {
+      const co = Math.cos(rot), si = Math.sin(rot);
+      ctx.setTransform((M.a*co + M.c*si)*wide, (M.b*co + M.d*si)*wide, M.c*co - M.a*si, M.d*co - M.b*si, M.a*x + M.c*y + M.e, M.b*x + M.d*y + M.f);
+    };
     for(let i = 0; i < shown; i++){
       const p = petals.list[i];
       let a = sstep(p.thr, p.thr + 0.14, e.petals)*petalFade(p.r)*sstep(i - 5, i + 1, shareN);   // the last few of the share are fainter, so one leaving is a fade
@@ -1897,13 +1903,12 @@ function create(doc){
       a *= ROSE.PETAL_BRIGHT*(0.78 + 0.22*Math.sin(p.tw))*petalRide;
       if(a < 0.01) continue;
       const size = (7 + 6*p.size)*unit*Math.min(2.6, eyeDist(w, h, 0)/z)*(0.75 + 0.25*e.petals);
-      ctx.save();
-      ctx.translate(x, y); ctx.rotate(p.rot); ctx.scale(0.45 + 0.55*Math.abs(Math.cos(p.flip)), 1);
+      laid(x, y, p.rot, 0.45 + 0.55*Math.abs(Math.cos(p.flip)));
       if(e.flare < 0.98){ ctx.globalAlpha = Math.min(1, a*(1 - e.flare)); ctx.drawImage(petalsRose, -size/2, -size/2, size, size); }
       if(e.flare > 0.02){ ctx.globalAlpha = Math.min(1, a*e.flare); ctx.drawImage(petalsGold, -size/2, -size/2, size, size); }
-      ctx.restore();
       drawn++;
     }
+    ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
     // the petals a touch let go (createDrops): each from where the touch was, slowly round the hole and in
     drops.step(dt, reduce);
     for(const p of drops.list){
@@ -1913,11 +1918,10 @@ function create(doc){
       const size = ROSE.TAP_SIZE*Math.max(0.7, unit)*p.size*q.size;
       if(glow > 0.01){ ctx.globalAlpha = Math.min(1, glow); ctx.drawImage(starGlow, x - size*1.5, y - size*1.5, size*3, size*3); }
       if(a < 0.01) continue;
-      ctx.save();
-      ctx.translate(x, y); ctx.rotate(p.rot); ctx.scale(0.5 + 0.5*Math.abs(Math.cos(p.flip)), 1);
+      laid(x, y, p.rot, 0.5 + 0.5*Math.abs(Math.cos(p.flip)));
       if(e.flare < 0.98){ ctx.globalAlpha = Math.min(1, a*(1 - e.flare)); ctx.drawImage(petalsRose, -size/2, -size/2, size, size); }
       if(e.flare > 0.02){ ctx.globalAlpha = Math.min(1, a*e.flare); ctx.drawImage(petalsGold, -size/2, -size/2, size, size); }
-      ctx.restore();
+      ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);         // (the next one's glow is laid straight)
     }
     ctx.globalAlpha = 1;
     // the star (createStage): a small warm light on a slow orbit over the disk; falling, it is drawn out along its path
